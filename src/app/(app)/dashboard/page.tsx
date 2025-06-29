@@ -79,15 +79,19 @@ export default function DashboardPage() {
   const sports = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
   const cities = CITIES;
 
-  const [sportFilter, setSportFilter] = useState('');
-  const [cityFilter, setCityFilter] = useState('');
-  const [skillLevelFilter, setSkillLevelFilter] = useState('');
+  const [sportFilter, setSportFilter] = useState('all');
+  const [cityFilter, setCityFilter] = useState('all');
+  const [skillLevelFilter, setSkillLevelFilter] = useState('all');
+  const [pmsFilter, setPmsFilter] = useState('all');
 
   const filteredMatches = matches.filter(match => {
-    const sportMatch = sportFilter === '' || sportFilter === 'all' || match.sport === sportFilter;
-    const cityMatch = cityFilter === '' || cityFilter === 'all' || match.city === cityFilter;
-    const skillLevelMatch = skillLevelFilter === '' || skillLevelFilter === 'all' || match.skillLevel === skillLevelFilter;
-    return sportMatch && cityMatch && skillLevelMatch;
+    const sportMatch = sportFilter === 'all' || match.sport === sportFilter;
+    const cityMatch = cityFilter === 'all' || match.city === cityFilter;
+    const skillLevelMatch = skillLevelFilter === 'all' || match.skillLevel === skillLevelFilter;
+    const pmsMatch = pmsFilter === 'all' 
+      || (pmsFilter === 'protected' && match.pmsEnabled) 
+      || (pmsFilter === 'unprotected' && !match.pmsEnabled);
+    return sportMatch && cityMatch && skillLevelMatch && pmsMatch;
   });
 
   return (
@@ -109,9 +113,9 @@ export default function DashboardPage() {
       
       <div className="space-y-4">
         <h2 className="text-2xl font-bold font-headline">Up-coming Matches</h2>
-        <div className="flex flex-col md:flex-row gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Select onValueChange={setSportFilter} value={sportFilter}>
-            <SelectTrigger className="w-full md:w-[180px]">
+            <SelectTrigger>
               <SelectValue placeholder="Filter by Sport" />
             </SelectTrigger>
             <SelectContent>
@@ -120,7 +124,7 @@ export default function DashboardPage() {
             </SelectContent>
           </Select>
           <Select onValueChange={setCityFilter} value={cityFilter}>
-            <SelectTrigger className="w-full md:w-[180px]">
+            <SelectTrigger>
               <SelectValue placeholder="Filter by City" />
             </SelectTrigger>
             <SelectContent>
@@ -129,7 +133,7 @@ export default function DashboardPage() {
             </SelectContent>
           </Select>
           <Select onValueChange={setSkillLevelFilter} value={skillLevelFilter}>
-            <SelectTrigger className="w-full md:w-[180px]">
+            <SelectTrigger>
               <SelectValue placeholder="Filter by Skill Level" />
             </SelectTrigger>
             <SelectContent>
@@ -139,6 +143,16 @@ export default function DashboardPage() {
               <SelectItem value="Advanced">Advanced</SelectItem>
               <SelectItem value="Pro">Pro</SelectItem>
               <SelectItem value="National">National</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select onValueChange={setPmsFilter} value={pmsFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by Match Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="protected">Protected</SelectItem>
+              <SelectItem value="unprotected">Un-protected</SelectItem>
             </SelectContent>
           </Select>
         </div>
