@@ -77,7 +77,7 @@ export default function DashboardPage() {
       <SmartRecommendations />
       
       <div className="space-y-4">
-        <h2 className="text-2xl font-bold font-headline">Up coming matches</h2>
+        <h2 className="text-2xl font-bold font-headline">Up-coming Matches</h2>
         <div className="flex flex-col md:flex-row gap-4">
           <Select>
             <SelectTrigger className="w-full md:w-[180px]">
