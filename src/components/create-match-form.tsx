@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, Loader2, Globe, Incognito, Link as LinkIcon, ShieldCheck } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2, Globe, Lock, Link as LinkIcon, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -123,7 +123,7 @@ export function CreateMatchForm() {
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
                     <FormLabel className="text-base flex items-center">
-                      {field.value === 'public' ? <Globe className="mr-2 h-5 w-5 text-primary" /> : <Incognito className="mr-2 h-5 w-5 text-muted-foreground" />}
+                      {field.value === 'public' ? <Globe className="mr-2 h-5 w-5 text-primary" /> : <Lock className="mr-2 h-5 w-5 text-muted-foreground" />}
                       {field.value === 'public' ? 'Public Match' : 'Private Match'}
                     </FormLabel>
                     <FormDescription>
