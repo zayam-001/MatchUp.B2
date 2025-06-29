@@ -59,7 +59,7 @@ export const matches: Match[] = [
   },
   {
     id: '5',
-    creatorId: '1',
+    creatorId: '2',
     sport: 'Pickleball',
     city: 'Austin',
     skillLevel: 'Intermediate',
