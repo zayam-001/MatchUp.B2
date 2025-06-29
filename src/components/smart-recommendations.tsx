@@ -25,16 +25,14 @@ export default function SmartRecommendations() {
     setRecommendations([]);
     try {
       const result = await runSmartMatchRecommendations();
-      // The AI output is a string, which we attempt to parse as JSON.
-      // This is based on the assumption that the GenAI flow provides a JSON-formatted string.
-      const parsed = JSON.parse(result.recommendedMatches);
-      setRecommendations(Array.isArray(parsed) ? parsed : []);
+      // The AI now returns a structured object, so no parsing is needed.
+      setRecommendations(result.recommendedMatches || []);
     } catch (error) {
       console.error("Failed to get recommendations:", error);
       toast({
         variant: "destructive",
         title: "Oh no! Something went wrong.",
-        description: "Could not parse AI recommendations. Please try again.",
+        description: "Could not get AI recommendations. Please try again.",
       });
     } finally {
       setLoading(false);

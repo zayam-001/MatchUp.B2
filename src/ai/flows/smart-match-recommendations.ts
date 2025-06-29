@@ -18,8 +18,15 @@ const SmartMatchRecommendationsInputSchema = z.object({
 });
 export type SmartMatchRecommendationsInput = z.infer<typeof SmartMatchRecommendationsInputSchema>;
 
+const RecommendedMatchSchema = z.object({
+    sport: z.string().describe('The sport of the recommended match.'),
+    city: z.string().describe('The city where the match is located.'),
+    skillLevel: z.string().describe('The required skill level for the match.'),
+    reason: z.string().describe('A brief, compelling reason (1-2 sentences) why this match is a good fit for the user, based on their history.'),
+});
+
 const SmartMatchRecommendationsOutputSchema = z.object({
-  recommendedMatches: z.string().describe('A list of recommended matches based on the user engagement history.'),
+  recommendedMatches: z.array(RecommendedMatchSchema).describe("A list of 3 recommended matches that best fit the user's profile and history."),
 });
 export type SmartMatchRecommendationsOutput = z.infer<typeof SmartMatchRecommendationsOutputSchema>;
 
@@ -31,14 +38,20 @@ const prompt = ai.definePrompt({
   name: 'smartMatchRecommendationsPrompt',
   input: {schema: SmartMatchRecommendationsInputSchema},
   output: {schema: SmartMatchRecommendationsOutputSchema},
-  prompt: `You are an AI assistant designed to provide smart match recommendations to users based on their past engagement patterns.
+  prompt: `You are an AI assistant for the MatchUp app. Your goal is to provide smart, personalized match recommendations.
 
-  Given the user's engagement history and a list of available matches, identify the matches that the user is most likely to enjoy and participate in. Consider factors such as sport, city, skill level, date, time, venue, and participants.
+Analyze the user's engagement history and the list of available matches.
+Based on this analysis, generate a list of 3 recommended matches that are the best fit for the user.
+For each recommendation, provide a compelling reason why it's a good match, referencing their past activities or stated preferences.
 
-  User Engagement History: {{{userEngagementHistory}}}
-  Available Matches: {{{availableMatches}}}
+The output must be a JSON object that conforms to the provided schema.
 
-  Recommended Matches:`,
+User Engagement History:
+{{{userEngagementHistory}}}
+
+Available Matches (in JSON format):
+{{{availableMatches}}}
+`,
 });
 
 const smartMatchRecommendationsFlow = ai.defineFlow(
