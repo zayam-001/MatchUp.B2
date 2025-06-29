@@ -17,3 +17,14 @@ export type Match = {
   participants: User[];
   maxParticipants: number;
 };
+
+export type LeaderboardProfile = {
+  id: string;
+  displayName: string;
+  skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro';
+  wins: number;
+  attendanceRate: number;
+  matchesPlayed: number;
+  loyaltyScore: number;
+  homeVenue: string;
+};

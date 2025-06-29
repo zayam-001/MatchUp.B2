@@ -1,4 +1,4 @@
-import type { User, Match } from './types';
+import type { User, Match, LeaderboardProfile } from './types';
 
 export const users: User[] = [
   { id: '1', name: 'Alex Johnson', email: 'alex@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
@@ -76,3 +76,26 @@ export const userEngagementHistory = `
 `;
 
 export const availableMatchesForAI = JSON.stringify(matches.map(m => ({ sport: m.sport, city: m.city, skillLevel: m.skillLevel, date: m.date, time: m.time, venue: m.venue, currentParticipants: m.participants.length, maxParticipants: m.maxParticipants })), null, 2);
+
+export const leaderboardProfiles: LeaderboardProfile[] = [
+  {
+    id: 'zayam-jestfit-uid', // Placeholder UID for zayam@jestfit.com
+    displayName: 'Zayam Jestfit',
+    skillLevel: 'Intermediate',
+    wins: 15,
+    attendanceRate: 0.95,
+    matchesPlayed: 20,
+    loyaltyScore: 0.8,
+    homeVenue: 'Sports Plex Arena',
+  },
+  {
+    id: 'sporty-sarah-uid', // Placeholder UID for another_dummy_uid_abc123
+    displayName: 'Sporty Sarah',
+    skillLevel: 'Pro',
+    wins: 25,
+    attendanceRate: 0.98,
+    matchesPlayed: 30,
+    loyaltyScore: 0.9,
+    homeVenue: 'Community Sports Center',
+  },
+];
