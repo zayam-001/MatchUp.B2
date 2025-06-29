@@ -1,0 +1,78 @@
+import type { User, Match } from './types';
+
+export const users: User[] = [
+  { id: '1', name: 'Alex Johnson', email: 'alex@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
+  { id: '2', name: 'Maria Garcia', email: 'maria@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Advanced', "data-ai-hint": "profile person" },
+  { id: '3', name: 'James Smith', email: 'james@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Beginner', "data-ai-hint": "profile person" },
+  { id: '4', name: 'Priya Patel', email: 'priya@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Pro', "data-ai-hint": "profile person" },
+];
+
+export const matches: Match[] = [
+  {
+    id: '1',
+    sport: 'Tennis',
+    city: 'New York',
+    skillLevel: 'Intermediate',
+    date: '2024-08-15',
+    time: '18:00',
+    venue: 'Central Park Tennis Courts',
+    participants: [users[0], users[1]],
+    maxParticipants: 4,
+  },
+  {
+    id: '2',
+    sport: 'Soccer',
+    city: 'Los Angeles',
+    skillLevel: 'All Levels',
+    date: '2024-08-16',
+    time: '19:30',
+    venue: 'Griffith Park Soccer Field',
+    participants: [users[2], users[3], users[0]],
+    maxParticipants: 12,
+  },
+  {
+    id: '3',
+    sport: 'Basketball',
+    city: 'Chicago',
+    skillLevel: 'Advanced',
+    date: '2024-08-17',
+    time: '17:00',
+    venue: 'Jackson Park Courts',
+    participants: [users[1]],
+    maxParticipants: 10,
+  },
+  {
+    id: '4',
+    sport: 'Tennis',
+    city: 'New York',
+    skillLevel: 'Beginner',
+    date: '2024-08-18',
+    time: '10:00',
+    venue: 'Prospect Park Tennis Center',
+    participants: [users[2]],
+    maxParticipants: 4,
+  },
+  {
+    id: '5',
+    sport: 'Pickleball',
+    city: 'Austin',
+    skillLevel: 'Intermediate',
+    date: '2024-08-20',
+    time: '09:00',
+    venue: 'Zilker Park Pickleball Courts',
+    participants: [users[0], users[3]],
+    maxParticipants: 4,
+  },
+];
+
+export const currentUser: User = users[0];
+
+export const userEngagementHistory = `
+- Joined 'Intermediate Tennis' in New York on 2024-07-20.
+- Viewed 'Advanced Basketball' in Chicago.
+- Searched for 'Tennis' in 'New York'.
+- Often plays on weekday evenings.
+- Skill level is Intermediate, but has shown interest in Advanced matches.
+`;
+
+export const availableMatchesForAI = JSON.stringify(matches.map(m => ({ sport: m.sport, city: m.city, skillLevel: m.skillLevel, date: m.date, time: m.time, venue: m.venue, currentParticipants: m.participants.length, maxParticipants: m.maxParticipants })), null, 2);
