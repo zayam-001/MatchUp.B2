@@ -65,7 +65,7 @@ function MatchCard({ match }: { match: Match }) {
 }
 
 export default function DashboardPage() {
-  const sports = [...new Set(matches.map(m => m.sport))];
+  const sports = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
   const cities = CITIES;
 
   return (
