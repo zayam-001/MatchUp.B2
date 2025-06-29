@@ -116,7 +116,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Select onValueChange={setSportFilter} value={sportFilter}>
             <SelectTrigger>
-              <SelectValue placeholder="Filter by Sport" />
+              <SelectValue placeholder="Sports Type" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Sports</SelectItem>
@@ -125,7 +125,7 @@ export default function DashboardPage() {
           </Select>
           <Select onValueChange={setCityFilter} value={cityFilter}>
             <SelectTrigger>
-              <SelectValue placeholder="Filter by City" />
+              <SelectValue placeholder="Select City" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Cities</SelectItem>
@@ -134,7 +134,7 @@ export default function DashboardPage() {
           </Select>
           <Select onValueChange={setSkillLevelFilter} value={skillLevelFilter}>
             <SelectTrigger>
-              <SelectValue placeholder="Filter by Skill Level" />
+              <SelectValue placeholder="Skill Level" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Levels</SelectItem>
@@ -147,7 +147,7 @@ export default function DashboardPage() {
           </Select>
           <Select onValueChange={setPmsFilter} value={pmsFilter}>
             <SelectTrigger>
-              <SelectValue placeholder="Filter by Match Type" />
+              <SelectValue placeholder="Match Type" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Types</SelectItem>
