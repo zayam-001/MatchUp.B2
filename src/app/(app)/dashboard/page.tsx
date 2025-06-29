@@ -84,11 +84,10 @@ export default function DashboardPage() {
   const [skillLevelFilter, setSkillLevelFilter] = useState('');
 
   const filteredMatches = matches.filter(match => {
-    return (
-      (sportFilter === '' || match.sport === sportFilter) &&
-      (cityFilter === '' || match.city === cityFilter) &&
-      (skillLevelFilter === '' || skillLevelFilter === 'All Levels' || match.skillLevel === skillLevelFilter)
-    );
+    const sportMatch = sportFilter === '' || sportFilter === 'all' || match.sport === sportFilter;
+    const cityMatch = cityFilter === '' || cityFilter === 'all' || match.city === cityFilter;
+    const skillLevelMatch = skillLevelFilter === '' || skillLevelFilter === 'all' || match.skillLevel === skillLevelFilter;
+    return sportMatch && cityMatch && skillLevelMatch;
   });
 
   return (
@@ -116,7 +115,7 @@ export default function DashboardPage() {
               <SelectValue placeholder="Filter by Sport" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Sports</SelectItem>
+              <SelectItem value="all">All Sports</SelectItem>
               {sports.map(sport => <SelectItem key={sport} value={sport}>{sport}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -125,7 +124,7 @@ export default function DashboardPage() {
               <SelectValue placeholder="Filter by City" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Cities</SelectItem>
+              <SelectItem value="all">All Cities</SelectItem>
               {cities.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -134,11 +133,12 @@ export default function DashboardPage() {
               <SelectValue placeholder="Filter by Skill Level" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Levels</SelectItem>
+              <SelectItem value="all">All Levels</SelectItem>
               <SelectItem value="Beginner">Beginner</SelectItem>
               <SelectItem value="Intermediate">Intermediate</SelectItem>
               <SelectItem value="Advanced">Advanced</SelectItem>
               <SelectItem value="Pro">Pro</SelectItem>
+              <SelectItem value="National">National</SelectItem>
             </SelectContent>
           </Select>
         </div>
