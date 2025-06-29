@@ -102,6 +102,20 @@ export const matches: Match[] = [
     matchType: 'private',
     pmsEnabled: false,
   },
+  {
+    id: '8',
+    creatorId: '1',
+    sport: 'Snooker',
+    city: 'Lahore',
+    skillLevel: 'Pro',
+    date: '2024-08-28',
+    time: '21:00',
+    venue: 'Lahore Gymkhana',
+    participants: [users[0]],
+    maxParticipants: 2,
+    matchType: 'private',
+    pmsEnabled: true,
+  }
 ];
 
 export const currentUser: User = users[0];
