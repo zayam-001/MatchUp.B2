@@ -119,7 +119,7 @@ export function CreateMatchForm() {
               name="venue"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Venue / Location</FormLabel>
+                  <FormLabel>Near-by Location</FormLabel>
                   <FormControl>
                     <Input placeholder="e.g., Central Park Courts" {...field} disabled={loading}/>
                   </FormControl>
