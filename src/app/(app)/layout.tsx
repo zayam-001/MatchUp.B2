@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
-import { Home, User, LogOut, Settings, Award } from "lucide-react";
+import { Home, User, LogOut, Settings, Award, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { MatchUpLogo } from "@/components/matchup-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -24,6 +24,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                   <Link href="/dashboard">
                     <Home />
                     <span>Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/my-matches">
+                    <ClipboardList />
+                    <span>My Matches</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
