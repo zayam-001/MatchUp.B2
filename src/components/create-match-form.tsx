@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -31,11 +31,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { CITIES, AREAS } from "@/lib/location-data";
 
 const formSchema = z.object({
   sport: z.string().min(2, { message: "Sport must be at least 2 characters." }),
-  city: z.string().min(2, { message: "City must be at least 2 characters." }),
-  venue: z.string().min(5, { message: "Venue must be at least 5 characters." }),
+  city: z.enum(CITIES, { required_error: "Please select a city." }),
+  venue: z.string().min(2, { message: "Please select a venue." }),
   date: z.date({
     required_error: "A date for the match is required.",
   }),
@@ -53,13 +54,21 @@ export function CreateMatchForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       sport: "",
-      city: "",
+      city: undefined,
       venue: "",
       time: "18:00",
       skillLevel: "All Levels",
       maxParticipants: 10,
     },
   });
+
+  const selectedCity = form.watch("city");
+  const availableAreas = selectedCity ? AREAS[selectedCity] : [];
+
+  React.useEffect(() => {
+    form.resetField("venue", { defaultValue: "" });
+  }, [selectedCity, form]);
+
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
@@ -100,17 +109,28 @@ export function CreateMatchForm() {
                 )}
                 />
                 <FormField
-                control={form.control}
-                name="city"
-                render={({ field }) => (
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
                     <FormItem>
-                    <FormLabel>City</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., New York" {...field} disabled={loading}/>
-                    </FormControl>
-                    <FormMessage />
+                      <FormLabel>City</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a city" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {CITIES.map((city) => (
+                            <SelectItem key={city} value={city}>
+                              {city}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
             </div>
 
@@ -120,9 +140,18 @@ export function CreateMatchForm() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Near-by Location</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Central Park Courts" {...field} disabled={loading}/>
-                  </FormControl>
+                   <Select onValueChange={field.onChange} value={field.value || ''} disabled={loading || !selectedCity}>
+                      <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder={!selectedCity ? "Select a city first" : "Select a location"} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {availableAreas.map((area) => (
+                          <SelectItem key={area} value={area}>{area}</SelectItem>
+                        ))}
+                      </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
