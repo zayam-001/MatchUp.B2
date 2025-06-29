@@ -8,6 +8,7 @@ export type User = {
 
 export type Match = {
   id: string;
+  creatorId?: string;
   sport: string;
   city: string;
   skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro' | 'National' | 'All Levels';

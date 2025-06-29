@@ -9,6 +9,8 @@ import { BarChart2, Mail, Edit } from "lucide-react";
 
 export default function ProfilePage() {
     const userMatches = matches.filter(m => m.participants.some(p => p.id === currentUser.id));
+    const createdMatches = matches.filter(m => m.creatorId === currentUser.id);
+    const today = new Date().setHours(0, 0, 0, 0);
 
     return (
         <div className="space-y-8">
@@ -42,7 +44,7 @@ export default function ProfilePage() {
                         </CardContent>
                     </Card>
                 </div>
-                <div className="md:col-span-2">
+                <div className="md:col-span-2 space-y-8">
                     <Card>
                         <CardHeader>
                             <CardTitle className="font-headline">Match History</CardTitle>
@@ -74,6 +76,50 @@ export default function ProfilePage() {
                                       <TableRow>
                                         <TableCell colSpan={4} className="h-24 text-center">
                                           No match history yet.
+                                        </TableCell>
+                                      </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="font-headline">My Matches</CardTitle>
+                            <CardDescription>A record of games you've created.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Sport</TableHead>
+                                        <TableHead>Location</TableHead>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">Action</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {createdMatches.length > 0 ? createdMatches.map(match => (
+                                        <TableRow key={match.id}>
+                                            <TableCell className="font-medium">{match.sport}</TableCell>
+                                            <TableCell>{match.city}</TableCell>
+                                            <TableCell>{new Date(match.date).toLocaleDateString()}</TableCell>
+                                            <TableCell>
+                                                <Badge variant={new Date(match.date).setHours(0,0,0,0) >= today ? "default" : "secondary"}>
+                                                    {new Date(match.date).setHours(0,0,0,0) >= today ? 'Upcoming' : 'Past'}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <Button variant="ghost" size="sm" asChild>
+                                                    <Link href={`/match/${match.id}`}>View</Link>
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    )) : (
+                                      <TableRow>
+                                        <TableCell colSpan={5} className="h-24 text-center">
+                                          You haven't created any matches yet.
                                         </TableCell>
                                       </TableRow>
                                     )}

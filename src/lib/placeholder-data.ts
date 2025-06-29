@@ -10,6 +10,7 @@ export const users: User[] = [
 export const matches: Match[] = [
   {
     id: '1',
+    creatorId: '1',
     sport: 'Tennis',
     city: 'New York',
     skillLevel: 'Intermediate',
@@ -22,6 +23,7 @@ export const matches: Match[] = [
   },
   {
     id: '2',
+    creatorId: '2',
     sport: 'Soccer',
     city: 'Los Angeles',
     skillLevel: 'All Levels',
@@ -33,6 +35,7 @@ export const matches: Match[] = [
   },
   {
     id: '3',
+    creatorId: '3',
     sport: 'Basketball',
     city: 'Chicago',
     skillLevel: 'Advanced',
@@ -44,10 +47,11 @@ export const matches: Match[] = [
   },
   {
     id: '4',
+    creatorId: '2',
     sport: 'Tennis',
     city: 'New York',
     skillLevel: 'Beginner',
-    date: '2024-08-18',
+    date: '2024-07-18',
     time: '10:00',
     venue: 'Prospect Park Tennis Center',
     participants: [users[2]],
@@ -55,6 +59,7 @@ export const matches: Match[] = [
   },
   {
     id: '5',
+    creatorId: '1',
     sport: 'Pickleball',
     city: 'Austin',
     skillLevel: 'Intermediate',
@@ -66,10 +71,11 @@ export const matches: Match[] = [
   },
   {
     id: '6',
+    creatorId: '1',
     sport: 'Padel',
     city: 'Lahore',
     skillLevel: 'Intermediate',
-    date: '2024-08-25',
+    date: '2024-07-25',
     time: '19:00',
     venue: 'Padel Club Lahore',
     participants: [users[1], users[3]],
