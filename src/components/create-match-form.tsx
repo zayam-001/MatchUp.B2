@@ -41,7 +41,7 @@ import { CITIES, AREAS } from "@/lib/location-data";
 const formSchema = z.object({
   sport: z.string({ required_error: "Please select a sport." }),
   city: z.enum(CITIES, { required_error: "Please select a city." }),
-  venue: z.string().min(2, { message: "Please select a venue." }),
+  venue: z.string().min(2, { message: "Please select an area." }),
   date: z.date({
     required_error: "A date for the match is required.",
   }),
@@ -64,7 +64,6 @@ const formSchema = z.object({
 
 export function CreateMatchForm() {
   const router = useRouter();
-  const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const sports = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
 
@@ -77,7 +76,7 @@ export function CreateMatchForm() {
       venue: "",
       time: "18:00",
       duration: "90",
-      maxParticipants: 10,
+      maxParticipants: 4,
       matchType: "public",
       skillLevel: "All Levels",
       pmsEnabled: false,
@@ -96,21 +95,18 @@ export function CreateMatchForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     
-    // In a real application, you would send this data to your backend
-    console.log("New Match Data:", values);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    toast({
-      title: "Match Details Submitted!",
-      description: `Proceeding to find a venue for your ${values.sport} match.`,
+    // Serialize form data into a query string
+    const params = new URLSearchParams();
+    Object.entries(values).forEach(([key, value]) => {
+        if (key === 'date' && value instanceof Date) {
+            params.append(key, value.toISOString());
+        } else if (value !== undefined && value !== null) {
+            params.append(key, String(value));
+        }
     });
-    
-    setLoading(false);
-    // In a real app, this would navigate to a venue selection page
-    // For now, we go back to the dashboard
-    router.push("/dashboard");
+
+    // Navigate to the venue selection page
+    router.push(`/create-match/select-venue?${params.toString()}`);
   }
 
   return (

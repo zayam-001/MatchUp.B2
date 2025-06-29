@@ -1,0 +1,117 @@
+'use client';
+
+import { Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Calendar, Clock, MapPin, Users, Tag, ShieldCheck, BadgeDollarSign } from 'lucide-react';
+import { format } from 'date-fns';
+import { PaymentForm } from '@/components/payment-form';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+
+function PaymentPageContent() {
+    const searchParams = useSearchParams();
+    const router = useRouter();
+
+    const matchDetails = {
+        sport: searchParams.get('sport') || '',
+        date: searchParams.get('date') || '',
+        time: searchParams.get('time') || '',
+        duration: Number(searchParams.get('duration')) || 90,
+        venueName: searchParams.get('venueName') || '',
+        courtName: searchParams.get('courtName') || '',
+        pricePerHour: Number(searchParams.get('pricePerHour')) || 0,
+        pmsEnabled: searchParams.get('pmsEnabled') === 'true',
+        matchType: searchParams.get('matchType') || 'public',
+    };
+
+    const totalCost = matchDetails.pricePerHour * (matchDetails.duration / 60);
+    const pmsFee = matchDetails.pmsEnabled ? totalCost * 0.02 : 0;
+    const finalAmount = totalCost + pmsFee;
+
+    const allParams = Object.fromEntries(searchParams.entries());
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold font-headline">Confirm & Pay</h1>
+                    <p className="text-muted-foreground">Finalize your booking by completing the payment.</p>
+                </div>
+                 <Button variant="outline" onClick={() => router.back()}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Venues
+                </Button>
+            </div>
+            <div className="grid md:grid-cols-2 gap-8">
+                <div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="font-headline">Booking Summary</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4 text-sm">
+                            <div className="flex items-center gap-3">
+                                <Tag className="h-5 w-5 text-primary" />
+                                <div>
+                                    <p className="font-semibold">{matchDetails.sport}</p>
+                                    <p className="text-muted-foreground">{matchDetails.matchType === 'public' ? 'Public Match' : 'Private Match'}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <MapPin className="h-5 w-5 text-primary" />
+                                <div>
+                                    <p className="font-semibold">{matchDetails.venueName}</p>
+                                    <p className="text-muted-foreground">{matchDetails.courtName}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <Calendar className="h-5 w-5 text-primary" />
+                                <div>
+                                    <p className="font-semibold">{format(new Date(matchDetails.date), 'EEEE, d MMMM yyyy')}</p>
+                                </div>
+                            </div>
+                             <div className="flex items-center gap-3">
+                                <Clock className="h-5 w-5 text-primary" />
+                                <div>
+                                    <p className="font-semibold">{matchDetails.time} ({matchDetails.duration} mins)</p>
+                                </div>
+                            </div>
+
+                            <Separator />
+
+                            <div className="space-y-2">
+                                <div className="flex justify-between">
+                                    <span>Court Cost</span>
+                                    <span>Rs. {totalCost.toLocaleString()}</span>
+                                </div>
+                                {matchDetails.pmsEnabled && (
+                                     <div className="flex justify-between text-primary">
+                                        <span className="flex items-center gap-1"><ShieldCheck className="h-4 w-4"/>PMS Fee (2%)</span>
+                                        <span>Rs. {pmsFee.toLocaleString()}</span>
+                                    </div>
+                                )}
+                                <div className="flex justify-between font-bold text-base">
+                                    <span>Total Amount</span>
+                                    <span>Rs. {finalAmount.toLocaleString()}</span>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+                <div>
+                    <PaymentForm paymentDetails={allParams} />
+                </div>
+            </div>
+        </div>
+    )
+}
+
+
+export default function PaymentPage() {
+    return (
+        <Suspense>
+            <PaymentPageContent />
+        </Suspense>
+    );
+}

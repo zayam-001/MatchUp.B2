@@ -4,6 +4,7 @@ export type User = {
   email: string;
   avatarUrl: string;
   skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro' | 'National';
+  "data-ai-hint"?: string;
 };
 
 export type Match = {
@@ -32,4 +33,21 @@ export type LeaderboardProfile = {
   matchesPlayed: number;
   loyaltyScore: number;
   homeVenue: string;
+};
+
+export type Venue = {
+  id: string;
+  name: string;
+  city: string;
+  area: string;
+  rating: number;
+  sports: string[];
+  courts: Court[];
+  imageUrl: string;
+};
+
+export type Court = {
+  id: string;
+  name: string;
+  pricePerHour: number;
 };
