@@ -18,6 +18,7 @@ export const matches: Match[] = [
     venue: 'Central Park Tennis Courts',
     participants: [users[0], users[1]],
     maxParticipants: 4,
+    pmsEnabled: true,
   },
   {
     id: '2',
@@ -62,6 +63,18 @@ export const matches: Match[] = [
     venue: 'Zilker Park Pickleball Courts',
     participants: [users[0], users[3]],
     maxParticipants: 4,
+  },
+  {
+    id: '6',
+    sport: 'Padel',
+    city: 'Lahore',
+    skillLevel: 'Intermediate',
+    date: '2024-08-25',
+    time: '19:00',
+    venue: 'Padel Club Lahore',
+    participants: [users[1], users[3]],
+    maxParticipants: 4,
+    pmsEnabled: true,
   },
 ];
 

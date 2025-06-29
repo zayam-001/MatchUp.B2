@@ -1,9 +1,12 @@
+'use client';
+
 import Link from 'next/link';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { matches } from '@/lib/placeholder-data';
-import { MapPin, Users, Trophy, Calendar, Clock, BarChart2, Dribbble, Goal, PlusCircle } from 'lucide-react';
+import { MapPin, Users, Trophy, Calendar, Clock, BarChart2, Dribbble, Goal, PlusCircle, ShieldCheck } from 'lucide-react';
 import type { Match } from '@/lib/types';
 import SmartRecommendations from '@/components/smart-recommendations';
 import { CITIES } from '@/lib/location-data';
@@ -17,6 +20,8 @@ function getSportIcon(sport: string) {
     case 'basketball':
        return <Dribbble className="h-5 w-5 text-primary" />;
     case 'pickleball':
+      return <Trophy className="h-5 w-5 text-primary" />;
+    case 'padel':
       return <Trophy className="h-5 w-5 text-primary" />;
     default:
       return <Trophy className="h-5 w-5 text-primary" />;
@@ -54,6 +59,12 @@ function MatchCard({ match }: { match: Match }) {
           <Users className="h-4 w-4" />
           <span>{match.participants.length} / {match.maxParticipants} players</span>
         </div>
+        {match.pmsEnabled && (
+          <div className="flex items-center gap-2 text-sm text-primary font-semibold">
+              <ShieldCheck className="h-4 w-4" />
+              <span>Protected Match</span>
+          </div>
+        )}
       </CardContent>
       <CardFooter>
         <Button asChild className="w-full bg-primary hover:bg-primary/90">
@@ -67,6 +78,18 @@ function MatchCard({ match }: { match: Match }) {
 export default function DashboardPage() {
   const sports = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
   const cities = CITIES;
+
+  const [sportFilter, setSportFilter] = useState('');
+  const [cityFilter, setCityFilter] = useState('');
+  const [skillLevelFilter, setSkillLevelFilter] = useState('');
+
+  const filteredMatches = matches.filter(match => {
+    return (
+      (sportFilter === '' || match.sport === sportFilter) &&
+      (cityFilter === '' || match.city === cityFilter) &&
+      (skillLevelFilter === '' || skillLevelFilter === 'All Levels' || match.skillLevel === skillLevelFilter)
+    );
+  });
 
   return (
     <div className="space-y-8">
@@ -88,40 +111,48 @@ export default function DashboardPage() {
       <div className="space-y-4">
         <h2 className="text-2xl font-bold font-headline">Up-coming Matches</h2>
         <div className="flex flex-col md:flex-row gap-4">
-          <Select>
+          <Select onValueChange={setSportFilter} value={sportFilter}>
             <SelectTrigger className="w-full md:w-[180px]">
               <SelectValue placeholder="Filter by Sport" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="">All Sports</SelectItem>
               {sports.map(sport => <SelectItem key={sport} value={sport}>{sport}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Select>
+          <Select onValueChange={setCityFilter} value={cityFilter}>
             <SelectTrigger className="w-full md:w-[180px]">
               <SelectValue placeholder="Filter by City" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="">All Cities</SelectItem>
               {cities.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Select>
+          <Select onValueChange={setSkillLevelFilter} value={skillLevelFilter}>
             <SelectTrigger className="w-full md:w-[180px]">
               <SelectValue placeholder="Filter by Skill Level" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="">All Levels</SelectItem>
               <SelectItem value="Beginner">Beginner</SelectItem>
               <SelectItem value="Intermediate">Intermediate</SelectItem>
               <SelectItem value="Advanced">Advanced</SelectItem>
               <SelectItem value="Pro">Pro</SelectItem>
-              <SelectItem value="All Levels">All Levels</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {matches.map(match => (
-            <MatchCard key={match.id} match={match} />
-          ))}
+          {filteredMatches.length > 0 ? (
+            filteredMatches.map(match => (
+              <MatchCard key={match.id} match={match} />
+            ))
+           ) : (
+            <div className="col-span-full text-center py-10">
+              <p className="text-muted-foreground">No matches found with the selected filters. Try adjusting your search.</p>
+            </div>
+           )}
         </div>
       </div>
     </div>
