@@ -39,7 +39,7 @@ import { CITIES, AREAS } from "@/lib/location-data";
 
 // Define the schema with conditional validation for skill level
 const formSchema = z.object({
-  sport: z.string().min(2, { message: "Sport must be at least 2 characters." }),
+  sport: z.string({ required_error: "Please select a sport." }),
   city: z.enum(CITIES, { required_error: "Please select a city." }),
   venue: z.string().min(2, { message: "Please select a venue." }),
   date: z.date({
@@ -66,6 +66,8 @@ export function CreateMatchForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const sports = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -145,17 +147,28 @@ export function CreateMatchForm() {
             
             <div className="space-y-6">
                 <FormField
-                control={form.control}
-                name="sport"
-                render={({ field }) => (
+                  control={form.control}
+                  name="sport"
+                  render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Sport</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., Padel, Football, Cricket" {...field} disabled={loading}/>
-                    </FormControl>
-                    <FormMessage />
+                      <FormLabel>Sport</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a sport" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {sports.map((sport) => (
+                            <SelectItem key={sport} value={sport}>
+                              {sport}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
                 <div className="grid md:grid-cols-2 gap-6">
                     <FormField
