@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { matches } from '@/lib/placeholder-data';
-import { MapPin, Users, Trophy, Calendar, Clock, BarChart2, Dribbble, Futbol } from 'lucide-react';
+import { MapPin, Users, Trophy, Calendar, Clock, BarChart2, Dribbble, Goal } from 'lucide-react';
 import type { Match } from '@/lib/types';
 import SmartRecommendations from '@/components/smart-recommendations';
 
@@ -12,7 +12,7 @@ function getSportIcon(sport: string) {
     case 'tennis':
       return <Trophy className="h-5 w-5 text-primary" />;
     case 'soccer':
-      return <Futbol className="h-5 w-5 text-primary" />;
+      return <Goal className="h-5 w-5 text-primary" />;
     case 'basketball':
        return <Dribbble className="h-5 w-5 text-primary" />;
     case 'pickleball':
