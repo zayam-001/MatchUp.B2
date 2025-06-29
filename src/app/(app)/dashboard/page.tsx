@@ -6,6 +6,7 @@ import { matches } from '@/lib/placeholder-data';
 import { MapPin, Users, Trophy, Calendar, Clock, BarChart2, Dribbble, Goal, PlusCircle } from 'lucide-react';
 import type { Match } from '@/lib/types';
 import SmartRecommendations from '@/components/smart-recommendations';
+import { CITIES } from '@/lib/location-data';
 
 function getSportIcon(sport: string) {
   switch (sport.toLowerCase()) {
@@ -65,7 +66,7 @@ function MatchCard({ match }: { match: Match }) {
 
 export default function DashboardPage() {
   const sports = [...new Set(matches.map(m => m.sport))];
-  const cities = [...new Set(matches.map(m => m.city))];
+  const cities = CITIES;
 
   return (
     <div className="space-y-8">
