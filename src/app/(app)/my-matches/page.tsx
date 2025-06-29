@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { currentUser, matches } from "@/lib/placeholder-data";
 import Link from "next/link";
+import { Globe, Lock } from "lucide-react";
 
 export default function MyMatchesPage() {
     const createdMatches = matches.filter(m => m.creatorId === currentUser.id);
@@ -23,6 +24,7 @@ export default function MyMatchesPage() {
                             <TableRow>
                                 <TableHead>Sport</TableHead>
                                 <TableHead>Location</TableHead>
+                                <TableHead>Type</TableHead>
                                 <TableHead>Date</TableHead>
                                 <TableHead>Status</TableHead>
                                 <TableHead className="text-right">Action</TableHead>
@@ -33,6 +35,12 @@ export default function MyMatchesPage() {
                                 <TableRow key={match.id}>
                                     <TableCell className="font-medium">{match.sport}</TableCell>
                                     <TableCell>{match.city}</TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            {match.matchType === 'private' ? <Lock className="h-4 w-4 text-muted-foreground" /> : <Globe className="h-4 w-4 text-primary" />}
+                                            <span className="capitalize">{match.matchType}</span>
+                                        </div>
+                                    </TableCell>
                                     <TableCell>{new Date(match.date).toLocaleDateString()}</TableCell>
                                     <TableCell>
                                         <Badge variant={new Date(match.date).setHours(0,0,0,0) >= today ? "default" : "secondary"}>
@@ -47,7 +55,7 @@ export default function MyMatchesPage() {
                                 </TableRow>
                             )) : (
                               <TableRow>
-                                <TableCell colSpan={5} className="h-24 text-center">
+                                <TableCell colSpan={6} className="h-24 text-center">
                                   You haven't created any matches yet.
                                 </TableCell>
                               </TableRow>

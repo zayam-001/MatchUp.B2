@@ -19,6 +19,7 @@ export const matches: Match[] = [
     venue: 'Central Park Tennis Courts',
     participants: [users[0], users[1]],
     maxParticipants: 4,
+    matchType: 'public',
     pmsEnabled: true,
   },
   {
@@ -32,6 +33,7 @@ export const matches: Match[] = [
     venue: 'Griffith Park Soccer Field',
     participants: [users[2], users[3], users[0]],
     maxParticipants: 12,
+    matchType: 'public',
   },
   {
     id: '3',
@@ -44,6 +46,7 @@ export const matches: Match[] = [
     venue: 'Jackson Park Courts',
     participants: [users[1]],
     maxParticipants: 10,
+    matchType: 'public',
   },
   {
     id: '4',
@@ -56,6 +59,7 @@ export const matches: Match[] = [
     venue: 'Prospect Park Tennis Center',
     participants: [users[2]],
     maxParticipants: 4,
+    matchType: 'public',
   },
   {
     id: '5',
@@ -68,6 +72,7 @@ export const matches: Match[] = [
     venue: 'Zilker Park Pickleball Courts',
     participants: [users[0], users[3]],
     maxParticipants: 4,
+    matchType: 'public',
   },
   {
     id: '6',
@@ -80,7 +85,22 @@ export const matches: Match[] = [
     venue: 'Padel Club Lahore',
     participants: [users[1], users[3]],
     maxParticipants: 4,
+    matchType: 'public',
     pmsEnabled: true,
+  },
+  {
+    id: '7',
+    creatorId: '1',
+    sport: 'Cricket',
+    city: 'Karachi',
+    skillLevel: 'All Levels',
+    date: '2024-09-01',
+    time: '15:00',
+    venue: 'National Stadium',
+    participants: [users[0], users[2]],
+    maxParticipants: 22,
+    matchType: 'private',
+    pmsEnabled: false,
   },
 ];
 
