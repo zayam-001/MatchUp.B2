@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, CreditCard } from "lucide-react";
-import { useToast } from "./hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 const paymentSchema = z.object({
   cardholderName: z.string().min(3, "Name is required."),
