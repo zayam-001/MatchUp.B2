@@ -79,8 +79,20 @@ export const availableMatchesForAI = JSON.stringify(matches.map(m => ({ sport: m
 
 export const leaderboardProfiles: LeaderboardProfile[] = [
   {
-    id: 'zayam-jestfit-uid', // Placeholder UID for zayam@jestfit.com
+    id: 'sporty-sarah-uid',
+    displayName: 'Sporty Sarah',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Pro',
+    wins: 25,
+    attendanceRate: 0.98,
+    matchesPlayed: 30,
+    loyaltyScore: 0.9,
+    homeVenue: 'Community Sports Center',
+  },
+  {
+    id: 'zayam-jestfit-uid', 
     displayName: 'Zayam Jestfit',
+    avatarUrl: 'https://placehold.co/100x100.png',
     skillLevel: 'Intermediate',
     wins: 15,
     attendanceRate: 0.95,
@@ -89,13 +101,14 @@ export const leaderboardProfiles: LeaderboardProfile[] = [
     homeVenue: 'Sports Plex Arena',
   },
   {
-    id: 'sporty-sarah-uid', // Placeholder UID for another_dummy_uid_abc123
-    displayName: 'Sporty Sarah',
-    skillLevel: 'Pro',
-    wins: 25,
-    attendanceRate: 0.98,
-    matchesPlayed: 30,
-    loyaltyScore: 0.9,
-    homeVenue: 'Community Sports Center',
+    id: 'alex-j-uid',
+    displayName: 'Alex Johnson',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Intermediate',
+    wins: 12,
+    attendanceRate: 0.90,
+    matchesPlayed: 18,
+    loyaltyScore: 0.85,
+    homeVenue: 'City Courts',
   },
 ];

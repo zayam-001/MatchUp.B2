@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { matches } from '@/lib/placeholder-data';
-import { MapPin, Users, Trophy, Calendar, Clock, BarChart2, Dribbble, Goal } from 'lucide-react';
+import { MapPin, Users, Trophy, Calendar, Clock, BarChart2, Dribbble, Goal, PlusCircle } from 'lucide-react';
 import type { Match } from '@/lib/types';
 import SmartRecommendations from '@/components/smart-recommendations';
 
@@ -69,9 +69,17 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold font-headline">Find Your Next Match</h1>
-        <p className="text-muted-foreground">Browse available games or get smart recommendations.</p>
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold font-headline">Find Your Next Match</h1>
+          <p className="text-muted-foreground">Browse available games or get smart recommendations.</p>
+        </div>
+        <Button asChild className="bg-accent hover:bg-accent/90">
+          <Link href="/create-match">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create Match
+          </Link>
+        </Button>
       </div>
       
       <SmartRecommendations />

@@ -21,6 +21,7 @@ export type Match = {
 export type LeaderboardProfile = {
   id: string;
   displayName: string;
+  avatarUrl: string;
   skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro';
   wins: number;
   attendanceRate: number;
