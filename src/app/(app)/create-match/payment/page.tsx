@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,12 @@ import { format } from 'date-fns';
 import { PaymentForm } from '@/components/payment-form';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function PaymentPageContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
+    const [formattedDate, setFormattedDate] = useState('');
 
     const matchDetails = {
         sport: searchParams.get('sport') || '',
@@ -25,6 +27,13 @@ function PaymentPageContent() {
         pmsEnabled: searchParams.get('pmsEnabled') === 'true',
         matchType: searchParams.get('matchType') || 'public',
     };
+
+    useEffect(() => {
+        if (matchDetails.date) {
+            setFormattedDate(format(new Date(matchDetails.date), 'EEEE, d MMMM yyyy'));
+        }
+    }, [matchDetails.date]);
+
 
     const totalCost = matchDetails.pricePerHour * (matchDetails.duration / 60);
     const pmsFee = matchDetails.pmsEnabled ? totalCost * 0.02 : 0;
@@ -68,7 +77,9 @@ function PaymentPageContent() {
                             <div className="flex items-center gap-3">
                                 <Calendar className="h-5 w-5 text-primary" />
                                 <div>
-                                    <p className="font-semibold">{format(new Date(matchDetails.date), 'EEEE, d MMMM yyyy')}</p>
+                                    <p className="font-semibold">
+                                        {formattedDate ? formattedDate : <Skeleton className="h-5 w-40" />}
+                                    </p>
                                 </div>
                             </div>
                              <div className="flex items-center gap-3">
