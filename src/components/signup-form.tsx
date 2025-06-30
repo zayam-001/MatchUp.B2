@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -69,17 +70,30 @@ export function SignupForm() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       
+      // User created successfully, now try to update profile in a separate try/catch
       if (userCredential.user) {
-          await updateProfile(userCredential.user, {
-              displayName: values.name
-          });
+          try {
+            await updateProfile(userCredential.user, {
+                displayName: values.name
+            });
+          } catch (profileError) {
+              console.error("Failed to update profile:", profileError);
+              // This toast is informational, we don't block the user flow
+              toast({
+                  variant: "destructive",
+                  title: "Profile Update Failed",
+                  description: "Your account was created, but we couldn't set your name. You can update it in your profile later.",
+              });
+          }
       }
 
+      // Regardless of profile update success, the account is created.
       toast({
         title: "Account Created",
         description: "Redirecting to your dashboard...",
       });
       router.push("/dashboard");
+
     } catch (error: any) {
       let description = "An unexpected error occurred. Please try again.";
       switch (error.code) {
