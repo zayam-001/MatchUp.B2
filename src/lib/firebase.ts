@@ -1,6 +1,6 @@
-import { initializeApp, getApp, getApps } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getAnalytics, isSupported } from "firebase/analytics";
+import { initializeApp, getApp, getApps, type FirebaseApp } from "firebase/app";
+import { getAuth, type Auth } from "firebase/auth";
+import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration pulled from environment variables
 const firebaseConfig = {
@@ -16,10 +16,22 @@ const firebaseConfig = {
 // A flag to easily check if Firebase is configured.
 export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean);
 
-// Initialize Firebase for client-side
-// Note: This will throw an error if the config is not valid, but it will be caught in the forms.
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-const auth = getAuth(app);
-const analytics = isSupported().then(yes => (yes ? getAnalytics(app) : null));
+let app: FirebaseApp;
+let auth: Auth;
+let analytics: Promise<Analytics | null>;
+
+// Initialize Firebase only if the configuration is valid.
+if (isFirebaseConfigured) {
+  app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+  auth = getAuth(app);
+  analytics = isSupported().then(yes => (yes ? getAnalytics(app) : null));
+} else {
+  // If not configured, we cannot initialize. The UI components will handle this.
+  // We assign dummy objects to satisfy TypeScript and prevent build errors.
+  // The guard clauses in the forms prevent these from being used at runtime.
+  app = {} as FirebaseApp;
+  auth = {} as Auth;
+  analytics = Promise.resolve(null);
+}
 
 export { app, auth, analytics };
