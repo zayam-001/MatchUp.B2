@@ -13,7 +13,11 @@ const firebaseConfig = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
+// A flag to easily check if Firebase is configured.
+export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean);
+
 // Initialize Firebase for client-side
+// Note: This will throw an error if the config is not valid, but it will be caught in the forms.
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
 const analytics = isSupported().then(yes => (yes ? getAnalytics(app) : null));

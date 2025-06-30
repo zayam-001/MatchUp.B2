@@ -7,7 +7,7 @@ import * as z from "zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { auth, isFirebaseConfigured } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,17 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
+
+    if (!isFirebaseConfigured) {
+        toast({
+            variant: "destructive",
+            title: "Setup Required",
+            description: "Firebase is not configured. Please add your credentials to the .env file.",
+        });
+        setLoading(false);
+        return;
+    }
+
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
@@ -54,7 +65,7 @@ export function LoginForm() {
        toast({
         variant: "destructive",
         title: "Login Failed",
-        description: error.code === 'auth/invalid-credential' ? 'Invalid email or password.' : 'An unexpected error occurred.',
+        description: error.code === 'auth/invalid-credential' ? 'Invalid email or password.' : 'An unexpected error occurred. Check your Firebase setup.',
       });
     } finally {
         setLoading(false);
