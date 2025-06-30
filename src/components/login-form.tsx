@@ -72,6 +72,9 @@ export function LoginForm() {
         case "auth/user-not-found":
           description = "No account found with this email address.";
           break;
+        case "auth/operation-not-allowed":
+          description = "Email/Password sign-in is not enabled. Please enable it in the Firebase console's Authentication section.";
+          break;
         case "auth/invalid-api-key":
         case "auth/project-not-found":
         case "auth/auth-domain-config-required":

@@ -89,6 +89,9 @@ export function SignupForm() {
         case "auth/weak-password":
           description = "The password is too weak. Please choose a stronger password.";
           break;
+        case "auth/operation-not-allowed":
+          description = "Email/Password sign-up is not enabled. Please enable it in the Firebase console's Authentication section.";
+          break;
         case "auth/invalid-api-key":
         case "auth/project-not-found":
         case "auth/auth-domain-config-required":
