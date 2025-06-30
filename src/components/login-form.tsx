@@ -65,13 +65,14 @@ export function LoginForm() {
       let description = "An unexpected error occurred. Please try again.";
       switch (error.code) {
         case "auth/invalid-credential":
-        case "auth/invalid-email":
+        case "auth/user-not-found":
         case "auth/wrong-password":
+        case "auth/invalid-email":
           description = "Invalid email or password. Please try again.";
           break;
-        case "auth/user-not-found":
-          description = "No account found with this email address.";
-          break;
+        case "auth/too-many-requests":
+            description = "Access to this account has been temporarily disabled due to many failed login attempts. Please try again later.";
+            break;
         case "auth/operation-not-allowed":
           description = "Email/Password sign-in is not enabled. Please enable it in the Firebase console's Authentication section.";
           break;
