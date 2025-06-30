@@ -62,10 +62,27 @@ export function LoginForm() {
       });
       router.push("/dashboard");
     } catch (error: any) {
-       toast({
+      let description = "An unexpected error occurred. Please try again.";
+      switch (error.code) {
+        case "auth/invalid-credential":
+        case "auth/invalid-email":
+        case "auth/wrong-password":
+          description = "Invalid email or password. Please try again.";
+          break;
+        case "auth/user-not-found":
+          description = "No account found with this email address.";
+          break;
+        case "auth/invalid-api-key":
+        case "auth/project-not-found":
+        case "auth/auth-domain-config-required":
+          description =
+            "Your Firebase configuration is invalid. Please check your .env file.";
+          break;
+      }
+      toast({
         variant: "destructive",
         title: "Login Failed",
-        description: error.code === 'auth/invalid-credential' ? 'Invalid email or password.' : 'An unexpected error occurred. Check your Firebase setup.',
+        description: description,
       });
     } finally {
         setLoading(false);

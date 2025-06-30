@@ -81,10 +81,25 @@ export function SignupForm() {
       });
       router.push("/dashboard");
     } catch (error: any) {
-      toast({
+      let description = "An unexpected error occurred. Please try again.";
+      switch (error.code) {
+        case "auth/email-already-in-use":
+          description = "This email address is already registered.";
+          break;
+        case "auth/weak-password":
+          description = "The password is too weak. Please choose a stronger password.";
+          break;
+        case "auth/invalid-api-key":
+        case "auth/project-not-found":
+        case "auth/auth-domain-config-required":
+          description =
+            "Your Firebase configuration is invalid. Please check your .env file.";
+          break;
+      }
+       toast({
         variant: "destructive",
         title: "Sign Up Failed",
-        description: error.code === 'auth/email-already-in-use' ? 'This email is already registered.' : 'An unexpected error occurred. Check your Firebase setup.',
+        description: description,
       });
     } finally {
         setLoading(false);
