@@ -88,6 +88,9 @@ export function LoginForm() {
             case "auth/operation-not-allowed":
                 description = "Google Sign-In is not enabled. Please enable it in the Firebase console's Authentication section.";
                 break;
+            case 'auth/unauthorized-domain':
+                description = `This domain (${window.location.hostname}) is not authorized. Please add it to your Firebase project's authorized domains list.`;
+                break;
             default:
                 description = error.message;
         }
