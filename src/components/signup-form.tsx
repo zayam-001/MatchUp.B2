@@ -108,6 +108,7 @@ export function SignupForm() {
         case "auth/invalid-api-key":
         case "auth/project-not-found":
         case "auth/auth-domain-config-required":
+        case "auth/configuration-not-found":
           description =
             "Your Firebase configuration is invalid. Please check your .env file.";
           break;

@@ -14,7 +14,12 @@ const firebaseConfig = {
 };
 
 // A flag to easily check if Firebase is configured.
-export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean);
+// Only check for the core properties required for Firebase Auth to work.
+export const isFirebaseConfigured =
+  !!firebaseConfig.apiKey &&
+  !!firebaseConfig.authDomain &&
+  !!firebaseConfig.projectId;
+
 
 let app: FirebaseApp;
 let auth: Auth;
