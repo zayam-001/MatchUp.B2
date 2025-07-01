@@ -2,16 +2,19 @@
 'use client';
 
 import * as React from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BarChart2, Mail, Edit, Save } from "lucide-react";
+import { BarChart2, Save, Loader2 } from "lucide-react";
+import { updateProfile } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 function ProfileSkeleton() {
     return (
@@ -56,10 +59,63 @@ function ProfileSkeleton() {
 
 
 export default function ProfilePage() {
-    const { user, loading } = useAuth();
+    const { user, loading: authLoading } = useAuth();
+    const { toast } = useToast();
 
-    if (loading) return <ProfileSkeleton />;
+    const [displayName, setDisplayName] = useState('');
+    const [skillLevel, setSkillLevel] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        if (user) {
+            setDisplayName(user.displayName || '');
+            // Note: Skill level isn't stored in Firebase Auth by default.
+            // This is a placeholder. Saving it requires a database like Firestore.
+            setSkillLevel('Intermediate'); 
+        }
+    }, [user]);
+
+    if (authLoading) return <ProfileSkeleton />;
     if (!user) return <p>Please log in to view your profile.</p>;
+
+    const handleSaveChanges = async () => {
+        if (!user) {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'You must be logged in to save changes.',
+            });
+            return;
+        }
+
+        if (displayName.trim().length < 2) {
+             toast({
+                variant: 'destructive',
+                title: 'Invalid Name',
+                description: 'Display name must be at least 2 characters.',
+            });
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            await updateProfile(user, { displayName });
+            await user.reload(); // This re-fetches user data and triggers a UI update via AuthProvider
+            toast({
+                title: 'Profile Updated',
+                description: 'Your display name has been saved.',
+            });
+        } catch (error: any) {
+            console.error("Profile update error:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Save Failed',
+                description: 'Could not update your profile. Please try again.',
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
 
     const fallbackLetter = user.displayName ? user.displayName.charAt(0).toUpperCase() : (user.email ? user.email.charAt(0).toUpperCase() : 'U');
 
@@ -96,11 +152,20 @@ export default function ProfilePage() {
                         <CardContent className="space-y-4">
                             <div>
                                 <Label htmlFor="displayName">Display Name</Label>
-                                <Input id="displayName" defaultValue={user.displayName || ''} />
+                                <Input 
+                                    id="displayName" 
+                                    value={displayName} 
+                                    onChange={(e) => setDisplayName(e.target.value)}
+                                    disabled={isSaving}
+                                />
                             </div>
                              <div>
                                 <Label htmlFor="skillLevel">Skill Level</Label>
-                                <Select>
+                                <Select
+                                    value={skillLevel}
+                                    onValueChange={setSkillLevel}
+                                    disabled={isSaving}
+                                >
                                     <SelectTrigger id="skillLevel">
                                         <SelectValue placeholder="Select your skill level" />
                                     </SelectTrigger>
@@ -112,10 +177,11 @@ export default function ProfilePage() {
                                         <SelectItem value="National">National</SelectItem>
                                     </SelectContent>
                                 </Select>
+                                 <p className="text-xs text-muted-foreground mt-2">Note: Skill level saving is not yet implemented and requires a database.</p>
                              </div>
-                             <Button>
-                                <Save className="mr-2 h-4 w-4" />
-                                Save Changes
+                             <Button onClick={handleSaveChanges} disabled={isSaving}>
+                                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                {isSaving ? 'Saving...' : 'Save Changes'}
                              </Button>
                         </CardContent>
                     </Card>
