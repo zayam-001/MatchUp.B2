@@ -91,13 +91,19 @@ export default function ProfilePage() {
 
     useEffect(() => {
         if (user) {
+            // A "real" app would fetch the full user profile from a database here.
+            // For now, we only use what's available in the auth object.
             const hasProfile = !!user.displayName;
             setDisplayName(user.displayName || '');
             setEmail(user.email || '');
-            // This is a placeholder. A real implementation would fetch this from a database.
-            setSkillLevel('Intermediate'); 
-            setIsEditing(!hasProfile); // New users start in edit mode.
-            setSkillLevelLocked(hasProfile); // Existing users have their skill level locked.
+            
+            // For existing users, their full profile (skill, city etc) would be fetched
+            // from a DB. Since we don't have one, we can't populate those fields.
+            // We can determine if skill level should be locked based on if they have a displayName.
+            setSkillLevelLocked(hasProfile); 
+
+            // New users start in edit mode to complete their profile.
+            setIsEditing(!hasProfile); 
         }
     }, [user]);
 
@@ -110,9 +116,29 @@ export default function ProfilePage() {
             toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to save changes.' });
             return;
         }
-        if (displayName.trim().length < 2) {
-             toast({ variant: 'destructive', title: 'Invalid Name', description: 'Display name must be at least 2 characters.' });
-            return;
+
+        const validationChecks = [
+            { check: displayName.trim().length >= 2, message: 'Display name must be at least 2 characters.' },
+            { check: email.trim() !== '', message: 'Email address is required.' },
+            { check: !!skillLevel, message: 'Please select your skill level.' },
+            { check: !!dob, message: 'Please select your date of birth.' },
+            { check: phoneNumber.trim() !== '', message: 'Mobile number is required.' },
+            { check: isPhoneVerified, message: 'Please verify your mobile number.' },
+            { check: cnic.trim() !== '', message: 'CNIC number is required.' },
+            { check: !!city, message: 'Please select your city of residence.' },
+            { check: locationCaptured, message: 'Please capture your precise location.' },
+            { check: selectedSports.length > 0, message: 'Please select at least one sport you play.' },
+        ];
+
+        for (const { check, message } of validationChecks) {
+            if (!check) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Incomplete Profile',
+                    description: message,
+                });
+                return;
+            }
         }
 
         setIsSaving(true);
@@ -214,9 +240,12 @@ export default function ProfilePage() {
 
     const handleCancelEdit = () => {
         if (user) {
+            // This should reset to the state fetched from the database.
+            // Since we don't fetch, we just reset to what's in the auth object
+            // and clear the rest.
             setDisplayName(user.displayName || '');
             setEmail(user.email || '');
-            setSkillLevel('Intermediate'); // Reset to original/default
+            setSkillLevel('');
             setDob(undefined);
             setPhoneNumber('');
             setCnic('');
@@ -261,7 +290,7 @@ export default function ProfilePage() {
                                 <div>
                                     <CardTitle className="font-headline">Your Information</CardTitle>
                                     <CardDescription>
-                                        {isEditing ? 'Update your personal details.' : 'Your personal details.'}
+                                        {isEditing ? 'Update your personal details. All fields are mandatory.' : 'Your personal details.'}
                                     </CardDescription>
                                 </div>
                                 {!isEditing && user.displayName && (
@@ -401,11 +430,11 @@ export default function ProfilePage() {
                                             </SelectContent>
                                         </Select>
                                         <Button variant="outline" size="icon" onClick={handleGetLocation} disabled={!isEditing || isSaving}>
-                                            <MapPin className="h-4 w-4" />
+                                            {locationCaptured ? <Check className="h-4 w-4 text-green-500" /> : <MapPin className="h-4 w-4" />}
                                             <span className="sr-only">Get current location</span>
                                         </Button>
                                     </div>
-                                    {locationCaptured && <p className="text-xs text-green-600 mt-2">Precise location captured.</p>}
+                                    {locationCaptured && isEditing && <p className="text-xs text-green-600 mt-2">Precise location captured.</p>}
                                 </div>
                             </div>
 
