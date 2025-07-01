@@ -8,7 +8,7 @@ import * as z from "zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth, isFirebaseConfigured } from "@/lib/firebase";
+import { auth, isFirebaseConfigured, firebaseInitializationError } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -57,11 +57,13 @@ export function SignupForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
 
-    if (!isFirebaseConfigured) {
+    if (!isFirebaseConfigured || firebaseInitializationError) {
         toast({
             variant: "destructive",
             title: "Setup Required",
-            description: "Firebase is not configured. Please add your credentials to the .env file.",
+            description: firebaseInitializationError
+                ? "Your Firebase configuration is invalid. Please check your .env file and console."
+                : "Firebase is not configured. Please add your credentials to the .env file.",
         });
         setLoading(false);
         return;
@@ -92,8 +94,8 @@ export function SignupForm() {
       router.push("/dashboard");
 
     } catch (error: any) {
-      console.error("Signup Error:", error);
-      let description = error.message || "An unexpected error occurred. Please try again.";
+      console.error("Signup Error:", error.code, error.message);
+      let description = "An unexpected error occurred. Please try again.";
       
       switch (error.code) {
         case "auth/email-already-in-use":
@@ -112,6 +114,8 @@ export function SignupForm() {
           description =
             "Your Firebase configuration is invalid. Please check your .env file.";
           break;
+        default:
+          description = error.message;
       }
        toast({
         variant: "destructive",

@@ -15,7 +15,6 @@ const firebaseConfig = {
 };
 
 // A flag to easily check if Firebase is configured.
-// This check is now more comprehensive to ensure all necessary keys are present.
 export const isFirebaseConfigured =
   !!firebaseConfig.apiKey &&
   !!firebaseConfig.authDomain &&
@@ -24,20 +23,27 @@ export const isFirebaseConfigured =
   !!firebaseConfig.messagingSenderId &&
   !!firebaseConfig.appId;
 
-
 let app: FirebaseApp;
 let auth: Auth;
 let analytics: Promise<Analytics | null>;
+export let firebaseInitializationError: Error | null = null;
 
 // Initialize Firebase only if the configuration is valid.
 if (isFirebaseConfigured) {
-  app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-  auth = getAuth(app);
-  analytics = isSupported().then(yes => (yes ? getAnalytics(app) : null));
+  try {
+    app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+    auth = getAuth(app);
+    analytics = isSupported().then(yes => (yes ? getAnalytics(app) : null));
+  } catch (error: any) {
+    console.error("Firebase initialization failed:", error);
+    firebaseInitializationError = error;
+    // Assign dummy objects to prevent crashes downstream
+    app = {} as FirebaseApp;
+    auth = {} as Auth;
+    analytics = Promise.resolve(null);
+  }
 } else {
-  // If not configured, we cannot initialize. The UI components will handle this.
-  // We assign dummy objects to satisfy TypeScript and prevent build errors.
-  // The guard clauses in the forms prevent these from being used at runtime.
+  // If not configured, we cannot initialize.
   app = {} as FirebaseApp;
   auth = {} as Auth;
   analytics = Promise.resolve(null);
