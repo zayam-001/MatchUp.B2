@@ -13,6 +13,7 @@ import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BarChart2, Save, Loader2, Pencil, MapPin, Check } from "lucide-react";
 import { updateProfile, updateEmail } from 'firebase/auth';
+import { FirebaseError } from 'firebase/app';
 import { useToast } from '@/hooks/use-toast';
 import { CITIES } from '@/lib/location-data';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -111,11 +112,16 @@ export default function ProfilePage() {
                 setSkillLevelLocked(false);
             }
         } catch (error) {
-            console.error("Failed to fetch user profile:", error);
+            let description = 'Could not load your profile data. Please try refreshing.';
+            if (error instanceof FirebaseError && error.code === 'unavailable') {
+                description = 'You appear to be offline. Please check your connection to load your profile.';
+            } else {
+                 console.error("Failed to fetch user profile:", error);
+            }
             toast({
                 variant: 'destructive',
                 title: 'Error Loading Profile',
-                description: 'Could not load your profile data. Please try refreshing.'
+                description: description
             });
             setIsEditing(true);
         } finally {

@@ -33,8 +33,7 @@ export default function CompleteProfileCard() {
             })
             .catch(error => {
                 // If there's any error (e.g., offline), we assume the profile is not complete
-                // to be safe and show the prompt.
-                console.error("Failed to check for user profile:", error);
+                // to be safe and show the prompt. This is a handled state, not an error to log.
                 if (isMounted) {
                     setIsProfileComplete(false);
                 }
