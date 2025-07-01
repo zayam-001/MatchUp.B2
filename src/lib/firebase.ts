@@ -1,3 +1,4 @@
+
 import { initializeApp, getApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
@@ -14,11 +15,14 @@ const firebaseConfig = {
 };
 
 // A flag to easily check if Firebase is configured.
-// Only check for the core properties required for Firebase Auth to work.
+// This check is now more comprehensive to ensure all necessary keys are present.
 export const isFirebaseConfigured =
   !!firebaseConfig.apiKey &&
   !!firebaseConfig.authDomain &&
-  !!firebaseConfig.projectId;
+  !!firebaseConfig.projectId &&
+  !!firebaseConfig.storageBucket &&
+  !!firebaseConfig.messagingSenderId &&
+  !!firebaseConfig.appId;
 
 
 let app: FirebaseApp;
