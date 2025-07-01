@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -85,35 +85,43 @@ export default function ProfilePage() {
     const [locationCaptured, setLocationCaptured] = useState(false);
     const [profileLoading, setProfileLoading] = useState(true);
 
-    // DOB dropdown data
     const years = Array.from({ length: 100 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
     const months = Array.from({ length: 12 }, (_, i) => ({ value: (i + 1).toString(), label: new Date(2000, i).toLocaleString('default', { month: 'long' }) }));
     const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
 
-    const fetchProfile = async () => {
+    const fetchProfile = useCallback(async () => {
         if (!user) return;
         setProfileLoading(true);
-        const profileData = await getUserProfile(user.uid);
-        if (profileData) {
-            setSkillLevel(profileData.skillLevel || '');
-            setPhoneNumber(profileData.phoneNumber || '');
-            setIsPhoneVerified(profileData.isPhoneVerified || false);
-            setCnic(profileData.cnic || '');
-            setDob(profileData.dob ? new Date(profileData.dob) : undefined);
-            setCity(profileData.city || '');
-            setSelectedSports(profileData.selectedSports || []);
-            setLocationCaptured(profileData.locationCaptured || false);
-            
-            // Profile exists, so lock skill level and go to view mode
-            setSkillLevelLocked(!!profileData.skillLevel);
-            setIsEditing(false);
-        } else {
-            // No saved profile, this is a new user, start in edit mode.
+        try {
+            const profileData = await getUserProfile(user.uid);
+            if (profileData) {
+                setSkillLevel(profileData.skillLevel || '');
+                setPhoneNumber(profileData.phoneNumber || '');
+                setIsPhoneVerified(profileData.isPhoneVerified || false);
+                setCnic(profileData.cnic || '');
+                setDob(profileData.dob ? new Date(profileData.dob) : undefined);
+                setCity(profileData.city || '');
+                setSelectedSports(profileData.selectedSports || []);
+                setLocationCaptured(profileData.locationCaptured || false);
+                
+                setSkillLevelLocked(!!profileData.skillLevel);
+                setIsEditing(false);
+            } else {
+                setIsEditing(true);
+                setSkillLevelLocked(false);
+            }
+        } catch (error) {
+            console.error("Failed to fetch user profile:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error Loading Profile',
+                description: 'Could not load your profile data. Please try refreshing.'
+            });
             setIsEditing(true);
-            setSkillLevelLocked(false);
+        } finally {
+            setProfileLoading(false);
         }
-        setProfileLoading(false);
-    };
+    }, [user, toast]);
 
     useEffect(() => {
         if (user) {
@@ -121,7 +129,7 @@ export default function ProfilePage() {
             setEmail(user.email || '');
             fetchProfile();
         }
-    }, [user]);
+    }, [user, fetchProfile]);
 
 
     if (authLoading || profileLoading) return <ProfileSkeleton />;
@@ -176,7 +184,7 @@ export default function ProfilePage() {
               phoneNumber,
               isPhoneVerified,
               cnic,
-              dob: dob!.toISOString(), // It's validated to not be null
+              dob: dob!.toISOString(),
               city,
               selectedSports,
               locationCaptured
@@ -200,7 +208,6 @@ export default function ProfilePage() {
     };
     
     const handleVerifyOtp = () => {
-        // This is a simulation. In a real app, you'd call your backend to verify the OTP.
         if (otp.length === 6) {
             setIsPhoneVerified(true);
             setIsOtpOpen(false);
@@ -219,8 +226,6 @@ export default function ProfilePage() {
 
         navigator.geolocation.getCurrentPosition(
             (position) => {
-                // In a real app, you would use these coordinates to perform a reverse geocode lookup
-                // to get the address. For now, we'll just confirm capture.
                 setLocationCaptured(true);
                 toast({ title: "Location Captured", description: "Your current location has been recorded." });
             },
@@ -251,9 +256,7 @@ export default function ProfilePage() {
     };
 
     const handleCancelEdit = () => {
-        // Refetch the profile data from Firestore to discard any changes
         fetchProfile();
-        // Also reset auth-related fields that might have been changed in the form
         if (user) {
              setDisplayName(user.displayName || '');
              setEmail(user.email || '');
@@ -511,5 +514,3 @@ export default function ProfilePage() {
         </div>
     );
 }
-
-    

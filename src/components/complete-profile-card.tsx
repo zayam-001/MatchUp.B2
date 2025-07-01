@@ -15,26 +15,25 @@ export default function CompleteProfileCard() {
     const [profileComplete, setProfileComplete] = useState<boolean | null>(null);
 
     useEffect(() => {
-        // Don't do anything until auth state is resolved
         if (authLoading) {
             setProfileComplete(null);
             return;
         }
 
         if (user) {
-            // Check if a user profile document exists in Firestore
-            getUserProfile(user.uid).then(profile => {
-                // A profile is considered "incomplete" if it doesn't exist in the database.
-                // The profile page itself enforces that all fields are filled out on first save.
-                setProfileComplete(!!profile);
-            });
+            getUserProfile(user.uid)
+                .then(profile => {
+                    setProfileComplete(!!profile);
+                })
+                .catch(error => {
+                    console.error("Failed to check for user profile:", error);
+                    setProfileComplete(false); // Assume incomplete on error to show the prompt
+                });
         } else {
-            // If there's no user, no need to show the card.
             setProfileComplete(true);
         }
     }, [user, authLoading]);
 
-    // Don't render anything while we are checking, or if the profile is complete.
     if (profileComplete === null || profileComplete === true) {
         return null;
     }
@@ -60,5 +59,3 @@ export default function CompleteProfileCard() {
         </Card>
     );
 }
-
-    
