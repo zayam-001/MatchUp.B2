@@ -1,9 +1,27 @@
 import type { User, Match, LeaderboardProfile } from './types';
 
+export const currentUser: User = { 
+  id: '1', 
+  name: 'Alex Williams', 
+  email: 'alex@example.com', 
+  avatarUrl: 'https://placehold.co/100x100.png', 
+  skillLevel: 'Intermediate',
+  "data-ai-hint": "profile person"
+};
+
 export const users: User[] = [
+  currentUser,
   { id: '2', name: 'Maria Garcia', email: 'maria@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Advanced', "data-ai-hint": "profile person" },
-  { id: '3', name: 'James Smith', email: 'james@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Beginner', "data-ai-hint": "profile person" },
+  { id: '3', name: 'Zayam Jestfit', email: 'zayam@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
   { id: '4', name: 'Priya Patel', email: 'priya@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Pro', "data-ai-hint": "profile person" },
+  { id: '5', name: 'David Kim', email: 'david@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
+  { id: '6', name: 'Emily Chen', email: 'emily@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Advanced', "data-ai-hint": "profile person" },
+  { id: '7', name: 'Ben Carter', email: 'ben@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Beginner', "data-ai-hint": "profile person" },
+  { id: '8', name: 'Olivia Rodriguez', email: 'olivia@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Pro', "data-ai-hint": "profile person" },
+  { id: '9', name: 'Mohammed Ali', email: 'mohammed@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
+  { id: '10', name: 'Sophia Lee', email: 'sophia@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'National', "data-ai-hint": "profile person" },
+  { id: '11', name: 'Daniel Gonzalez', email: 'daniel@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Advanced', "data-ai-hint": "profile person" },
+  { id: '12', name: 'Chloe Taylor', email: 'chloe@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Beginner', "data-ai-hint": "profile person" },
 ];
 
 export const matches: Match[] = [
@@ -16,7 +34,7 @@ export const matches: Match[] = [
     date: '2024-08-15',
     time: '18:00',
     venue: 'Central Park Tennis Courts',
-    participants: [users[0], users[1]],
+    participants: [users[1], users[2]],
     maxParticipants: 4,
     matchType: 'public',
     pmsEnabled: true,
@@ -30,7 +48,7 @@ export const matches: Match[] = [
     date: '2024-08-16',
     time: '19:30',
     venue: 'Griffith Park Soccer Field',
-    participants: [users[2], users[3], users[0]],
+    participants: [users[3], users[4], users[0]],
     maxParticipants: 12,
     matchType: 'public',
   },
@@ -117,8 +135,6 @@ export const matches: Match[] = [
   }
 ];
 
-export const currentUser: User = users[0];
-
 export const userEngagementHistory = `
 - Joined 'Intermediate Tennis' in New York on 2024-07-20.
 - Viewed 'Advanced Basketball' in Chicago.
@@ -131,10 +147,21 @@ export const availableMatchesForAI = JSON.stringify(matches.map(m => ({ sport: m
 
 export const leaderboardProfiles: LeaderboardProfile[] = [
   {
-    id: 'sporty-sarah-uid',
-    displayName: 'Sporty Sarah',
+    id: '1',
+    displayName: 'Alex Williams',
     avatarUrl: 'https://placehold.co/100x100.png',
-    skillLevel: 'Pro',
+    skillLevel: 'Intermediate',
+    wins: 12,
+    attendanceRate: 0.90,
+    matchesPlayed: 18,
+    loyaltyScore: 0.85,
+    homeVenue: 'City Courts',
+  },
+  {
+    id: '2',
+    displayName: 'Maria Garcia',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Advanced',
     wins: 25,
     attendanceRate: 0.98,
     matchesPlayed: 30,
@@ -142,7 +169,7 @@ export const leaderboardProfiles: LeaderboardProfile[] = [
     homeVenue: 'Community Sports Center',
   },
   {
-    id: 'zayam-jestfit-uid', 
+    id: '3',
     displayName: 'Zayam Jestfit',
     avatarUrl: 'https://placehold.co/100x100.png',
     skillLevel: 'Intermediate',
@@ -153,14 +180,102 @@ export const leaderboardProfiles: LeaderboardProfile[] = [
     homeVenue: 'Sports Plex Arena',
   },
   {
-    id: 'alex-j-uid',
-    displayName: 'Alex Johnson',
+    id: '4',
+    displayName: 'Priya Patel',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Pro',
+    wins: 40,
+    attendanceRate: 0.99,
+    matchesPlayed: 45,
+    loyaltyScore: 0.95,
+    homeVenue: 'The Arena',
+  },
+  {
+    id: '5',
+    displayName: 'David Kim',
     avatarUrl: 'https://placehold.co/100x100.png',
     skillLevel: 'Intermediate',
-    wins: 12,
-    attendanceRate: 0.90,
-    matchesPlayed: 18,
-    loyaltyScore: 0.85,
-    homeVenue: 'City Courts',
+    wins: 10,
+    attendanceRate: 0.88,
+    matchesPlayed: 15,
+    loyaltyScore: 0.78,
+    homeVenue: 'Islamabad Sports Complex',
+  },
+  {
+    id: '6',
+    displayName: 'Emily Chen',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Advanced',
+    wins: 22,
+    attendanceRate: 0.96,
+    matchesPlayed: 25,
+    loyaltyScore: 0.91,
+    homeVenue: 'Lahore Gymkhana',
+  },
+  {
+    id: '7',
+    displayName: 'Ben Carter',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Beginner',
+    wins: 5,
+    attendanceRate: 1.0,
+    matchesPlayed: 8,
+    loyaltyScore: 0.75,
+    homeVenue: 'Karachi Padel Club',
+  },
+  {
+    id: '8',
+    displayName: 'Olivia Rodriguez',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Pro',
+    wins: 55,
+    attendanceRate: 0.97,
+    matchesPlayed: 60,
+    loyaltyScore: 0.98,
+    homeVenue: 'United Sports',
+  },
+  {
+    id: '9',
+    displayName: 'Mohammed Ali',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Intermediate',
+    wins: 18,
+    attendanceRate: 0.92,
+    matchesPlayed: 22,
+    loyaltyScore: 0.88,
+    homeVenue: 'Model Town Padel',
+  },
+  {
+    id: '10',
+    displayName: 'Sophia Lee',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'National',
+    wins: 150,
+    attendanceRate: 1.0,
+    matchesPlayed: 155,
+    loyaltyScore: 0.99,
+    homeVenue: 'Islamabad Sports Complex',
+  },
+  {
+    id: '11',
+    displayName: 'Daniel Gonzalez',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Advanced',
+    wins: 30,
+    attendanceRate: 0.93,
+    matchesPlayed: 35,
+    loyaltyScore: 0.9,
+    homeVenue: 'Lahore Gymkhana',
+  },
+  {
+    id: '12',
+    displayName: 'Chloe Taylor',
+    avatarUrl: 'https://placehold.co/100x100.png',
+    skillLevel: 'Beginner',
+    wins: 3,
+    attendanceRate: 0.85,
+    matchesPlayed: 10,
+    loyaltyScore: 0.70,
+    homeVenue: 'Karachi Padel Club',
   },
 ];
