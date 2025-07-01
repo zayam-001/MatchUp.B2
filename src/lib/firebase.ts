@@ -1,6 +1,7 @@
 
 import { initializeApp, getApp, getApps, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signOut, updateEmail } from "firebase/auth";
+import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration pulled from environment variables
@@ -25,6 +26,7 @@ export const isFirebaseConfigured =
 
 let app: FirebaseApp;
 let auth: Auth;
+let db: Firestore;
 let analytics: Promise<Analytics | null>;
 let googleProvider: GoogleAuthProvider;
 export let firebaseInitializationError: Error | null = null;
@@ -34,6 +36,7 @@ if (isFirebaseConfigured) {
   try {
     app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
     auth = getAuth(app);
+    db = getFirestore(app);
     analytics = isSupported().then(yes => (yes ? getAnalytics(app) : null));
     googleProvider = new GoogleAuthProvider();
   } catch (error: any) {
@@ -42,6 +45,7 @@ if (isFirebaseConfigured) {
     // Assign dummy objects to prevent crashes downstream
     app = {} as FirebaseApp;
     auth = {} as Auth;
+    db = {} as Firestore;
     analytics = Promise.resolve(null);
     googleProvider = {} as GoogleAuthProvider;
   }
@@ -49,8 +53,9 @@ if (isFirebaseConfigured) {
   // If not configured, we cannot initialize.
   app = {} as FirebaseApp;
   auth = {} as Auth;
+  db = {} as Firestore;
   analytics = Promise.resolve(null);
   googleProvider = {} as GoogleAuthProvider;
 }
 
-export { app, auth, analytics, googleProvider, signInWithPopup, signOut, updateEmail };
+export { app, auth, db, analytics, googleProvider, signInWithPopup, signOut };

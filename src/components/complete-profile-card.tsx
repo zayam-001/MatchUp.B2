@@ -7,29 +7,35 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserCheck } from 'lucide-react';
 import { useAuth } from '@/context/auth-provider';
+import { getUserProfile } from '@/services/user-service';
+import { Skeleton } from './ui/skeleton';
 
 export default function CompleteProfileCard() {
-    const { user, loading } = useAuth();
-    const [profileComplete, setProfileComplete] = useState(true);
+    const { user, loading: authLoading } = useAuth();
+    const [profileComplete, setProfileComplete] = useState<boolean | null>(null);
 
     useEffect(() => {
-        // We need to wait for auth to load before checking localStorage
-        if (loading) {
+        // Don't do anything until auth state is resolved
+        if (authLoading) {
+            setProfileComplete(null);
             return;
         }
 
         if (user) {
-            const savedProfile = localStorage.getItem(`userProfile_${user.uid}`);
-            // If there's no saved profile, it's incomplete.
-            setProfileComplete(!!savedProfile);
+            // Check if a user profile document exists in Firestore
+            getUserProfile(user.uid).then(profile => {
+                // A profile is considered "incomplete" if it doesn't exist in the database.
+                // The profile page itself enforces that all fields are filled out on first save.
+                setProfileComplete(!!profile);
+            });
         } else {
             // If there's no user, no need to show the card.
             setProfileComplete(true);
         }
-    }, [user, loading]);
+    }, [user, authLoading]);
 
-    // Don't render the card if the profile is complete or we are still checking.
-    if (profileComplete) {
+    // Don't render anything while we are checking, or if the profile is complete.
+    if (profileComplete === null || profileComplete === true) {
         return null;
     }
 

@@ -12,12 +12,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BarChart2, Save, Loader2, Pencil, MapPin, Check } from "lucide-react";
-import { updateProfile } from 'firebase/auth';
-import { updateEmail } from '@/lib/firebase';
+import { updateProfile, updateEmail } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { CITIES } from '@/lib/location-data';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { getUserProfile, saveUserProfile, type UserProfile } from '@/services/user-service';
 
 function ProfileSkeleton() {
     return (
@@ -83,44 +83,48 @@ export default function ProfilePage() {
     const [otp, setOtp] = useState('');
     const [isPhoneVerified, setIsPhoneVerified] = useState(false);
     const [locationCaptured, setLocationCaptured] = useState(false);
+    const [profileLoading, setProfileLoading] = useState(true);
 
     // DOB dropdown data
     const years = Array.from({ length: 100 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
     const months = Array.from({ length: 12 }, (_, i) => ({ value: (i + 1).toString(), label: new Date(2000, i).toLocaleString('default', { month: 'long' }) }));
     const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
 
+    const fetchProfile = async () => {
+        if (!user) return;
+        setProfileLoading(true);
+        const profileData = await getUserProfile(user.uid);
+        if (profileData) {
+            setSkillLevel(profileData.skillLevel || '');
+            setPhoneNumber(profileData.phoneNumber || '');
+            setIsPhoneVerified(profileData.isPhoneVerified || false);
+            setCnic(profileData.cnic || '');
+            setDob(profileData.dob ? new Date(profileData.dob) : undefined);
+            setCity(profileData.city || '');
+            setSelectedSports(profileData.selectedSports || []);
+            setLocationCaptured(profileData.locationCaptured || false);
+            
+            // Profile exists, so lock skill level and go to view mode
+            setSkillLevelLocked(!!profileData.skillLevel);
+            setIsEditing(false);
+        } else {
+            // No saved profile, this is a new user, start in edit mode.
+            setIsEditing(true);
+            setSkillLevelLocked(false);
+        }
+        setProfileLoading(false);
+    };
+
     useEffect(() => {
         if (user) {
-            // Load persisted auth data
             setDisplayName(user.displayName || '');
             setEmail(user.email || '');
-
-            // Load persisted profile data from localStorage
-            const savedProfile = localStorage.getItem(`userProfile_${user.uid}`);
-            if (savedProfile) {
-                const profileData = JSON.parse(savedProfile);
-                setSkillLevel(profileData.skillLevel || '');
-                setPhoneNumber(profileData.phoneNumber || '');
-                setIsPhoneVerified(profileData.isPhoneVerified || false);
-                setCnic(profileData.cnic || '');
-                setDob(profileData.dob ? new Date(profileData.dob) : undefined);
-                setCity(profileData.city || '');
-                setSelectedSports(profileData.selectedSports || []);
-                setLocationCaptured(profileData.locationCaptured || false);
-                
-                // Profile is complete, so lock skill level and go to view mode
-                setSkillLevelLocked(true);
-                setIsEditing(false);
-            } else {
-                // No saved profile, this is a new user, start in edit mode.
-                setIsEditing(true);
-                setSkillLevelLocked(false);
-            }
+            fetchProfile();
         }
     }, [user]);
 
 
-    if (authLoading) return <ProfileSkeleton />;
+    if (authLoading || profileLoading) return <ProfileSkeleton />;
     if (!user) return <p>Please log in to view your profile.</p>;
 
     const handleSaveChanges = async () => {
@@ -155,33 +159,32 @@ export default function ProfilePage() {
 
         setIsSaving(true);
         try {
-            const promises = [];
+            const authPromises = [];
             if (displayName !== user.displayName) {
-                promises.push(updateProfile(user, { displayName }));
+                authPromises.push(updateProfile(user, { displayName }));
             }
             if (email !== user.email) {
-                promises.push(updateEmail(user, email));
+                authPromises.push(updateEmail(user, email));
             }
 
-            if (promises.length > 0) {
-              await Promise.all(promises);
+            if (authPromises.length > 0) {
+              await Promise.all(authPromises);
             }
             
-            // In a real app, you'd save this to a database. For this prototype, we'll use localStorage.
-            const userProfileData = {
+            const userProfileData: Omit<UserProfile, 'createdAt' | 'updatedAt'> = {
               skillLevel,
               phoneNumber,
               isPhoneVerified,
               cnic,
-              dob: dob?.toISOString(), // Store as ISO string to be JSON-safe
+              dob: dob!.toISOString(), // It's validated to not be null
               city,
               selectedSports,
               locationCaptured
             };
-            localStorage.setItem(`userProfile_${user.uid}`, JSON.stringify(userProfileData));
+            await saveUserProfile(user, userProfileData);
             
             await user.reload();
-            toast({ title: 'Profile Updated', description: 'Your changes have been saved.' });
+            toast({ title: 'Profile Updated', description: 'Your changes have been saved to the database.' });
             setIsEditing(false);
             setSkillLevelLocked(true);
         } catch (error: any) {
@@ -248,33 +251,12 @@ export default function ProfilePage() {
     };
 
     const handleCancelEdit = () => {
+        // Refetch the profile data from Firestore to discard any changes
+        fetchProfile();
+        // Also reset auth-related fields that might have been changed in the form
         if (user) {
-            // Reset to last saved state from auth and localStorage
-            setDisplayName(user.displayName || '');
-            setEmail(user.email || '');
-            
-            const savedProfile = localStorage.getItem(`userProfile_${user.uid}`);
-            if (savedProfile) {
-                const profileData = JSON.parse(savedProfile);
-                setSkillLevel(profileData.skillLevel || '');
-                setPhoneNumber(profileData.phoneNumber || '');
-                setIsPhoneVerified(profileData.isPhoneVerified || false);
-                setCnic(profileData.cnic || '');
-                setDob(profileData.dob ? new Date(profileData.dob) : undefined);
-                setCity(profileData.city || '');
-                setSelectedSports(profileData.selectedSports || []);
-                setLocationCaptured(profileData.locationCaptured || false);
-            } else {
-                // If there's no saved profile, just reset the non-auth fields.
-                setSkillLevel('');
-                setDob(undefined);
-                setPhoneNumber('');
-                setCnic('');
-                setCity('');
-                setSelectedSports([]);
-                setIsPhoneVerified(false);
-                setLocationCaptured(false);
-            }
+             setDisplayName(user.displayName || '');
+             setEmail(user.email || '');
         }
         setIsEditing(false);
     };
