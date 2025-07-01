@@ -11,16 +11,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BarChart2, Save, Loader2, Pencil, Calendar as CalendarIcon, MapPin, Check } from "lucide-react";
+import { BarChart2, Save, Loader2, Pencil, MapPin, Check } from "lucide-react";
 import { updateProfile } from 'firebase/auth';
 import { updateEmail } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { CITIES } from '@/lib/location-data';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
 function ProfileSkeleton() {
@@ -87,6 +83,11 @@ export default function ProfilePage() {
     const [otp, setOtp] = useState('');
     const [isPhoneVerified, setIsPhoneVerified] = useState(false);
     const [locationCaptured, setLocationCaptured] = useState(false);
+
+    // DOB dropdown data
+    const years = Array.from({ length: 100 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
+    const months = Array.from({ length: 12 }, (_, i) => ({ value: (i + 1).toString(), label: new Date(2000, i).toLocaleString('default', { month: 'long' }) }));
+    const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
 
     useEffect(() => {
         if (user) {
@@ -194,12 +195,35 @@ export default function ProfilePage() {
             prev.includes(sport) ? prev.filter(s => s !== sport) : [...prev, sport]
         );
     };
+    
+    const handleDatePartChange = (part: 'day' | 'month' | 'year', value: string) => {
+        const newDob = dob ? new Date(dob.getTime()) : new Date(new Date().getFullYear() - 18, 0, 1);
+        
+        if (part === 'day') newDob.setDate(parseInt(value));
+        if (part === 'month') newDob.setMonth(parseInt(value) - 1);
+        if (part === 'year') newDob.setFullYear(parseInt(value));
+    
+        // After setting a new month or year, the day might be invalid (e.g. changing March 31 to Feb).
+        // The Date object auto-corrects this by rolling over, so we need to check and fix it.
+        if (part === 'month' && newDob.getMonth() !== (parseInt(value) - 1)) {
+            newDob.setDate(0); // Sets to the last day of the correct month
+        }
+
+        setDob(newDob);
+    };
 
     const handleCancelEdit = () => {
         if (user) {
             setDisplayName(user.displayName || '');
             setEmail(user.email || '');
             setSkillLevel('Intermediate'); // Reset to original/default
+            setDob(undefined);
+            setPhoneNumber('');
+            setCnic('');
+            setCity('');
+            setSelectedSports([]);
+            setIsPhoneVerified(false);
+            setLocationCaptured(false);
         }
         setIsEditing(false);
     };
@@ -300,31 +324,39 @@ export default function ProfilePage() {
                                     )}
                                 </div>
                                  <div>
-                                    <Label htmlFor="dob">Date of Birth</Label>
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                        <Button
-                                            variant={"outline"}
-                                            className={cn(
-                                                "w-full justify-start text-left font-normal",
-                                                !dob && "text-muted-foreground"
-                                            )}
+                                    <Label>Date of Birth</Label>
+                                    <div className="grid grid-cols-3 gap-2">
+                                        <Select
+                                            value={dob ? dob.getDate().toString() : ""}
+                                            onValueChange={(val) => handleDatePartChange('day', val)}
                                             disabled={!isEditing || isSaving}
-                                            >
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {dob ? format(dob, "PPP") : <span>Pick a date</span>}
-                                            </Button>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                            <Calendar
-                                            mode="single"
-                                            selected={dob}
-                                            onSelect={setDob}
-                                            disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
-                                            initialFocus
-                                            />
-                                        </PopoverContent>
-                                    </Popover>
+                                        >
+                                            <SelectTrigger id="dob-day" aria-label="Day"><SelectValue placeholder="Day" /></SelectTrigger>
+                                            <SelectContent>
+                                                {days.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <Select
+                                            value={dob ? (dob.getMonth() + 1).toString() : ""}
+                                            onValueChange={(val) => handleDatePartChange('month', val)}
+                                            disabled={!isEditing || isSaving}
+                                        >
+                                            <SelectTrigger id="dob-month" aria-label="Month"><SelectValue placeholder="Month" /></SelectTrigger>
+                                            <SelectContent>
+                                                {months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <Select
+                                            value={dob ? dob.getFullYear().toString() : ""}
+                                            onValueChange={(val) => handleDatePartChange('year', val)}
+                                            disabled={!isEditing || isSaving}
+                                        >
+                                            <SelectTrigger id="dob-year" aria-label="Year"><SelectValue placeholder="Year" /></SelectTrigger>
+                                            <SelectContent>
+                                                {years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
                             </div>
                              
