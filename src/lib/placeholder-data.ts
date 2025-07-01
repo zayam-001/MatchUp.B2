@@ -1,7 +1,6 @@
 import type { User, Match, LeaderboardProfile } from './types';
 
 export const users: User[] = [
-  { id: '1', name: 'Alex Johnson', email: 'alex@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
   { id: '2', name: 'Maria Garcia', email: 'maria@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Advanced', "data-ai-hint": "profile person" },
   { id: '3', name: 'James Smith', email: 'james@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Beginner', "data-ai-hint": "profile person" },
   { id: '4', name: 'Priya Patel', email: 'priya@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Pro', "data-ai-hint": "profile person" },

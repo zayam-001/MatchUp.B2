@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -62,7 +63,9 @@ export function LoginForm() {
       });
       router.push("/dashboard");
     } catch (error: any) {
-      let description = "An unexpected error occurred. Please try again.";
+      console.error("Login Error:", error);
+      let description = error.message || "An unexpected error occurred. Please try again.";
+      
       switch (error.code) {
         case "auth/invalid-credential":
         case "auth/user-not-found":

@@ -70,7 +70,6 @@ export function SignupForm() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       
-      // User created successfully, now try to update profile in a separate try/catch
       if (userCredential.user) {
           try {
             await updateProfile(userCredential.user, {
@@ -78,7 +77,6 @@ export function SignupForm() {
             });
           } catch (profileError) {
               console.error("Failed to update profile:", profileError);
-              // This toast is informational, we don't block the user flow
               toast({
                   variant: "destructive",
                   title: "Profile Update Failed",
@@ -87,7 +85,6 @@ export function SignupForm() {
           }
       }
 
-      // Regardless of profile update success, the account is created.
       toast({
         title: "Account Created",
         description: "Redirecting to your dashboard...",
@@ -95,7 +92,9 @@ export function SignupForm() {
       router.push("/dashboard");
 
     } catch (error: any) {
-      let description = "An unexpected error occurred. Please try again.";
+      console.error("Signup Error:", error);
+      let description = error.message || "An unexpected error occurred. Please try again.";
+      
       switch (error.code) {
         case "auth/email-already-in-use":
           description = "This email address is already registered.";
