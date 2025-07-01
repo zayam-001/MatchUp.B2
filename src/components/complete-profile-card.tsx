@@ -2,11 +2,37 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserCheck } from 'lucide-react';
+import { useAuth } from '@/context/auth-provider';
 
 export default function CompleteProfileCard() {
+    const { user, loading } = useAuth();
+    const [profileComplete, setProfileComplete] = useState(true);
+
+    useEffect(() => {
+        // We need to wait for auth to load before checking localStorage
+        if (loading) {
+            return;
+        }
+
+        if (user) {
+            const savedProfile = localStorage.getItem(`userProfile_${user.uid}`);
+            // If there's no saved profile, it's incomplete.
+            setProfileComplete(!!savedProfile);
+        } else {
+            // If there's no user, no need to show the card.
+            setProfileComplete(true);
+        }
+    }, [user, loading]);
+
+    // Don't render the card if the profile is complete or we are still checking.
+    if (profileComplete) {
+        return null;
+    }
+
     return (
         <Card className="bg-primary-foreground border-primary/50">
             <CardHeader className="flex flex-row items-center gap-4 space-y-0">
@@ -28,3 +54,5 @@ export default function CompleteProfileCard() {
         </Card>
     );
 }
+
+    

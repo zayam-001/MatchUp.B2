@@ -91,19 +91,31 @@ export default function ProfilePage() {
 
     useEffect(() => {
         if (user) {
-            // A "real" app would fetch the full user profile from a database here.
-            // For now, we only use what's available in the auth object.
-            const hasProfile = !!user.displayName;
+            // Load persisted auth data
             setDisplayName(user.displayName || '');
             setEmail(user.email || '');
-            
-            // For existing users, their full profile (skill, city etc) would be fetched
-            // from a DB. Since we don't have one, we can't populate those fields.
-            // We can determine if skill level should be locked based on if they have a displayName.
-            setSkillLevelLocked(hasProfile); 
 
-            // New users start in edit mode to complete their profile.
-            setIsEditing(!hasProfile); 
+            // Load persisted profile data from localStorage
+            const savedProfile = localStorage.getItem(`userProfile_${user.uid}`);
+            if (savedProfile) {
+                const profileData = JSON.parse(savedProfile);
+                setSkillLevel(profileData.skillLevel || '');
+                setPhoneNumber(profileData.phoneNumber || '');
+                setIsPhoneVerified(profileData.isPhoneVerified || false);
+                setCnic(profileData.cnic || '');
+                setDob(profileData.dob ? new Date(profileData.dob) : undefined);
+                setCity(profileData.city || '');
+                setSelectedSports(profileData.selectedSports || []);
+                setLocationCaptured(profileData.locationCaptured || false);
+                
+                // Profile is complete, so lock skill level and go to view mode
+                setSkillLevelLocked(true);
+                setIsEditing(false);
+            } else {
+                // No saved profile, this is a new user, start in edit mode.
+                setIsEditing(true);
+                setSkillLevelLocked(false);
+            }
         }
     }, [user]);
 
@@ -155,24 +167,23 @@ export default function ProfilePage() {
               await Promise.all(promises);
             }
             
-            // In a real app, you'd also save the other profile details to your database here.
-            // For example, using a Firestore collection:
-            // const userProfileData = {
-            //   skillLevel,
-            //   phoneNumber,
-            //   isPhoneVerified,
-            //   cnic,
-            //   dob,
-            //   city,
-            //   selectedSports,
-            //   locationCaptured
-            // };
-            // await db.collection('users').doc(user.uid).set(userProfileData, { merge: true });
+            // In a real app, you'd save this to a database. For this prototype, we'll use localStorage.
+            const userProfileData = {
+              skillLevel,
+              phoneNumber,
+              isPhoneVerified,
+              cnic,
+              dob: dob?.toISOString(), // Store as ISO string to be JSON-safe
+              city,
+              selectedSports,
+              locationCaptured
+            };
+            localStorage.setItem(`userProfile_${user.uid}`, JSON.stringify(userProfileData));
             
             await user.reload();
             toast({ title: 'Profile Updated', description: 'Your changes have been saved.' });
             setIsEditing(false);
-            setSkillLevelLocked(true); // Lock skill level after first save.
+            setSkillLevelLocked(true);
         } catch (error: any) {
             console.error("Profile update error:", error);
             let description = 'Could not update your profile. Please try again.';
@@ -229,10 +240,8 @@ export default function ProfilePage() {
         if (part === 'month') newDob.setMonth(parseInt(value) - 1);
         if (part === 'year') newDob.setFullYear(parseInt(value));
     
-        // After setting a new month or year, the day might be invalid (e.g. changing March 31 to Feb).
-        // The Date object auto-corrects this by rolling over, so we need to check and fix it.
         if (part === 'month' && newDob.getMonth() !== (parseInt(value) - 1)) {
-            newDob.setDate(0); // Sets to the last day of the correct month
+            newDob.setDate(0); 
         }
 
         setDob(newDob);
@@ -240,24 +249,37 @@ export default function ProfilePage() {
 
     const handleCancelEdit = () => {
         if (user) {
-            // This should reset to the state fetched from the database.
-            // Since we don't fetch, we just reset to what's in the auth object
-            // and clear the rest.
+            // Reset to last saved state from auth and localStorage
             setDisplayName(user.displayName || '');
             setEmail(user.email || '');
-            setSkillLevel('');
-            setDob(undefined);
-            setPhoneNumber('');
-            setCnic('');
-            setCity('');
-            setSelectedSports([]);
-            setIsPhoneVerified(false);
-            setLocationCaptured(false);
+            
+            const savedProfile = localStorage.getItem(`userProfile_${user.uid}`);
+            if (savedProfile) {
+                const profileData = JSON.parse(savedProfile);
+                setSkillLevel(profileData.skillLevel || '');
+                setPhoneNumber(profileData.phoneNumber || '');
+                setIsPhoneVerified(profileData.isPhoneVerified || false);
+                setCnic(profileData.cnic || '');
+                setDob(profileData.dob ? new Date(profileData.dob) : undefined);
+                setCity(profileData.city || '');
+                setSelectedSports(profileData.selectedSports || []);
+                setLocationCaptured(profileData.locationCaptured || false);
+            } else {
+                // If there's no saved profile, just reset the non-auth fields.
+                setSkillLevel('');
+                setDob(undefined);
+                setPhoneNumber('');
+                setCnic('');
+                setCity('');
+                setSelectedSports([]);
+                setIsPhoneVerified(false);
+                setLocationCaptured(false);
+            }
         }
         setIsEditing(false);
     };
 
-    const fallbackLetter = user.displayName ? user.displayName.charAt(0).toUpperCase() : (user.email ? user.email.charAt(0).toUpperCase() : 'U');
+    const fallbackLetter = displayName ? displayName.charAt(0).toUpperCase() : (email ? email.charAt(0).toUpperCase() : 'U');
 
     return (
         <div className="space-y-8">
@@ -267,12 +289,12 @@ export default function ProfilePage() {
                     <Card>
                         <CardHeader className="items-center text-center">
                             <Avatar className="h-24 w-24 mb-4">
-                                {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />}
+                                {user.photoURL && <AvatarImage src={user.photoURL} alt={displayName || 'User'} />}
                                 <AvatarFallback className="text-3xl">{fallbackLetter}</AvatarFallback>
                             </Avatar>
-                            <CardTitle className="font-headline">{user.displayName || "New User"}</CardTitle>
+                            <CardTitle className="font-headline">{displayName || "New User"}</CardTitle>
                              <CardDescription className="text-muted-foreground">
-                                {user.email}
+                                {email}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
@@ -293,7 +315,7 @@ export default function ProfilePage() {
                                         {isEditing ? 'Update your personal details. All fields are mandatory.' : 'Your personal details.'}
                                     </CardDescription>
                                 </div>
-                                {!isEditing && user.displayName && (
+                                {!isEditing && (
                                      <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)}>
                                         <Pencil className="h-5 w-5" />
                                         <span className="sr-only">Edit Profile</span>
@@ -466,11 +488,9 @@ export default function ProfilePage() {
                                         {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                         {isSaving ? 'Saving...' : 'Save Changes'}
                                      </Button>
-                                     {!!user.displayName && (
-                                         <Button variant="outline" onClick={handleCancelEdit} disabled={isSaving}>
-                                            Cancel
-                                        </Button>
-                                     )}
+                                     <Button variant="outline" onClick={handleCancelEdit} disabled={isSaving}>
+                                        Cancel
+                                    </Button>
                                 </div>
                              )}
                         </CardContent>
@@ -509,3 +529,5 @@ export default function ProfilePage() {
         </div>
     );
 }
+
+    
