@@ -35,7 +35,10 @@ import {
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+  password: z.string()
+    .min(6, { message: "Password must be at least 6 characters." })
+    .regex(/[a-z]/, { message: "Password must contain at least one lowercase letter." })
+    .regex(/[A-Z]/, { message: "Password must contain at least one uppercase letter." }),
   skillLevel: z.enum(["Beginner", "Intermediate", "Advanced", "Pro"]),
 });
 
@@ -165,6 +168,9 @@ export function SignupForm() {
           break;
         case "auth/weak-password":
           description = "The password is too weak. Please choose a stronger password.";
+          break;
+        case "auth/password-does-not-meet-requirements":
+          description = "Password does not meet requirements. It must include at least one uppercase and one lowercase letter.";
           break;
         case "auth/operation-not-allowed":
           description = "Email/Password sign-up is not enabled. Please enable it in the Firebase console's Authentication section.";
