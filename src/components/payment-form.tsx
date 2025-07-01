@@ -40,8 +40,7 @@ export function PaymentForm({ paymentDetails }: PaymentFormProps) {
 
   async function onSubmit(values: z.infer<typeof paymentSchema>) {
     setLoading(true);
-    // Simulate payment processing
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    // Simulate payment processing is now removed for speed.
     setLoading(false);
 
     toast({

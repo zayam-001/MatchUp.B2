@@ -20,7 +20,6 @@ export async function runSuggestVenues(sport: string, city: string): Promise<Ven
   // In a real app, this would be a call to a Genkit flow with more complex logic.
   // For now, we simulate it by filtering placeholder data.
   console.log(`Searching for ${sport} venues in ${city}`);
-  await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate network delay
   const suggested = venues.filter(
     (venue) => venue.city === city && venue.sports.includes(sport)
   );
