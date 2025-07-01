@@ -1,20 +1,36 @@
-import { matches } from "@/lib/placeholder-data";
+
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, MapPin, Users, BarChart2, ArrowLeft } from "lucide-react";
+import { ArrowLeft, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 
 export default function MatchDetailsPage({ params }: { params: { id: string } }) {
-  const match = matches.find(m => m.id === params.id);
+  // Since placeholder data is removed, we can't find a match.
+  // In a real app, you would fetch this from a database and return a 404 if not found.
+  const match = null;
 
   if (!match) {
-    notFound();
+    return (
+        <div className="space-y-6 text-center py-10">
+            <AlertTriangle className="mx-auto h-16 w-16 text-destructive" />
+            <h1 className="text-3xl font-bold font-headline">Match Not Found</h1>
+            <p className="text-muted-foreground">
+                The match you are looking for does not exist or may have been cancelled.
+            </p>
+            <Button variant="outline" asChild>
+                <Link href="/dashboard">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Dashboard
+                </Link>
+            </Button>
+        </div>
+    );
   }
 
-  const isFull = match.participants.length >= match.maxParticipants;
+  // This part of the code is now unreachable but kept for future reference
+  // when a database is integrated.
+  const isFull = false;
 
   return (
     <div className="space-y-6">
@@ -28,65 +44,11 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline text-3xl">{match.sport} Match</CardTitle>
-          <CardDescription className="text-lg">{match.venue}</CardDescription>
+          <CardTitle className="font-headline text-3xl">Match Details</CardTitle>
+          <CardDescription className="text-lg">Venue details would show here</CardDescription>
         </CardHeader>
-        <CardContent className="grid md:grid-cols-3 gap-6">
-          <div className="md:col-span-2 space-y-4">
-            <div className="flex items-center gap-3">
-              <Calendar className="h-5 w-5 text-primary" />
-              <div>
-                <p className="font-semibold">Date</p>
-                <p className="text-muted-foreground">{new Date(match.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Clock className="h-5 w-5 text-primary" />
-              <div>
-                <p className="font-semibold">Time</p>
-                <p className="text-muted-foreground">{match.time}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <MapPin className="h-5 w-5 text-primary" />
-              <div>
-                <p className="font-semibold">Location</p>
-                <p className="text-muted-foreground">{match.city}</p>
-              </div>
-            </div>
-             <div className="flex items-center gap-3">
-              <BarChart2 className="h-5 w-5 text-primary" />
-              <div>
-                <p className="font-semibold">Skill Level</p>
-                <p className="text-muted-foreground">
-                    <Badge variant="secondary">{match.skillLevel}</Badge>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="md:col-span-1 space-y-4">
-            <Card className="p-4">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-headline font-semibold">Players</h3>
-                <Badge variant={isFull ? "destructive" : "default"}>
-                  <Users className="h-4 w-4 mr-2"/>
-                  {match.participants.length} / {match.maxParticipants}
-                </Badge>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {match.participants.map(user => (
-                  <Avatar key={user.id}>
-                    <AvatarImage src={user.avatarUrl} alt={user.name}/>
-                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                ))}
-              </div>
-              <Button disabled={isFull} className="w-full mt-4 bg-accent hover:bg-accent/90">
-                {isFull ? "Match Full" : "Join Match"}
-              </Button>
-            </Card>
-          </div>
+        <CardContent>
+            {/* Content would go here */}
         </CardContent>
       </Card>
     </div>

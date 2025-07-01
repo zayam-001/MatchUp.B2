@@ -1,14 +1,67 @@
+
+'use client';
+
+import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { currentUser, matches } from "@/lib/placeholder-data";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import Link from "next/link";
-import { BarChart2, Mail, Edit } from "lucide-react";
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuth } from '@/context/auth-provider';
+import { Skeleton } from '@/components/ui/skeleton';
+import { BarChart2, Mail, Edit, Save } from "lucide-react";
+
+function ProfileSkeleton() {
+    return (
+         <div className="grid gap-8 md:grid-cols-3">
+            <div className="md:col-span-1">
+                <Card>
+                    <CardHeader className="items-center text-center">
+                        <Skeleton className="h-24 w-24 rounded-full mb-4" />
+                        <Skeleton className="h-6 w-32" />
+                        <Skeleton className="h-5 w-20 mt-2" />
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="flex items-center gap-2">
+                           <Skeleton className="h-5 w-5" />
+                           <Skeleton className="h-4 w-40" />
+                        </div>
+                        <Skeleton className="h-10 w-full mt-4" />
+                    </CardContent>
+                </Card>
+            </div>
+            <div className="md:col-span-2 space-y-8">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="font-headline">Your Information</CardTitle>
+                        <CardDescription>Update your display name and skill level.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div>
+                            <Skeleton className="h-4 w-24 mb-2" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <div>
+                            <Skeleton className="h-4 w-24 mb-2" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    )
+}
+
 
 export default function ProfilePage() {
-    const userMatches = matches.filter(m => m.participants.some(p => p.id === currentUser.id));
+    const { user, loading } = useAuth();
+
+    if (loading) return <ProfileSkeleton />;
+    if (!user) return <p>Please log in to view your profile.</p>;
+
+    const fallbackLetter = user.displayName ? user.displayName.charAt(0).toUpperCase() : (user.email ? user.email.charAt(0).toUpperCase() : 'U');
 
     return (
         <div className="space-y-8">
@@ -18,67 +71,52 @@ export default function ProfilePage() {
                     <Card>
                         <CardHeader className="items-center text-center">
                             <Avatar className="h-24 w-24 mb-4">
-                                <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />
-                                <AvatarFallback className="text-3xl">{currentUser.name.charAt(0)}</AvatarFallback>
+                                {user.photoURL && <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />}
+                                <AvatarFallback className="text-3xl">{fallbackLetter}</AvatarFallback>
                             </Avatar>
-                            <CardTitle className="font-headline">{currentUser.name}</CardTitle>
-                            <CardDescription>
-                                <Badge variant="outline">{currentUser.skillLevel}</Badge>
+                            <CardTitle className="font-headline">{user.displayName || "New User"}</CardTitle>
+                             <CardDescription className="text-muted-foreground">
+                                {user.email}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
                             <div className="flex items-center gap-2 text-muted-foreground">
-                                <Mail className="h-4 w-4" />
-                                <span>{currentUser.email}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-muted-foreground">
                                 <BarChart2 className="h-4 w-4" />
-                                <span>Joined {userMatches.length} matches</span>
+                                <span>Joined 0 matches</span>
                             </div>
-                             <Button variant="outline" className="w-full mt-4">
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit Profile
-                            </Button>
                         </CardContent>
                     </Card>
                 </div>
                 <div className="md:col-span-2 space-y-8">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="font-headline">Match History</CardTitle>
-                            <CardDescription>A record of games you've participated in.</CardDescription>
+                            <CardTitle className="font-headline">Edit Profile</CardTitle>
+                            <CardDescription>Set your preferred display name and skill level.</CardDescription>
                         </CardHeader>
-                        <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Sport</TableHead>
-                                        <TableHead>Location</TableHead>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead className="text-right">Action</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {userMatches.length > 0 ? userMatches.map(match => (
-                                        <TableRow key={match.id}>
-                                            <TableCell className="font-medium">{match.sport}</TableCell>
-                                            <TableCell>{match.city}</TableCell>
-                                            <TableCell>{new Date(match.date).toLocaleDateString()}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button variant="ghost" size="sm" asChild>
-                                                    <Link href={`/match/${match.id}`}>View</Link>
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    )) : (
-                                      <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center">
-                                          No match history yet.
-                                        </TableCell>
-                                      </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
+                        <CardContent className="space-y-4">
+                            <div>
+                                <Label htmlFor="displayName">Display Name</Label>
+                                <Input id="displayName" defaultValue={user.displayName || ''} />
+                            </div>
+                             <div>
+                                <Label htmlFor="skillLevel">Skill Level</Label>
+                                <Select>
+                                    <SelectTrigger id="skillLevel">
+                                        <SelectValue placeholder="Select your skill level" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Beginner">Beginner</SelectItem>
+                                        <SelectItem value="Intermediate">Intermediate</SelectItem>
+                                        <SelectItem value="Advanced">Advanced</SelectItem>
+                                        <SelectItem value="Pro">Pro</SelectItem>
+                                        <SelectItem value="National">National</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                             </div>
+                             <Button>
+                                <Save className="mr-2 h-4 w-4" />
+                                Save Changes
+                             </Button>
                         </CardContent>
                     </Card>
                 </div>

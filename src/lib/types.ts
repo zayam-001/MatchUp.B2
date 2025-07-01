@@ -1,9 +1,9 @@
 export type User = {
   id: string;
-  name: string;
-  email: string;
-  avatarUrl: string;
-  skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro' | 'National';
+  name: string | null;
+  email: string | null;
+  avatarUrl: string | null;
+  skillLevel?: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro' | 'National';
   "data-ai-hint"?: string;
 };
 
