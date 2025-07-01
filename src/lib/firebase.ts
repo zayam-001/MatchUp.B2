@@ -1,6 +1,6 @@
 
 import { initializeApp, getApp, getApps, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth } from "firebase/auth";
+import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration pulled from environment variables
@@ -26,6 +26,7 @@ export const isFirebaseConfigured =
 let app: FirebaseApp;
 let auth: Auth;
 let analytics: Promise<Analytics | null>;
+let googleProvider: GoogleAuthProvider;
 export let firebaseInitializationError: Error | null = null;
 
 // Initialize Firebase only if the configuration is valid.
@@ -34,6 +35,7 @@ if (isFirebaseConfigured) {
     app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
     auth = getAuth(app);
     analytics = isSupported().then(yes => (yes ? getAnalytics(app) : null));
+    googleProvider = new GoogleAuthProvider();
   } catch (error: any) {
     console.error("Firebase initialization failed:", error);
     firebaseInitializationError = error;
@@ -41,12 +43,14 @@ if (isFirebaseConfigured) {
     app = {} as FirebaseApp;
     auth = {} as Auth;
     analytics = Promise.resolve(null);
+    googleProvider = {} as GoogleAuthProvider;
   }
 } else {
   // If not configured, we cannot initialize.
   app = {} as FirebaseApp;
   auth = {} as Auth;
   analytics = Promise.resolve(null);
+  googleProvider = {} as GoogleAuthProvider;
 }
 
-export { app, auth, analytics };
+export { app, auth, analytics, googleProvider, signInWithPopup, signOut };
