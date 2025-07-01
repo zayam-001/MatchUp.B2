@@ -1,6 +1,6 @@
 
 import { initializeApp, getApp, getApps, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signOut, updateEmail } from "firebase/auth";
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration pulled from environment variables
@@ -53,4 +53,4 @@ if (isFirebaseConfigured) {
   googleProvider = {} as GoogleAuthProvider;
 }
 
-export { app, auth, analytics, googleProvider, signInWithPopup, signOut };
+export { app, auth, analytics, googleProvider, signInWithPopup, signOut, updateEmail };
