@@ -12,7 +12,7 @@ export const currentUser: User = {
 export const users: User[] = [
   currentUser,
   { id: '2', name: 'Maria Garcia', email: 'maria@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Advanced', "data-ai-hint": "profile person" },
-  { id: '3', name: 'Zayam Jestfit', email: 'zayam@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
+  { id: '3', name: 'Zayam Jestfit', email: 'zayam@jestfit.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
   { id: '4', name: 'Priya Patel', email: 'priya@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Pro', "data-ai-hint": "profile person" },
   { id: '5', name: 'David Kim', email: 'david@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Intermediate', "data-ai-hint": "profile person" },
   { id: '6', name: 'Emily Chen', email: 'emily@example.com', avatarUrl: 'https://placehold.co/100x100.png', skillLevel: 'Advanced', "data-ai-hint": "profile person" },
