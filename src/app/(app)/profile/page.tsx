@@ -90,11 +90,10 @@ export default function ProfilePage() {
     const months = Array.from({ length: 12 }, (_, i) => ({ value: (i + 1).toString(), label: new Date(2000, i).toLocaleString('default', { month: 'long' }) }));
     const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
 
-    const fetchProfile = useCallback(async () => {
-        if (!user) return;
+    const fetchProfile = useCallback(async (uid: string) => {
         setProfileLoading(true);
         try {
-            const profileData = await getUserProfile(user.uid);
+            const profileData = await getUserProfile(uid);
             if (profileData) {
                 setSkillLevel(profileData.skillLevel || '');
                 setPhoneNumber(profileData.phoneNumber || '');
@@ -127,19 +126,23 @@ export default function ProfilePage() {
         } finally {
             setProfileLoading(false);
         }
-    }, [user, toast]);
+    }, [toast]);
 
     useEffect(() => {
         if (user) {
             setDisplayName(user.displayName || '');
             setEmail(user.email || '');
-            fetchProfile();
+            fetchProfile(user.uid);
         }
     }, [user, fetchProfile]);
 
 
-    if (authLoading || profileLoading) return <ProfileSkeleton />;
-    if (!user) return <p>Please log in to view your profile.</p>;
+    if (authLoading || profileLoading) {
+        return <ProfileSkeleton />;
+    }
+    if (!user) {
+        return <p>Please log in to view your profile.</p>;
+    }
 
     const handleSaveChanges = async () => {
         if (!user) {
@@ -262,12 +265,9 @@ export default function ProfilePage() {
     };
 
     const handleCancelEdit = () => {
-        fetchProfile();
         if (user) {
-             setDisplayName(user.displayName || '');
-             setEmail(user.email || '');
+            fetchProfile(user.uid);
         }
-        setIsEditing(false);
     };
 
     const fallbackLetter = displayName ? displayName.charAt(0).toUpperCase() : (email ? email.charAt(0).toUpperCase() : 'U');

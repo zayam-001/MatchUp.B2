@@ -13,25 +13,25 @@ import { Skeleton } from './ui/skeleton';
 export default function CompleteProfileCard() {
     const { user, loading: authLoading } = useAuth();
     const [isProfileComplete, setIsProfileComplete] = useState(false);
-    const [loading, setLoading] = useState(true);
+    const [profileCheckLoading, setProfileCheckLoading] = useState(true);
 
     useEffect(() => {
         // Don't run the check until auth is ready and we have a user.
         if (authLoading || !user) {
-            setLoading(false);
             return;
         }
 
         let isMounted = true;
-        setLoading(true);
+        setProfileCheckLoading(true);
 
         getUserProfile(user.uid)
             .then(profile => {
                 if (isMounted) {
+                    // Profile is considered complete if the document exists in Firestore.
                     setIsProfileComplete(!!profile);
                 }
             })
-            .catch(error => {
+            .catch(() => {
                 // If there's any error (e.g., offline), we assume the profile is not complete
                 // to be safe and show the prompt. This is a handled state, not an error to log.
                 if (isMounted) {
@@ -40,7 +40,7 @@ export default function CompleteProfileCard() {
             })
             .finally(() => {
                 if (isMounted) {
-                    setLoading(false);
+                    setProfileCheckLoading(false);
                 }
             });
 
@@ -50,26 +50,38 @@ export default function CompleteProfileCard() {
 
     }, [user, authLoading]);
 
-    if (authLoading || loading) {
-        // Show a skeleton while auth is resolving or we are fetching the profile
-        return (
-            <Card>
-                <CardHeader className="flex flex-row items-center gap-4 space-y-0">
-                    <Skeleton className="h-10 w-10 rounded-full" />
-                    <div className="space-y-2">
-                        <Skeleton className="h-4 w-48" />
-                        <Skeleton className="h-4 w-64" />
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <Skeleton className="h-10 w-32" />
-                </CardContent>
-            </Card>
-        );
+    const renderSkeleton = () => (
+        <Card>
+            <CardHeader className="flex flex-row items-center gap-4 space-y-0">
+                <Skeleton className="h-10 w-10 rounded-full" />
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-4 w-64" />
+                </div>
+            </CardHeader>
+            <CardContent>
+                <Skeleton className="h-10 w-32" />
+            </CardContent>
+        </Card>
+    );
+
+    // 1. Wait for authentication to resolve.
+    if (authLoading) {
+        return renderSkeleton();
     }
     
-    // If we're done loading and the user exists but the profile is not complete, show the card.
-    if (user && !isProfileComplete) {
+    // 2. If no user is logged in, there's nothing to show.
+    if (!user) {
+        return null;
+    }
+
+    // 3. If we have a user, but we're still checking their profile status, show skeleton.
+    if (profileCheckLoading) {
+        return renderSkeleton();
+    }
+    
+    // 4. If we're done checking and the profile is incomplete, show the card.
+    if (!isProfileComplete) {
         return (
             <Card className="bg-primary-foreground border-primary/50">
                 <CardHeader className="flex flex-row items-center gap-4 space-y-0">
@@ -92,6 +104,6 @@ export default function CompleteProfileCard() {
         );
     }
 
-    // Otherwise, show nothing (user is not logged in, or profile is complete)
+    // 5. Otherwise, profile is complete, show nothing
     return null;
 }
