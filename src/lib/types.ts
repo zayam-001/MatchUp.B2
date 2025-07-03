@@ -51,3 +51,20 @@ export type Court = {
   name: string;
   pricePerHour: number;
 };
+
+export interface Product {
+  id: string;
+  name: string;
+  price: number;
+  imageUrl: string;
+  imageHint: string;
+}
+
+export interface Store {
+  id: string;
+  name: string;
+  imageUrl: string;
+  imageHint: string;
+  rating: number;
+  reviewCount: number;
+}

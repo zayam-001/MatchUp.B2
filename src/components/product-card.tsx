@@ -4,14 +4,7 @@ import Image from 'next/image';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart } from 'lucide-react';
-
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  imageUrl: string;
-  imageHint: string;
-}
+import type { Product } from '@/lib/types';
 
 interface ProductCardProps {
   product: Product;
