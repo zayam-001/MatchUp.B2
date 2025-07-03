@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
-import { Home, User, Settings, Award, ClipboardList } from "lucide-react";
+import { Home, User, Settings, Award, ClipboardList, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { MatchUpLogo } from "@/components/matchup-logo";
 import { AuthProvider } from "@/context/auth-provider";
@@ -32,6 +32,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <Link href="/my-matches">
                       <ClipboardList />
                       <span>My Matches</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <Link href="/ecommerce">
+                      <ShoppingCart />
+                      <span>Store</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
