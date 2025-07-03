@@ -32,7 +32,7 @@ export default function VenueSuggestionCard({ venue, matchDetails }: VenueSugges
     return (
         <Card className="flex flex-col">
             <div className="relative h-48 w-full">
-                <Image src={venue.imageUrl} alt={venue.name} layout="fill" objectFit="cover" className="rounded-t-lg" data-ai-hint="stadium sport" />
+                <Image src={venue.imageUrl} alt={venue.name} layout="fill" objectFit="cover" className="rounded-t-lg" data-ai-hint={venue.imageHint} />
             </div>
             <CardHeader>
                 <CardTitle className="font-headline">{venue.name}</CardTitle>

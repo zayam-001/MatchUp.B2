@@ -15,6 +15,7 @@ export const venues: Venue[] = [
       { id: 'isc-tt-1', name: 'Table Tennis Hall', pricePerHour: 1000 },
     ],
     imageUrl: 'https://placehold.co/600x400.png',
+    imageHint: 'sports complex',
   },
   {
     id: 'venue-isb-2',
@@ -28,6 +29,7 @@ export const venues: Venue[] = [
       { id: 'arena-cricket-1', name: 'Indoor Net 1', pricePerHour: 4000 },
     ],
     imageUrl: 'https://placehold.co/600x400.png',
+    imageHint: 'futsal pitch',
   },
   // Karachi Venues
   {
@@ -42,6 +44,7 @@ export const venues: Venue[] = [
       { id: 'kpc-pickle-1', name: 'Pickleball Court', pricePerHour: 2000 },
     ],
     imageUrl: 'https://placehold.co/600x400.png',
+    imageHint: 'padel court',
   },
   {
     id: 'venue-khi-2',
@@ -55,6 +58,7 @@ export const venues: Venue[] = [
         { id: 'us-cricket-1', name: 'Net Practice A', pricePerHour: 3000 },
     ],
     imageUrl: 'https://placehold.co/600x400.png',
+    imageHint: 'football stadium',
   },
   // Lahore Venues
   {
@@ -69,6 +73,7 @@ export const venues: Venue[] = [
         { id: 'lg-snooker-1', name: 'Billiards Room', pricePerHour: 1500 },
     ],
     imageUrl: 'https://placehold.co/600x400.png',
+    imageHint: 'tennis court',
   },
    {
     id: 'venue-lhr-2',
@@ -82,5 +87,6 @@ export const venues: Venue[] = [
         { id: 'mtp-padel-2', name: 'Court Beta', pricePerHour: 3200 },
     ],
     imageUrl: 'https://placehold.co/600x400.png',
+    imageHint: 'padel tennis',
   },
 ];

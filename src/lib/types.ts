@@ -44,6 +44,7 @@ export type Venue = {
   sports: string[];
   courts: Court[];
   imageUrl: string;
+  imageHint: string;
 };
 
 export type Court = {
