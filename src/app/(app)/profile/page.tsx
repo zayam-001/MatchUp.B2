@@ -111,16 +111,11 @@ export default function ProfilePage() {
                 setSkillLevelLocked(false);
             }
         } catch (error) {
-            let description = 'Could not load your profile data. Please try refreshing.';
-            if (error instanceof FirebaseError && error.code === 'unavailable') {
-                description = 'You appear to be offline. Please check your connection to load your profile.';
-            } else {
-                 console.error("Failed to fetch user profile:", error);
-            }
+            console.error("Failed to fetch user profile:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error Loading Profile',
-                description: description
+                description: 'Could not load your profile data. Please try refreshing the page or check your connection.'
             });
             setIsEditing(true);
         } finally {
