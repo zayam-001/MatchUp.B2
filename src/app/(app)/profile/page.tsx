@@ -111,7 +111,6 @@ export default function ProfilePage() {
                 setSkillLevelLocked(false);
             }
         } catch (error) {
-            console.error("Failed to fetch user profile:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error Loading Profile',
