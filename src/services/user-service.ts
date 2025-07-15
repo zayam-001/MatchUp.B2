@@ -3,7 +3,6 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 
-// This is the data we'll store in Firestore, separate from the Auth user object.
 export interface SportDetail {
     name: string;
     level: string;
@@ -25,8 +24,12 @@ export interface UserProfileData {
     // Fields from onboarding
     displayName: string;
     gender: string;
-    selectedSports: SportDetail[];
+    username?: string;
+    sportsPlayed: SportDetail[];
     profileComplete: boolean;
+
+    // Optional email from auth
+    email?: string | null;
 
     // Timestamps
     createdAt?: any;
@@ -58,18 +61,18 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
 
     const dataToSave = {
         ...profileData,
+        email: user.email, // Always ensure email is synced
         updatedAt: serverTimestamp(),
     };
 
     if (existingProfileSnap.exists()) {
-        // Profile exists, merge new data with existing data
         await updateDoc(docRef, dataToSave);
     } else {
-        // New profile, create it with createdAt
          await setDoc(docRef, {
             ...dataToSave,
+            displayName: profileData.displayName || user.displayName,
             createdAt: serverTimestamp(),
-        }, { merge: true }); // Use merge to be safe
+        }, { merge: true });
     }
 }
 
@@ -80,6 +83,5 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
  */
 export async function isProfileComplete(uid: string): Promise<boolean> {
     const profile = await getUserProfile(uid);
-    // A profile is complete if the document exists and the `profileComplete` flag is true.
     return !!profile && profile.profileComplete === true;
 }
