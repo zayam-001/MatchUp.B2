@@ -109,7 +109,7 @@ export default function OnboardingPage() {
             dob: '',
             city: '',
             address: '',
-            selectedSports: formData.sportsPlayed,
+            sportsPlayed: formData.sportsPlayed,
             locationCaptured: false,
             // new onboarding fields
             displayName: formData.displayName,
