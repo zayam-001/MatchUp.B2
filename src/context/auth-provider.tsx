@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (loading) {
         return (
-            <div className="flex h-screen items-center justify-center bg-background">
+            <div className="flex h-screen w-screen items-center justify-center bg-background">
                 <MatchUpLogo />
             </div>
         )
