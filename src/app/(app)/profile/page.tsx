@@ -4,21 +4,20 @@
 import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BarChart2, Save, Loader2, Pencil, MapPin, Check, UserCheck } from "lucide-react";
-import { updateProfile, updateEmail } from 'firebase/auth';
+import { Save, Loader2, Pencil, MapPin, Check, UserCheck, X } from "lucide-react";
+import { updateEmail } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { useToast } from '@/hooks/use-toast';
 import { CITIES } from '@/lib/location-data';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { getUserProfile, saveUserProfile, type UserProfileData, isProfileComplete as checkIsProfileComplete } from '@/services/user-service';
-import { CompleteProfileModal } from '@/components/complete-profile-modal';
+import { getUserProfile, saveUserProfile, type UserProfileData } from '@/services/user-service';
 import { useRouter } from 'next/navigation';
 
 function ProfileSkeleton() {
@@ -64,19 +63,17 @@ function ProfileSkeleton() {
 
 
 export default function ProfilePage() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, userProfile, loading: authLoading } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
-    const [profileData, setProfileData] = useState<Partial<UserProfileData>>({});
-    const [isProfileComplete, setIsProfileComplete] = useState(false);
-    
+    const [formData, setFormData] = useState<Partial<UserProfileData>>({});
+    const [originalFormData, setOriginalFormData] = useState<Partial<UserProfileData>>({});
     const [email, setEmail] = useState('');
-    const [dob, setDob] = useState<Date>();
+    const [originalEmail, setOriginalEmail] = useState('');
     
     const [isSaving, setIsSaving] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
-    const [isModalOpen, setIsModalOpen] = useState(false);
     
     const [isOtpOpen, setIsOtpOpen] = useState(false);
     const [otp, setOtp] = useState('');
@@ -84,27 +81,28 @@ export default function ProfilePage() {
 
     const years = Array.from({ length: 100 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
     const months = Array.from({ length: 12 }, (_, i) => ({ value: (i + 1).toString(), label: new Date(2000, i).toLocaleString('default', { month: 'long' }) }));
-    const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
+    
+    const dob = formData.dob ? new Date(formData.dob) : undefined;
+    const daysInMonth = dob ? new Date(dob.getFullYear(), dob.getMonth() + 1, 0).getDate() : 31;
+    const days = Array.from({ length: daysInMonth }, (_, i) => (i + 1).toString());
 
     const fetchProfile = useCallback(async (uid: string) => {
         setProfileLoading(true);
         try {
             const profile = await getUserProfile(uid);
-            const complete = await checkIsProfileComplete(uid);
-            setIsProfileComplete(complete);
-
-            if (profile) {
-                setProfileData(profile);
-                setDob(profile.dob ? new Date(profile.dob) : undefined);
+            
+            if (profile && profile.profileComplete) {
+                setFormData(profile);
+                setOriginalFormData(profile);
             } else {
-                setIsEditing(true);
-            }
-             if (!complete) {
-                // If the profile is not complete, we open the modal.
-                // We also check if we are on the profile page, otherwise we might redirect from other pages.
-                if (window.location.pathname === '/profile') {
-                    router.push('/onboarding');
-                }
+                // If profile is incomplete or doesn't exist, redirect to onboarding
+                toast({
+                    title: "Profile Incomplete",
+                    description: "Please complete your profile first.",
+                    variant: "default"
+                });
+                router.push('/onboarding');
+                return; // Stop further execution
             }
         } catch (error) {
             if (error instanceof FirebaseError && error.code === 'unavailable') {
@@ -120,7 +118,6 @@ export default function ProfilePage() {
                     description: 'Could not load your profile data. Please try refreshing the page.'
                 });
             }
-            setIsEditing(true);
         } finally {
             setProfileLoading(false);
         }
@@ -129,12 +126,24 @@ export default function ProfilePage() {
     useEffect(() => {
         if (user) {
             setEmail(user.email || '');
-            fetchProfile(user.uid);
+            setOriginalEmail(user.email || '');
+            // We use userProfile from context first for speed, then fetch latest.
+            if (userProfile) {
+                if (userProfile.profileComplete) {
+                    setFormData(userProfile);
+                    setOriginalFormData(userProfile);
+                    setProfileLoading(false);
+                } else {
+                    router.push('/onboarding');
+                }
+            } else {
+                fetchProfile(user.uid);
+            }
         }
          if (!authLoading && !user) {
             router.push('/login');
         }
-    }, [user, authLoading, fetchProfile, router]);
+    }, [user, userProfile, authLoading, fetchProfile, router]);
 
 
     if (authLoading || profileLoading) {
@@ -151,14 +160,13 @@ export default function ProfilePage() {
                 await updateEmail(user, email);
             }
 
-            const dataToSave: Partial<UserProfileData> = {
-                ...profileData,
-                dob: dob ? dob.toISOString() : undefined,
-            };
-
-            await saveUserProfile(user, dataToSave);
-            await user.reload();
+            await saveUserProfile(user, formData);
+            await user.reload(); // Reload user to get latest info like updated email
             
+            // After saving, update original state to match new state
+            setOriginalFormData(formData);
+            setOriginalEmail(email);
+
             toast({ title: 'Profile Updated', description: 'Your changes have been saved.' });
             setIsEditing(false);
         } catch (error: any) {
@@ -174,7 +182,7 @@ export default function ProfilePage() {
     
     const handleVerifyOtp = () => {
         if (otp.length === 6) {
-            setProfileData(prev => ({...prev, isPhoneVerified: true}));
+            setFormData(prev => ({...prev, isPhoneVerified: true}));
             setIsOtpOpen(false);
             setOtp('');
             toast({ title: "Success", description: "Phone number verified." });
@@ -186,7 +194,7 @@ export default function ProfilePage() {
     const handleGetLocation = () => {
         navigator.geolocation.getCurrentPosition(
             () => {
-                setProfileData(prev => ({...prev, locationCaptured: true, address: 'Location Captured', city: 'Karachi' }));
+                setFormData(prev => ({...prev, locationCaptured: true, address: 'Location Captured', city: 'Karachi' }));
                 toast({ title: "Location Captured", description: "Your current location has been recorded." });
             },
             () => {
@@ -196,48 +204,27 @@ export default function ProfilePage() {
     };
 
     const handleDatePartChange = (part: 'day' | 'month' | 'year', value: string) => {
-        const newDob = dob ? new Date(dob.getTime()) : new Date(new Date().getFullYear() - 18, 0, 1);
+        const newDob = formData.dob ? new Date(formData.dob) : new Date(new Date().getFullYear() - 18, 0, 1);
         if (part === 'day') newDob.setDate(parseInt(value));
         if (part === 'month') newDob.setMonth(parseInt(value) - 1);
         if (part === 'year') newDob.setFullYear(parseInt(value));
+        // Handle cases like switching from a 31-day month to a 30-day month
         if (part === 'month' && newDob.getMonth() !== (parseInt(value) - 1)) { newDob.setDate(0); }
-        setDob(newDob);
+        setFormData(p => ({...p, dob: newDob.toISOString()}));
     };
 
     const handleCancelEdit = () => {
-        fetchProfile(user.uid);
+        // Revert changes to original state
+        setFormData(originalFormData);
+        setEmail(originalEmail);
         setIsEditing(false);
     };
 
-    const handleProfileUpdate = () => {
-        fetchProfile(user.uid);
-        setIsModalOpen(false);
-    };
-
-    const fallbackLetter = profileData.displayName ? profileData.displayName.charAt(0).toUpperCase() : (email ? email.charAt(0).toUpperCase() : 'U');
+    const fallbackLetter = formData.displayName ? formData.displayName.charAt(0).toUpperCase() : (email ? email.charAt(0).toUpperCase() : 'U');
 
     return (
         <div className="space-y-8">
              <h1 className="text-3xl font-bold font-headline">My Profile</h1>
-
-             {!isProfileComplete && (
-                <Card className="bg-primary-foreground border-primary/50">
-                    <CardHeader className="flex flex-row items-center gap-4 space-y-0">
-                        <div className="bg-primary/10 p-3 rounded-full">
-                            <UserCheck className="h-6 w-6 text-primary" />
-                        </div>
-                        <div>
-                            <CardTitle className="font-headline text-lg">Your Profile is Incomplete</CardTitle>
-                            <CardDescription>
-                                Click the button to provide all necessary details to continue.
-                            </CardDescription>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <Button onClick={() => setIsModalOpen(true)}>Complete Profile</Button>
-                    </CardContent>
-                </Card>
-            )}
 
             <div className="grid gap-8 md:grid-cols-3">
                 <div className="md:col-span-1">
@@ -246,16 +233,14 @@ export default function ProfilePage() {
                             <Avatar className="h-24 w-24 mb-4">
                                 <AvatarFallback className="text-3xl">{fallbackLetter}</AvatarFallback>
                             </Avatar>
-                            <CardTitle className="font-headline">{profileData.displayName || "New User"}</CardTitle>
+                            <CardTitle className="font-headline">{formData.displayName || "New User"}</CardTitle>
                              <CardDescription className="text-muted-foreground">
                                 {email}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
-                             <div className="flex items-center gap-2 text-muted-foreground">
-                                <BarChart2 className="h-4 w-4" />
-                                <span>Skill: {profileData.skillLevel || 'Not Set'}</span>
-                            </div>
+                            <p><span className="font-semibold text-muted-foreground">Gender:</span> {formData.gender || 'Not Set'}</p>
+                            <p><span className="font-semibold text-muted-foreground">Skill:</span> {formData.skillLevel || 'Not Set'}</p>
                         </CardContent>
                     </Card>
                 </div>
@@ -269,10 +254,15 @@ export default function ProfilePage() {
                                         {isEditing ? 'Update your personal details.' : 'Your personal details.'}
                                     </CardDescription>
                                 </div>
-                                {!isEditing && (
+                                {!isEditing ? (
                                      <Button variant="ghost" size="icon" onClick={() => setIsEditing(true)}>
                                         <Pencil className="h-5 w-5" />
                                         <span className="sr-only">Edit Profile</span>
+                                    </Button>
+                                ) : (
+                                    <Button variant="ghost" size="icon" onClick={handleCancelEdit}>
+                                        <X className="h-5 w-5" />
+                                        <span className="sr-only">Cancel Edit</span>
                                     </Button>
                                 )}
                             </div>
@@ -280,14 +270,29 @@ export default function ProfilePage() {
                         <CardContent className="space-y-6">
                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <Label>Display Name</Label>
-                                    <Input value={profileData.displayName || ''} disabled />
-                                    <p className="text-xs text-muted-foreground mt-1">Complete profile to change.</p>
+                                    <Label htmlFor="displayName">Display Name</Label>
+                                    <Input 
+                                        id="displayName"
+                                        value={formData.displayName || ''} 
+                                        onChange={(e) => setFormData(p => ({...p, displayName: e.target.value}))}
+                                        disabled={!isEditing || isSaving}
+                                    />
                                 </div>
                                 <div>
-                                    <Label>Gender</Label>
-                                    <Input value={profileData.gender || ''} disabled />
-                                    <p className="text-xs text-muted-foreground mt-1">Complete profile to change.</p>
+                                    <Label htmlFor="gender">Gender</Label>
+                                     <Select 
+                                        value={formData.gender || ''} 
+                                        onValueChange={val => setFormData(p => ({...p, gender: val}))}
+                                        disabled={!isEditing || isSaving}
+                                    >
+                                        <SelectTrigger id="gender"><SelectValue placeholder="Select gender"/></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Male">Male</SelectItem>
+                                            <SelectItem value="Female">Female</SelectItem>
+                                            <SelectItem value="Other">Other</SelectItem>
+                                            <SelectItem value="Prefer not to say">Prefer not to say</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
                             <div>
@@ -335,13 +340,13 @@ export default function ProfilePage() {
                                     <div className="flex gap-2">
                                         <Input 
                                             id="phoneNumber"
-                                            value={profileData.phoneNumber || ''} 
-                                            onChange={(e) => setProfileData(p => ({...p, phoneNumber: e.target.value}))}
-                                            disabled={!isEditing || isSaving || profileData.isPhoneVerified}
+                                            value={formData.phoneNumber || ''} 
+                                            onChange={(e) => setFormData(p => ({...p, phoneNumber: e.target.value}))}
+                                            disabled={!isEditing || isSaving || formData.isPhoneVerified}
                                             placeholder="e.g. 3001234567"
                                         />
-                                         <Button variant="outline" size="sm" onClick={() => setIsOtpOpen(true)} disabled={!isEditing || isSaving || !profileData.phoneNumber || profileData.isPhoneVerified}>
-                                            {profileData.isPhoneVerified ? <Check className="h-4 w-4 text-green-500" /> : 'Verify'}
+                                         <Button variant="outline" size="sm" onClick={() => setIsOtpOpen(true)} disabled={!isEditing || isSaving || !formData.phoneNumber || formData.isPhoneVerified}>
+                                            {formData.isPhoneVerified ? <Check className="h-4 w-4 text-green-500" /> : 'Verify'}
                                         </Button>
                                     </div>
                                 </div>
@@ -349,8 +354,8 @@ export default function ProfilePage() {
                                     <Label htmlFor="cnic">CNIC Number</Label>
                                     <Input 
                                         id="cnic" 
-                                        value={profileData.cnic || ''} 
-                                        onChange={(e) => setProfileData(p => ({...p, cnic: e.target.value}))}
+                                        value={formData.cnic || ''} 
+                                        onChange={(e) => setFormData(p => ({...p, cnic: e.target.value}))}
                                         disabled={!isEditing || isSaving}
                                         placeholder="e.g. 42101-1234567-8"
                                     />
@@ -359,7 +364,7 @@ export default function ProfilePage() {
                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="city">City of Residence</Label>
-                                    <Select value={profileData.city || ''} onValueChange={val => setProfileData(p => ({...p, city: val}))} disabled={!isEditing || isSaving}>
+                                    <Select value={formData.city || ''} onValueChange={val => setFormData(p => ({...p, city: val}))} disabled={!isEditing || isSaving}>
                                         <SelectTrigger id="city"><SelectValue placeholder="Select your city" /></SelectTrigger>
                                         <SelectContent>{CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                                     </Select>
@@ -369,14 +374,14 @@ export default function ProfilePage() {
                                     <div className="flex gap-2">
                                         <Input
                                             id="address"
-                                            value={profileData.address || ''}
-                                            onChange={(e) => setProfileData(p => ({...p, address: e.target.value}))}
-                                            disabled={!isEditing || isSaving || profileData.locationCaptured}
+                                            value={formData.address || ''}
+                                            onChange={(e) => setFormData(p => ({...p, address: e.target.value}))}
+                                            disabled={!isEditing || isSaving || formData.locationCaptured}
                                             placeholder="Click the pin to capture"
-                                            readOnly={profileData.locationCaptured}
+                                            readOnly={formData.locationCaptured}
                                         />
-                                        <Button variant="outline" size="icon" onClick={handleGetLocation} disabled={!isEditing || isSaving || profileData.locationCaptured}>
-                                            {profileData.locationCaptured ? <Check className="h-4 w-4 text-green-500" /> : <MapPin className="h-4 w-4" />}
+                                        <Button variant="outline" size="icon" onClick={handleGetLocation} disabled={!isEditing || isSaving || formData.locationCaptured}>
+                                            {formData.locationCaptured ? <Check className="h-4 w-4 text-green-500" /> : <MapPin className="h-4 w-4" />}
                                         </Button>
                                     </div>
                                 </div>
@@ -408,11 +413,7 @@ export default function ProfilePage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            <CompleteProfileModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onProfileUpdate={handleProfileUpdate}
-            />
         </div>
     );
-}
+
+    
