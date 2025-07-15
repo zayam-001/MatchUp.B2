@@ -59,20 +59,24 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
     const docRef = doc(db, 'users', user.uid);
     const existingProfileSnap = await getDoc(docRef);
 
-    const dataToSave = {
-        ...profileData,
-        email: user.email, // Always ensure email is synced
-        updatedAt: serverTimestamp(),
-    };
-
     if (existingProfileSnap.exists()) {
-        await updateDoc(docRef, dataToSave);
+        // User profile exists, merge new data
+        const dataToUpdate = {
+            ...profileData,
+            email: user.email, // Always ensure email is synced
+            updatedAt: serverTimestamp(),
+        };
+        await updateDoc(docRef, dataToUpdate);
     } else {
-         await setDoc(docRef, {
-            ...dataToSave,
+        // New user profile, create with all fields
+        const dataToSet = {
+            ...profileData,
+            email: user.email,
             displayName: profileData.displayName || user.displayName,
             createdAt: serverTimestamp(),
-        }, { merge: true });
+            updatedAt: serverTimestamp(),
+        };
+         await setDoc(docRef, dataToSet);
     }
 }
 
