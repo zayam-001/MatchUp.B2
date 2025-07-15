@@ -7,6 +7,7 @@ import { auth, isFirebaseConfigured, db } from '@/lib/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { UserProfileData } from '@/services/user-service';
+import { FirebaseError } from 'firebase/app';
 
 interface AuthContextType {
     user: User | null;
@@ -64,8 +65,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     }
                     setLoading(false);
                 }, (error) => {
-                    console.error("Error fetching user profile:", error);
-                    // Handle error, maybe redirect to an error page or show a toast
+                    if (error instanceof FirebaseError && error.code === 'unavailable') {
+                         console.log("Could not fetch user profile: client is offline. App will continue with cached/no data.");
+                    } else {
+                        console.error("Error fetching user profile:", error);
+                    }
+                    // In case of error (including offline), don't block the app.
+                    // The UI will handle the null userProfile state.
                     setLoading(false);
                 });
                 return unsubProfile;

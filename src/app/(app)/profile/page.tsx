@@ -107,11 +107,19 @@ export default function ProfilePage() {
                 }
             }
         } catch (error) {
-            toast({
-                variant: 'destructive',
-                title: 'Error Loading Profile',
-                description: 'Could not load your profile data. Please try refreshing the page.'
-            });
+            if (error instanceof FirebaseError && error.code === 'unavailable') {
+                 toast({
+                    variant: 'default',
+                    title: 'Offline Mode',
+                    description: 'Could not load your latest profile data. You are currently offline.',
+                });
+            } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Error Loading Profile',
+                    description: 'Could not load your profile data. Please try refreshing the page.'
+                });
+            }
             setIsEditing(true);
         } finally {
             setProfileLoading(false);
