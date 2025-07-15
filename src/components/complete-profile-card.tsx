@@ -113,15 +113,9 @@ export default function CompleteProfileCard() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <Button onClick={() => setIsModalOpen(true)}>Complete Profile</Button>
+                    <Button onClick={() => router.push('/onboarding')}>Complete Profile</Button>
                 </CardContent>
             </Card>
-
-            <CompleteProfileModal 
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onProfileUpdate={handleProfileUpdate}
-            />
         </>
     );
 }
