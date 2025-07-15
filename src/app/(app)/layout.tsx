@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
-import { Home, User, Settings, Award, ClipboardList, ShoppingCart } from "lucide-react";
+import { Home, User, Settings, Award, ClipboardList, ShoppingCart, Clapperboard } from "lucide-react";
 import Link from "next/link";
 import { MatchUpLogo } from "@/components/matchup-logo";
 import { AuthProvider } from "@/context/auth-provider";
@@ -32,6 +32,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <Link href="/my-matches">
                       <ClipboardList />
                       <span>My Matches</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                 <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <Link href="/video-analysis">
+                      <Clapperboard />
+                      <span>Video Analysis</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -77,7 +85,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 py-4">
               <SidebarTrigger className="md:hidden" />
             </header>
-            <div className="flex-1 overflow-y-auto p-4 sm:px-6">
+            <div className="flex-1 overflow-x-hidden p-4 sm:px-6">
               {children}
             </div>
           </SidebarInset>
