@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { skillLevels, skillLevelDefinitions } from '@/lib/onboarding-data';
+import { cn } from '@/lib/utils';
 
 interface StepSportDetailsProps {
     sportName: string;
