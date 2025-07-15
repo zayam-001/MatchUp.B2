@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from "@/context/auth-provider";
 import { SidebarUserProfile } from "@/components/sidebar-user-profile";
 import { ProfileLock } from "@/components/profile-lock";
 import { isProfileComplete } from "@/services/user-service";
+import { FirebaseError } from "firebase/app";
 
 function AppContent({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -28,9 +29,23 @@ function AppContent({ children }: { children: ReactNode }) {
     }
 
     const checkProfile = async () => {
-      const complete = await isProfileComplete(user.uid);
-      setProfileComplete(complete);
-      setCheckingProfile(false);
+      setCheckingProfile(true);
+      try {
+        const complete = await isProfileComplete(user.uid);
+        setProfileComplete(complete);
+      } catch (error) {
+          // This is the critical fix. Handle the offline error gracefully.
+          if (error instanceof FirebaseError && error.code === 'unavailable') {
+            console.log("Could not check profile status: client is offline. Assuming profile is complete to avoid locking UI.");
+            setProfileComplete(true); // Assume complete to prevent locking the UI unnecessarily
+          } else {
+            console.error("Error checking profile completeness in layout:", error);
+            // In case of other errors, also default to not locking the UI.
+            setProfileComplete(true);
+          }
+      } finally {
+        setCheckingProfile(false);
+      }
     };
     checkProfile();
   }, [user, loading]);
