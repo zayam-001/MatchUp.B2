@@ -11,6 +11,7 @@ export interface UserProfile {
     cnic: string;
     dob: string; // Storing as ISO string
     city: string;
+    address: string;
     selectedSports: string[];
     locationCaptured: boolean;
     createdAt?: any;

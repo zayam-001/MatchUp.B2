@@ -74,6 +74,7 @@ export default function ProfilePage() {
     const [cnic, setCnic] = useState('');
     const [dob, setDob] = useState<Date>();
     const [city, setCity] = useState('');
+    const [address, setAddress] = useState('');
     const [selectedSports, setSelectedSports] = useState<string[]>([]);
     
     const [isSaving, setIsSaving] = useState(false);
@@ -101,6 +102,10 @@ export default function ProfilePage() {
                 setCnic(profileData.cnic || '');
                 setDob(profileData.dob ? new Date(profileData.dob) : undefined);
                 setCity(profileData.city || '');
+                setAddress(profileData.address || '');
+                if (profileData.locationCaptured && !profileData.address) {
+                    setAddress('Location Captured');
+                }
                 setSelectedSports(profileData.selectedSports || []);
                 setLocationCaptured(profileData.locationCaptured || false);
                 
@@ -111,6 +116,7 @@ export default function ProfilePage() {
                 setSkillLevelLocked(false);
             }
         } catch (error) {
+            console.log(error);
             toast({
                 variant: 'destructive',
                 title: 'Error Loading Profile',
@@ -189,6 +195,7 @@ export default function ProfilePage() {
               cnic,
               dob: dob!.toISOString(),
               city,
+              address: locationCaptured ? 'Location Captured' : address,
               selectedSports,
               locationCaptured
             };
@@ -199,9 +206,8 @@ export default function ProfilePage() {
             setIsEditing(false);
             setSkillLevelLocked(true);
         } catch (error: any) {
-            console.error("Profile update error:", error);
             let description = 'Could not update your profile. Please try again.';
-            if (error.code === 'auth/requires-recent-login') {
+            if (error instanceof FirebaseError && error.code === 'auth/requires-recent-login') {
                 description = 'Updating sensitive info requires a recent login. Please sign out and sign back in.';
             }
              toast({ variant: 'destructive', title: 'Save Failed', description });
@@ -230,6 +236,7 @@ export default function ProfilePage() {
         navigator.geolocation.getCurrentPosition(
             (position) => {
                 setLocationCaptured(true);
+                setAddress('Location Captured');
                 toast({ title: "Location Captured", description: "Your current location has been recorded." });
             },
             () => {
@@ -427,16 +434,27 @@ export default function ProfilePage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="city">City of Residence</Label>
+                                    <Select value={city} onValueChange={setCity} disabled={!isEditing || isSaving}>
+                                        <SelectTrigger id="city">
+                                            <SelectValue placeholder="Select your city" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                 <div>
+                                    <Label htmlFor="address">Address</Label>
                                     <div className="flex gap-2">
-                                        <Select value={city} onValueChange={setCity} disabled={!isEditing || isSaving}>
-                                            <SelectTrigger id="city">
-                                                <SelectValue placeholder="Select your city" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                        <Button variant="outline" size="icon" onClick={handleGetLocation} disabled={!isEditing || isSaving}>
+                                        <Input
+                                            id="address"
+                                            value={address}
+                                            onChange={(e) => setAddress(e.target.value)}
+                                            disabled={!isEditing || isSaving || locationCaptured}
+                                            placeholder="Click the pin to capture"
+                                            readOnly={locationCaptured}
+                                        />
+                                        <Button variant="outline" size="icon" onClick={handleGetLocation} disabled={!isEditing || isSaving || locationCaptured}>
                                             {locationCaptured ? <Check className="h-4 w-4 text-green-500" /> : <MapPin className="h-4 w-4" />}
                                             <span className="sr-only">Get current location</span>
                                         </Button>
