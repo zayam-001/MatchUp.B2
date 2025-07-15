@@ -10,11 +10,31 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, X, AlertTriangle } from 'lucide-react';
+import { Loader2, X, AlertTriangle, Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Lotus, Footprints, SoccerBall, Volleyball, Disc, TennisRacket, Basketball, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 
-const SPORTS_LIST = ['BMX', 'Climbing', 'Swimming', 'Table Tennis', 'Parasports', 'Badminton', 'Gym', 'Pilates', 'Yoga', 'Beach Tennis', 'Running', 'Cycling', 'Squash', 'Football', 'Volleyball', 'Golf', 'Padel', 'Tennis', 'Basketball'];
+const SPORTS_LIST = [
+    { name: 'BMX', icon: Bike },
+    { name: 'Climbing', icon: Mountain },
+    { name: 'Swimming', icon: Waves },
+    { name: 'Table Tennis', icon: Disc },
+    { name: 'Parasports', icon: PersonStanding },
+    { name: 'Badminton', icon: Disc },
+    { name: 'Gym', icon: Dumbbell },
+    { name: 'Pilates', icon: HeartPulse },
+    { name: 'Yoga', icon: Lotus },
+    { name: 'Beach Tennis', icon: TennisRacket },
+    { name: 'Running', icon: Footprints },
+    { name: 'Cycling', icon: Bike },
+    { name: 'Squash', icon: TennisRacket },
+    { name: 'Football', icon: SoccerBall },
+    { name: 'Volleyball', icon: Volleyball },
+    { name: 'Golf', icon: Target },
+    { name: 'Padel', icon: TennisRacket },
+    { name: 'Tennis', icon: TennisRacket },
+    { name: 'Basketball', icon: Basketball }
+];
 const SKILL_LEVELS = ['Beginner', 'Skilled Beginner', 'Lower Intermediate', 'Intermediate', 'Upper Intermediate', 'Advance', 'Expert'];
 
 interface CompleteProfileModalProps {
@@ -145,11 +165,14 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
 
                 <div className="space-y-2">
                     <Label>Sports You Play</Label>
-                    <div className="grid grid-cols-3 gap-2 border p-2 rounded-md">
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 border p-2 rounded-md">
                         {SPORTS_LIST.map(sport => (
-                            <div key={sport} className="flex items-center space-x-2">
-                                <Checkbox id={`modal-${sport}`} checked={(formData.sportsPlayed || []).some(s => s.name === sport)} onCheckedChange={() => handleSportSelection(sport)} />
-                                <Label htmlFor={`modal-${sport}`} className="text-xs font-normal">{sport}</Label>
+                            <div key={sport.name} className="flex items-center space-x-2">
+                                <Checkbox id={`modal-${sport.name}`} checked={(formData.sportsPlayed || []).some(s => s.name === sport.name)} onCheckedChange={() => handleSportSelection(sport.name)} />
+                                <Label htmlFor={`modal-${sport.name}`} className="text-sm font-normal flex items-center gap-2 cursor-pointer">
+                                  <sport.icon className="h-4 w-4 text-muted-foreground" />
+                                  {sport.name}
+                                </Label>
                             </div>
                         ))}
                     </div>
