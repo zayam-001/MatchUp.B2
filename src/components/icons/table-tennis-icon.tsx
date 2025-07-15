@@ -1,3 +1,4 @@
+
 import type { ComponentProps } from 'react';
 
 export const TableTennisIcon = (props: ComponentProps<'svg'>) => (
