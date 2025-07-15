@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MatchDetailView } from "./match-detail-view";
 import { Badge } from "../ui/badge";
+import { FirebaseError } from "firebase/app";
 
 export const MyMatchesTab = ({ showMessage }: { showMessage: (msg: string, type?: string) => void }) => {
   const { user } = useAuth();
@@ -29,13 +30,18 @@ export const MyMatchesTab = ({ showMessage }: { showMessage: (msg: string, type?
       setMyMatches(matchesData);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching my matches:", error);
-      showMessage("Failed to load your matches.", 'error');
-      setLoading(false);
+        if (error instanceof FirebaseError && error.code === 'unavailable') {
+            console.log("Could not fetch matches: client is offline.");
+            showMessage("You are offline. Your matches cannot be loaded.", 'default');
+        } else {
+            console.error("Error fetching my matches:", error);
+            showMessage("Failed to load your matches.", 'error');
+        }
+        setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [db, user?.uid, showMessage]);
+  }, [user?.uid, showMessage]);
 
   if (selectedMatch) {
     return <MatchDetailView match={selectedMatch} onBack={() => setSelectedMatch(null)} showMessage={showMessage} />;

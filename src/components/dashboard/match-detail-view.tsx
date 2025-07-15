@@ -11,6 +11,7 @@ import { ArrowLeft, Send } from "lucide-react";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 import { Skeleton } from "../ui/skeleton";
+import { FirebaseError } from "firebase/app";
 
 export const MatchDetailView = ({ match, onBack, showMessage }: { match: any, onBack: () => void, showMessage: (msg: string, type?: string) => void }) => {
     const { user } = useAuth();
@@ -79,9 +80,16 @@ export const MatchDetailView = ({ match, onBack, showMessage }: { match: any, on
             const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.timestamp?.toDate() - b.timestamp?.toDate());
             setMessages(msgs);
             setLoadingChat(false);
+        }, (error) => {
+            if (error instanceof FirebaseError && error.code === 'unavailable') {
+                 console.log("Could not fetch chat: client is offline.");
+            } else {
+                console.error("Error fetching chat messages:", error);
+            }
+            setLoadingChat(false);
         });
         return () => unsubscribe();
-    }, [db, match.id]);
+    }, [match.id]);
 
     const handleSendMessage = async (e: React.FormEvent) => {
         e.preventDefault();

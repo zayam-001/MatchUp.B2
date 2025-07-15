@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Home } from "lucide-react";
+import { FirebaseError } from "firebase/app";
 
 export const LeaderboardTab = ({ showMessage }: { showMessage: (msg: string, type?: string) => void }) => {
   const { user } = useAuth();
@@ -37,13 +38,18 @@ export const LeaderboardTab = ({ showMessage }: { showMessage: (msg: string, typ
       setLeaderboard(rankedPlayers);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching leaderboard data:", error);
-      showMessage("Failed to load leaderboard.", 'error');
-      setLoading(false);
+        if (error instanceof FirebaseError && error.code === 'unavailable') {
+            console.log("Could not fetch leaderboard: client is offline.");
+            showMessage("You are offline. Leaderboard cannot be loaded.", 'default');
+        } else {
+            console.error("Error fetching leaderboard data:", error);
+            showMessage("Failed to load leaderboard.", 'error');
+        }
+        setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [db, showMessage]);
+  }, [showMessage]);
 
   return (
     <Card>

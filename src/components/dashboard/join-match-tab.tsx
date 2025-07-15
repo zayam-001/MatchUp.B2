@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "../ui/badge";
+import { FirebaseError } from "firebase/app";
 
 export const JoinMatchTab = ({ showMessage }: { showMessage: (msg: string, type?: string) => void }) => {
     const { user } = useAuth();
@@ -33,13 +34,18 @@ export const JoinMatchTab = ({ showMessage }: { showMessage: (msg: string, type?
             setPublicMatches(matchesData);
             setLoading(false);
         }, (error) => {
-            console.error("Error fetching public matches:", error);
-            showMessage("Failed to load public matches.", 'error');
+            if (error instanceof FirebaseError && error.code === 'unavailable') {
+                console.log("Could not fetch public matches: client is offline.");
+                showMessage("You are offline. Public matches cannot be loaded.", 'default');
+            } else {
+                console.error("Error fetching public matches:", error);
+                showMessage("Failed to load public matches.", 'error');
+            }
             setLoading(false);
         });
 
         return () => unsubscribe();
-    }, [db, user?.uid, showMessage]);
+    }, [user?.uid, showMessage]);
 
     const handleJoinMatch = async (matchId: string, participants: any[]) => {
         if (!db || !user) return;
