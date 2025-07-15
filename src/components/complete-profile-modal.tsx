@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, X, AlertTriangle, Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, HandPlatter, Footprints, SoccerBall, Volleyball, Disc, TennisRacket, CircleDot, Target, Shuttlecock } from 'lucide-react';
+import { Loader2, X, AlertTriangle, Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, HandPlatter, Footprints, Volleyball, Disc, TennisRacket, CircleDot, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 
@@ -20,7 +20,7 @@ const SPORTS_LIST = [
     { name: 'Swimming', icon: Waves },
     { name: 'Table Tennis', icon: Disc },
     { name: 'Parasports', icon: PersonStanding },
-    { name: 'Badminton', icon: Shuttlecock },
+    { name: 'Badminton', icon: TennisRacket },
     { name: 'Gym', icon: Dumbbell },
     { name: 'Pilates', icon: HeartPulse },
     { name: 'Yoga', icon: HandPlatter },
@@ -28,7 +28,7 @@ const SPORTS_LIST = [
     { name: 'Running', icon: Footprints },
     { name: 'Cycling', icon: Bike },
     { name: 'Squash', icon: TennisRacket },
-    { name: 'Football', icon: SoccerBall },
+    { name: 'Football', icon: Disc },
     { name: 'Volleyball', icon: Volleyball },
     { name: 'Golf', icon: Target },
     { name: 'Padel', icon: TennisRacket },
@@ -229,5 +229,3 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
     </Dialog>
   );
 }
-
-    

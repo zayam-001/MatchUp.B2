@@ -3,7 +3,7 @@
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, HandPlatter, Footprints, SoccerBall, Volleyball, Disc, TennisRacket, CircleDot, Target, Shuttlecock } from 'lucide-react';
+import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, HandPlatter, Footprints, Volleyball, Disc, TennisRacket, CircleDot, Target } from 'lucide-react';
 
 const SPORTS_LIST = [
     { name: 'BMX', icon: Bike },
@@ -11,7 +11,7 @@ const SPORTS_LIST = [
     { name: 'Swimming', icon: Waves },
     { name: 'Table Tennis', icon: Disc },
     { name: 'Parasports', icon: PersonStanding },
-    { name: 'Badminton', icon: Shuttlecock },
+    { name: 'Badminton', icon: TennisRacket },
     { name: 'Gym', icon: Dumbbell },
     { name: 'Pilates', icon: HeartPulse },
     { name: 'Yoga', icon: HandPlatter },
@@ -19,7 +19,7 @@ const SPORTS_LIST = [
     { name: 'Running', icon: Footprints },
     { name: 'Cycling', icon: Bike },
     { name: 'Squash', icon: TennisRacket },
-    { name: 'Football', icon: SoccerBall },
+    { name: 'Football', icon: Disc },
     { name: 'Volleyball', icon: Volleyball },
     { name: 'Golf', icon: Target },
     { name: 'Padel', icon: TennisRacket },
@@ -67,5 +67,3 @@ export function StepSelectSports({ formData, onUpdate }: StepSelectSportsProps) 
         </div>
     );
 }
-
-    
