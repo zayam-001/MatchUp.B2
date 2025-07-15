@@ -46,11 +46,10 @@ export default function OnboardingPage() {
   }, [user, authLoading, router]);
   
   // Calculate total steps dynamically
-  const totalDynamicSteps = formData.selectedSportsNames.length > 0 ? formData.selectedSportsNames.length * 3 : 0;
+  const totalDynamicSteps = formData.selectedSportsNames.length > 0 ? formData.selectedSportsNames.length : 0;
   const totalSteps = 2 + totalDynamicSteps + 1;
 
-  const currentSportIndex = Math.floor((currentStep - 3) / 3);
-  const currentSportDetailStep = (currentStep - 3) % 3;
+  const currentSportIndex = currentStep - 3;
   const currentSportForDetail = formData.selectedSportsNames[currentSportIndex];
 
   const handleNext = () => {
@@ -165,7 +164,6 @@ export default function OnboardingPage() {
              <StepSportDetails 
                 sportName={currentSportForDetail}
                 sportData={formData.sportsPlayed[currentSportIndex]}
-                subStep={currentSportDetailStep}
                 onUpdate={updateSportDetail}
             />
           )}
