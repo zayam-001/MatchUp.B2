@@ -2,6 +2,7 @@
 import { initializeApp, getApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration pulled from environment variables
@@ -27,6 +28,7 @@ export const isFirebaseConfigured =
 let app: FirebaseApp;
 let auth: Auth;
 let db: Firestore;
+let storage: FirebaseStorage;
 let analytics: Promise<Analytics | null>;
 let googleProvider: GoogleAuthProvider;
 export let firebaseInitializationError: Error | null = null;
@@ -37,6 +39,7 @@ if (isFirebaseConfigured) {
     app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
     auth = getAuth(app);
     db = getFirestore(app);
+    storage = getStorage(app);
     analytics = isSupported().then(yes => (yes ? getAnalytics(app) : null));
     googleProvider = new GoogleAuthProvider();
   } catch (error: any) {
@@ -46,6 +49,7 @@ if (isFirebaseConfigured) {
     app = {} as FirebaseApp;
     auth = {} as Auth;
     db = {} as Firestore;
+    storage = {} as FirebaseStorage;
     analytics = Promise.resolve(null);
     googleProvider = {} as GoogleAuthProvider;
   }
@@ -54,8 +58,9 @@ if (isFirebaseConfigured) {
   app = {} as FirebaseApp;
   auth = {} as Auth;
   db = {} as Firestore;
+  storage = {} as FirebaseStorage;
   analytics = Promise.resolve(null);
   googleProvider = {} as GoogleAuthProvider;
 }
 
-export { app, auth, db, analytics, googleProvider, signInWithPopup, signOut };
+export { app, auth, db, storage, analytics, googleProvider, signInWithPopup, signOut };
