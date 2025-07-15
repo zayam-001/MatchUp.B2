@@ -116,7 +116,7 @@ export default function ProfilePage() {
                 setSkillLevelLocked(false);
             }
         } catch (error) {
-            console.log(error);
+            
             toast({
                 variant: 'destructive',
                 title: 'Error Loading Profile',
@@ -237,6 +237,8 @@ export default function ProfilePage() {
             (position) => {
                 setLocationCaptured(true);
                 setAddress('Location Captured');
+                // Simulate getting city from location and auto-populate
+                setCity("Karachi"); 
                 toast({ title: "Location Captured", description: "Your current location has been recorded." });
             },
             () => {
