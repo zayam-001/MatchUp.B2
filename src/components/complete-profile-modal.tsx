@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, X, AlertTriangle, Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, HandPlatter, Footprints, Volleyball, Disc, TennisRacket, CircleDot, Target } from 'lucide-react';
+import { Loader2, X, AlertTriangle, Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, HandPlatter, Footprints, Volleyball, Disc, CircleDot, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 
@@ -20,19 +20,19 @@ const SPORTS_LIST = [
     { name: 'Swimming', icon: Waves },
     { name: 'Table Tennis', icon: Disc },
     { name: 'Parasports', icon: PersonStanding },
-    { name: 'Badminton', icon: TennisRacket },
+    { name: 'Badminton', icon: Disc },
     { name: 'Gym', icon: Dumbbell },
     { name: 'Pilates', icon: HeartPulse },
     { name: 'Yoga', icon: HandPlatter },
-    { name: 'Beach Tennis', icon: TennisRacket },
+    { name: 'Beach Tennis', icon: Disc },
     { name: 'Running', icon: Footprints },
     { name: 'Cycling', icon: Bike },
-    { name: 'Squash', icon: TennisRacket },
+    { name: 'Squash', icon: Disc },
     { name: 'Football', icon: Disc },
     { name: 'Volleyball', icon: Volleyball },
     { name: 'Golf', icon: Target },
-    { name: 'Padel', icon: TennisRacket },
-    { name: 'Tennis', icon: TennisRacket },
+    { name: 'Padel', icon: Disc },
+    { name: 'Tennis', icon: Disc },
     { name: 'Basketball', icon: CircleDot }
 ];
 const SKILL_LEVELS = ['Beginner', 'Skilled Beginner', 'Lower Intermediate', 'Intermediate', 'Upper Intermediate', 'Advance', 'Expert'];
