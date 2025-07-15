@@ -68,11 +68,27 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
         };
         await updateDoc(docRef, dataToUpdate);
     } else {
-        // New user profile, create with all fields
+        // New user profile, create with all fields by merging with defaults
+        // This ensures a consistent document structure from the start.
+        const defaultData: UserProfileData = {
+            displayName: user.displayName || '',
+            gender: '',
+            skillLevel: 'Beginner',
+            phoneNumber: '',
+            isPhoneVerified: false,
+            cnic: '',
+            dob: '',
+            city: '',
+            address: '',
+            locationCaptured: false,
+            sportsPlayed: [],
+            profileComplete: false,
+        };
+
         const dataToSet = {
-            ...profileData,
+            ...defaultData,
+            ...profileData, // Overwrite defaults with any provided data
             email: user.email,
-            displayName: profileData.displayName || user.displayName,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
         };
