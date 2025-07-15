@@ -23,23 +23,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }),
   password: z.string()
-    .min(6, { message: "Password must be at least 6 characters." })
-    .regex(/[a-z]/, { message: "Password must contain at least one lowercase letter." })
-    .regex(/[A-Z]/, { message: "Password must contain at least one uppercase letter." }),
-  skillLevel: z.enum(["Beginner", "Intermediate", "Advanced", "Pro"]),
+    .min(6, { message: "Password must be at least 6 characters." }),
 });
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -67,7 +56,6 @@ export function SignupForm() {
       name: "",
       email: "",
       password: "",
-      skillLevel: "Intermediate",
     },
   });
 
@@ -88,9 +76,9 @@ export function SignupForm() {
         await signInWithPopup(auth, googleProvider);
         toast({
             title: "Sign Up Successful",
-            description: "Redirecting to your dashboard...",
+            description: "Let's complete your profile...",
         });
-        router.push('/dashboard');
+        router.push('/onboarding');
     } catch(error: any) {
         let description = "An unexpected error occurred. Please try again.";
         switch(error.code) {
@@ -154,9 +142,9 @@ export function SignupForm() {
 
       toast({
         title: "Account Created",
-        description: "Redirecting to your dashboard...",
+        description: "Let's get your profile set up...",
       });
-      router.push("/dashboard");
+      router.push("/onboarding");
 
     } catch (error: any) {
       console.error("Signup Error:", error.code, error.message);
@@ -169,21 +157,11 @@ export function SignupForm() {
         case "auth/weak-password":
           description = "The password is too weak. Please choose a stronger password.";
           break;
-        case "auth/password-does-not-meet-requirements":
-          description = "Password does not meet requirements. It must include at least one uppercase and one lowercase letter.";
-          break;
         case "auth/operation-not-allowed":
           description = "Email/Password sign-up is not enabled. Please enable it in the Firebase console's Authentication section.";
           break;
-        case "auth/invalid-api-key":
-        case "auth/project-not-found":
-        case "auth/auth-domain-config-required":
-        case "auth/configuration-not-found":
-          description =
-            "Your Firebase configuration is invalid. Please check your .env file.";
-          break;
         default:
-          description = error.message;
+          description = "Your Firebase configuration might be invalid. Please check your .env file and console logs for more details.";
       }
        toast({
         variant: "destructive",
@@ -243,29 +221,6 @@ export function SignupForm() {
                 </FormItem>
               )}
             />
-             <FormField
-              control={form.control}
-              name="skillLevel"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Skill Level</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select your skill level" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Beginner">Beginner</SelectItem>
-                      <SelectItem value="Intermediate">Intermediate</SelectItem>
-                      <SelectItem value="Advanced">Advanced</SelectItem>
-                      <SelectItem value="Pro">Pro</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={loading}>
               {emailLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Sign Up
@@ -288,7 +243,7 @@ export function SignupForm() {
         </Button>
         <div className="mt-4 text-center text-sm">
           Already have an account?{" "}
-          <Link href="/" className="underline text-primary">
+          <Link href="/login" className="underline text-primary">
             Log in
           </Link>
         </div>

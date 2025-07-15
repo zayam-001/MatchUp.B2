@@ -11,14 +11,15 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BarChart2, Save, Loader2, Pencil, MapPin, Check } from "lucide-react";
+import { BarChart2, Save, Loader2, Pencil, MapPin, Check, UserCheck } from "lucide-react";
 import { updateProfile, updateEmail } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { useToast } from '@/hooks/use-toast';
 import { CITIES } from '@/lib/location-data';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { getUserProfile, saveUserProfile, type UserProfile } from '@/services/user-service';
+import { getUserProfile, saveUserProfile, type UserProfileData, isProfileComplete as checkIsProfileComplete } from '@/services/user-service';
+import { CompleteProfileModal } from '@/components/complete-profile-modal';
+import { useRouter } from 'next/navigation';
 
 function ProfileSkeleton() {
     return (
@@ -64,27 +65,21 @@ function ProfileSkeleton() {
 
 export default function ProfilePage() {
     const { user, loading: authLoading } = useAuth();
+    const router = useRouter();
     const { toast } = useToast();
-    const availableSports = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
 
-    const [displayName, setDisplayName] = useState('');
+    const [profileData, setProfileData] = useState<Partial<UserProfileData>>({});
+    const [isProfileComplete, setIsProfileComplete] = useState(false);
+    
     const [email, setEmail] = useState('');
-    const [skillLevel, setSkillLevel] = useState('');
-    const [phoneNumber, setPhoneNumber] = useState('');
-    const [cnic, setCnic] = useState('');
     const [dob, setDob] = useState<Date>();
-    const [city, setCity] = useState('');
-    const [address, setAddress] = useState('');
-    const [selectedSports, setSelectedSports] = useState<string[]>([]);
     
     const [isSaving, setIsSaving] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
-    const [skillLevelLocked, setSkillLevelLocked] = useState(false);
+    const [isModalOpen, setIsModalOpen] = useState(false);
     
     const [isOtpOpen, setIsOtpOpen] = useState(false);
     const [otp, setOtp] = useState('');
-    const [isPhoneVerified, setIsPhoneVerified] = useState(false);
-    const [locationCaptured, setLocationCaptured] = useState(false);
     const [profileLoading, setProfileLoading] = useState(true);
 
     const years = Array.from({ length: 100 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
@@ -94,117 +89,70 @@ export default function ProfilePage() {
     const fetchProfile = useCallback(async (uid: string) => {
         setProfileLoading(true);
         try {
-            const profileData = await getUserProfile(uid);
-            if (profileData) {
-                setSkillLevel(profileData.skillLevel || '');
-                setPhoneNumber(profileData.phoneNumber || '');
-                setIsPhoneVerified(profileData.isPhoneVerified || false);
-                setCnic(profileData.cnic || '');
-                setDob(profileData.dob ? new Date(profileData.dob) : undefined);
-                setCity(profileData.city || '');
-                setAddress(profileData.address || '');
-                if (profileData.locationCaptured && !profileData.address) {
-                    setAddress('Location Captured');
-                }
-                setSelectedSports(profileData.selectedSports || []);
-                setLocationCaptured(profileData.locationCaptured || false);
-                
-                setSkillLevelLocked(!!profileData.skillLevel);
-                setIsEditing(false);
+            const profile = await getUserProfile(uid);
+            const complete = await checkIsProfileComplete(uid);
+            setIsProfileComplete(complete);
+
+            if (profile) {
+                setProfileData(profile);
+                setDob(profile.dob ? new Date(profile.dob) : undefined);
             } else {
                 setIsEditing(true);
-                setSkillLevelLocked(false);
+            }
+             if (!complete) {
+                // If the profile is not complete, we open the modal.
+                // We also check if we are on the profile page, otherwise we might redirect from other pages.
+                if (window.location.pathname === '/profile') {
+                    router.push('/onboarding');
+                }
             }
         } catch (error) {
-            
             toast({
                 variant: 'destructive',
                 title: 'Error Loading Profile',
-                description: 'Could not load your profile data. Please try refreshing the page or check your connection.'
+                description: 'Could not load your profile data. Please try refreshing the page.'
             });
             setIsEditing(true);
         } finally {
             setProfileLoading(false);
         }
-    }, [toast]);
+    }, [toast, router]);
 
     useEffect(() => {
         if (user) {
-            setDisplayName(user.displayName || '');
             setEmail(user.email || '');
             fetchProfile(user.uid);
         }
-    }, [user, fetchProfile]);
+         if (!authLoading && !user) {
+            router.push('/login');
+        }
+    }, [user, authLoading, fetchProfile, router]);
 
 
     if (authLoading || profileLoading) {
         return <ProfileSkeleton />;
     }
     if (!user) {
-        return <p>Please log in to view your profile.</p>;
+        return null; // or a login prompt
     }
 
     const handleSaveChanges = async () => {
-        if (!user) {
-            toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to save changes.' });
-            return;
-        }
-
-        const validationChecks = [
-            { check: displayName.trim().length >= 2, message: 'Display name must be at least 2 characters.' },
-            { check: email.trim() !== '', message: 'Email address is required.' },
-            { check: !!skillLevel, message: 'Please select your skill level.' },
-            { check: !!dob, message: 'Please select your date of birth.' },
-            { check: phoneNumber.trim() !== '', message: 'Mobile number is required.' },
-            { check: isPhoneVerified, message: 'Please verify your mobile number.' },
-            { check: cnic.trim() !== '', message: 'CNIC number is required.' },
-            { check: !!city, message: 'Please select your city of residence.' },
-            { check: locationCaptured, message: 'Please capture your precise location.' },
-            { check: selectedSports.length > 0, message: 'Please select at least one sport you play.' },
-        ];
-
-        for (const { check, message } of validationChecks) {
-            if (!check) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Incomplete Profile',
-                    description: message,
-                });
-                return;
-            }
-        }
-
         setIsSaving(true);
         try {
-            const authPromises = [];
-            if (displayName !== user.displayName) {
-                authPromises.push(updateProfile(user, { displayName }));
-            }
             if (email !== user.email) {
-                authPromises.push(updateEmail(user, email));
+                await updateEmail(user, email);
             }
 
-            if (authPromises.length > 0) {
-              await Promise.all(authPromises);
-            }
-            
-            const userProfileData: Omit<UserProfile, 'createdAt' | 'updatedAt'> = {
-              skillLevel,
-              phoneNumber,
-              isPhoneVerified,
-              cnic,
-              dob: dob!.toISOString(),
-              city,
-              address: locationCaptured ? 'Location Captured' : address,
-              selectedSports,
-              locationCaptured
+            const dataToSave: Partial<UserProfileData> = {
+                ...profileData,
+                dob: dob ? dob.toISOString() : undefined,
             };
-            await saveUserProfile(user, userProfileData);
-            
+
+            await saveUserProfile(user, dataToSave);
             await user.reload();
-            toast({ title: 'Profile Updated', description: 'Your changes have been saved to the database.' });
+            
+            toast({ title: 'Profile Updated', description: 'Your changes have been saved.' });
             setIsEditing(false);
-            setSkillLevelLocked(true);
         } catch (error: any) {
             let description = 'Could not update your profile. Please try again.';
             if (error instanceof FirebaseError && error.code === 'auth/requires-recent-login') {
@@ -218,7 +166,7 @@ export default function ProfilePage() {
     
     const handleVerifyOtp = () => {
         if (otp.length === 6) {
-            setIsPhoneVerified(true);
+            setProfileData(prev => ({...prev, isPhoneVerified: true}));
             setIsOtpOpen(false);
             setOtp('');
             toast({ title: "Success", description: "Phone number verified." });
@@ -228,73 +176,77 @@ export default function ProfilePage() {
     };
 
     const handleGetLocation = () => {
-        if (!navigator.geolocation) {
-            toast({ variant: "destructive", title: "Not Supported", description: "Geolocation is not supported by your browser." });
-            return;
-        }
-
         navigator.geolocation.getCurrentPosition(
-            (position) => {
-                setLocationCaptured(true);
-                setAddress('Location Captured');
-                // Simulate getting city from location and auto-populate
-                setCity("Karachi"); 
+            () => {
+                setProfileData(prev => ({...prev, locationCaptured: true, address: 'Location Captured', city: 'Karachi' }));
                 toast({ title: "Location Captured", description: "Your current location has been recorded." });
             },
             () => {
-                toast({ variant: "destructive", title: "Permission Denied", description: "Unable to retrieve your location. Please enable location permissions." });
+                toast({ variant: "destructive", title: "Permission Denied", description: "Unable to retrieve your location." });
             }
         );
     };
 
-    const handleSportChange = (sport: string) => {
-        setSelectedSports(prev => 
-            prev.includes(sport) ? prev.filter(s => s !== sport) : [...prev, sport]
-        );
-    };
-    
     const handleDatePartChange = (part: 'day' | 'month' | 'year', value: string) => {
         const newDob = dob ? new Date(dob.getTime()) : new Date(new Date().getFullYear() - 18, 0, 1);
-        
         if (part === 'day') newDob.setDate(parseInt(value));
         if (part === 'month') newDob.setMonth(parseInt(value) - 1);
         if (part === 'year') newDob.setFullYear(parseInt(value));
-    
-        if (part === 'month' && newDob.getMonth() !== (parseInt(value) - 1)) {
-            newDob.setDate(0); 
-        }
-
+        if (part === 'month' && newDob.getMonth() !== (parseInt(value) - 1)) { newDob.setDate(0); }
         setDob(newDob);
     };
 
     const handleCancelEdit = () => {
-        if (user) {
-            fetchProfile(user.uid);
-        }
+        fetchProfile(user.uid);
+        setIsEditing(false);
     };
 
-    const fallbackLetter = displayName ? displayName.charAt(0).toUpperCase() : (email ? email.charAt(0).toUpperCase() : 'U');
+    const handleProfileUpdate = () => {
+        fetchProfile(user.uid);
+        setIsModalOpen(false);
+    };
+
+    const fallbackLetter = profileData.displayName ? profileData.displayName.charAt(0).toUpperCase() : (email ? email.charAt(0).toUpperCase() : 'U');
 
     return (
         <div className="space-y-8">
              <h1 className="text-3xl font-bold font-headline">My Profile</h1>
+
+             {!isProfileComplete && (
+                <Card className="bg-primary-foreground border-primary/50">
+                    <CardHeader className="flex flex-row items-center gap-4 space-y-0">
+                        <div className="bg-primary/10 p-3 rounded-full">
+                            <UserCheck className="h-6 w-6 text-primary" />
+                        </div>
+                        <div>
+                            <CardTitle className="font-headline text-lg">Your Profile is Incomplete</CardTitle>
+                            <CardDescription>
+                                Click the button to provide all necessary details to continue.
+                            </CardDescription>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <Button onClick={() => setIsModalOpen(true)}>Complete Profile</Button>
+                    </CardContent>
+                </Card>
+            )}
+
             <div className="grid gap-8 md:grid-cols-3">
                 <div className="md:col-span-1">
                     <Card>
                         <CardHeader className="items-center text-center">
                             <Avatar className="h-24 w-24 mb-4">
-                                {user.photoURL && <AvatarImage src={user.photoURL} alt={displayName || 'User'} />}
                                 <AvatarFallback className="text-3xl">{fallbackLetter}</AvatarFallback>
                             </Avatar>
-                            <CardTitle className="font-headline">{displayName || "New User"}</CardTitle>
+                            <CardTitle className="font-headline">{profileData.displayName || "New User"}</CardTitle>
                              <CardDescription className="text-muted-foreground">
                                 {email}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
-                            <div className="flex items-center gap-2 text-muted-foreground">
+                             <div className="flex items-center gap-2 text-muted-foreground">
                                 <BarChart2 className="h-4 w-4" />
-                                <span>Joined 0 matches</span>
+                                <span>Skill: {profileData.skillLevel || 'Not Set'}</span>
                             </div>
                         </CardContent>
                     </Card>
@@ -306,7 +258,7 @@ export default function ProfilePage() {
                                 <div>
                                     <CardTitle className="font-headline">Your Information</CardTitle>
                                     <CardDescription>
-                                        {isEditing ? 'Update your personal details. All fields are mandatory.' : 'Your personal details.'}
+                                        {isEditing ? 'Update your personal details.' : 'Your personal details.'}
                                     </CardDescription>
                                 </div>
                                 {!isEditing && (
@@ -318,106 +270,70 @@ export default function ProfilePage() {
                             </div>
                         </CardHeader>
                         <CardContent className="space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <Label htmlFor="displayName">Display Name</Label>
-                                    <Input 
-                                        id="displayName" 
-                                        value={displayName} 
-                                        onChange={(e) => setDisplayName(e.target.value)}
-                                        disabled={!isEditing || isSaving}
-                                    />
+                                    <Label>Display Name</Label>
+                                    <Input value={profileData.displayName || ''} disabled />
+                                    <p className="text-xs text-muted-foreground mt-1">Complete profile to change.</p>
                                 </div>
                                 <div>
-                                    <Label htmlFor="email">Email Address</Label>
-                                    <Input 
-                                        id="email" 
-                                        type="email"
-                                        value={email} 
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        disabled={!isEditing || isSaving}
-                                    />
+                                    <Label>Gender</Label>
+                                    <Input value={profileData.gender || ''} disabled />
+                                    <p className="text-xs text-muted-foreground mt-1">Complete profile to change.</p>
                                 </div>
                             </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <Label htmlFor="skillLevel">Skill Level</Label>
+                            <div>
+                                <Label htmlFor="email">Email Address</Label>
+                                <Input 
+                                    id="email" 
+                                    type="email"
+                                    value={email} 
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    disabled={!isEditing || isSaving}
+                                />
+                            </div>
+                            <div>
+                                <Label>Date of Birth</Label>
+                                <div className="grid grid-cols-3 gap-2">
                                     <Select
-                                        value={skillLevel}
-                                        onValueChange={setSkillLevel}
-                                        disabled={!isEditing || skillLevelLocked || isSaving}
+                                        value={dob ? dob.getDate().toString() : ""}
+                                        onValueChange={(val) => handleDatePartChange('day', val)}
+                                        disabled={!isEditing || isSaving}
                                     >
-                                        <SelectTrigger id="skillLevel">
-                                            <SelectValue placeholder="Select your skill level" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="Beginner">Beginner</SelectItem>
-                                            <SelectItem value="Intermediate">Intermediate</SelectItem>
-                                            <SelectItem value="Advanced">Advanced</SelectItem>
-                                            <SelectItem value="Pro">Pro</SelectItem>
-                                            <SelectItem value="National">National</SelectItem>
-                                        </SelectContent>
+                                        <SelectTrigger id="dob-day" aria-label="Day"><SelectValue placeholder="Day" /></SelectTrigger>
+                                        <SelectContent>{days.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
                                     </Select>
-                                    {isEditing && (
-                                        <p className="text-xs text-muted-foreground mt-2">
-                                            {skillLevelLocked 
-                                                ? "Skill level cannot be changed after being set."
-                                                : "Choose carefully. Your skill level can only be set once."
-                                            }
-                                        </p>
-                                    )}
-                                </div>
-                                 <div>
-                                    <Label>Date of Birth</Label>
-                                    <div className="grid grid-cols-3 gap-2">
-                                        <Select
-                                            value={dob ? dob.getDate().toString() : ""}
-                                            onValueChange={(val) => handleDatePartChange('day', val)}
-                                            disabled={!isEditing || isSaving}
-                                        >
-                                            <SelectTrigger id="dob-day" aria-label="Day"><SelectValue placeholder="Day" /></SelectTrigger>
-                                            <SelectContent>
-                                                {days.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                        <Select
-                                            value={dob ? (dob.getMonth() + 1).toString() : ""}
-                                            onValueChange={(val) => handleDatePartChange('month', val)}
-                                            disabled={!isEditing || isSaving}
-                                        >
-                                            <SelectTrigger id="dob-month" aria-label="Month"><SelectValue placeholder="Month" /></SelectTrigger>
-                                            <SelectContent>
-                                                {months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                        <Select
-                                            value={dob ? dob.getFullYear().toString() : ""}
-                                            onValueChange={(val) => handleDatePartChange('year', val)}
-                                            disabled={!isEditing || isSaving}
-                                        >
-                                            <SelectTrigger id="dob-year" aria-label="Year"><SelectValue placeholder="Year" /></SelectTrigger>
-                                            <SelectContent>
-                                                {years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
+                                    <Select
+                                        value={dob ? (dob.getMonth() + 1).toString() : ""}
+                                        onValueChange={(val) => handleDatePartChange('month', val)}
+                                        disabled={!isEditing || isSaving}
+                                    >
+                                        <SelectTrigger id="dob-month" aria-label="Month"><SelectValue placeholder="Month" /></SelectTrigger>
+                                        <SelectContent>{months.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                    <Select
+                                        value={dob ? dob.getFullYear().toString() : ""}
+                                        onValueChange={(val) => handleDatePartChange('year', val)}
+                                        disabled={!isEditing || isSaving}
+                                    >
+                                        <SelectTrigger id="dob-year" aria-label="Year"><SelectValue placeholder="Year" /></SelectTrigger>
+                                        <SelectContent>{years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent>
+                                    </Select>
                                 </div>
                             </div>
-                             
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="phoneNumber">Mobile Number</Label>
                                     <div className="flex gap-2">
                                         <Input 
                                             id="phoneNumber"
-                                            value={phoneNumber} 
-                                            onChange={(e) => setPhoneNumber(e.target.value)}
-                                            disabled={!isEditing || isSaving || isPhoneVerified}
+                                            value={profileData.phoneNumber || ''} 
+                                            onChange={(e) => setProfileData(p => ({...p, phoneNumber: e.target.value}))}
+                                            disabled={!isEditing || isSaving || profileData.isPhoneVerified}
                                             placeholder="e.g. 3001234567"
                                         />
-                                         <Button variant="outline" size="sm" onClick={() => setIsOtpOpen(true)} disabled={!isEditing || isSaving || !phoneNumber || isPhoneVerified}>
-                                            {isPhoneVerified ? <Check className="h-4 w-4 text-green-500" /> : 'Verify'}
+                                         <Button variant="outline" size="sm" onClick={() => setIsOtpOpen(true)} disabled={!isEditing || isSaving || !profileData.phoneNumber || profileData.isPhoneVerified}>
+                                            {profileData.isPhoneVerified ? <Check className="h-4 w-4 text-green-500" /> : 'Verify'}
                                         </Button>
                                     </div>
                                 </div>
@@ -425,24 +341,19 @@ export default function ProfilePage() {
                                     <Label htmlFor="cnic">CNIC Number</Label>
                                     <Input 
                                         id="cnic" 
-                                        value={cnic} 
-                                        onChange={(e) => setCnic(e.target.value)}
+                                        value={profileData.cnic || ''} 
+                                        onChange={(e) => setProfileData(p => ({...p, cnic: e.target.value}))}
                                         disabled={!isEditing || isSaving}
                                         placeholder="e.g. 42101-1234567-8"
                                     />
                                 </div>
                             </div>
-                            
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="city">City of Residence</Label>
-                                    <Select value={city} onValueChange={setCity} disabled={!isEditing || isSaving}>
-                                        <SelectTrigger id="city">
-                                            <SelectValue placeholder="Select your city" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                                        </SelectContent>
+                                    <Select value={profileData.city || ''} onValueChange={val => setProfileData(p => ({...p, city: val}))} disabled={!isEditing || isSaving}>
+                                        <SelectTrigger id="city"><SelectValue placeholder="Select your city" /></SelectTrigger>
+                                        <SelectContent>{CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                                     </Select>
                                 </div>
                                  <div>
@@ -450,87 +361,50 @@ export default function ProfilePage() {
                                     <div className="flex gap-2">
                                         <Input
                                             id="address"
-                                            value={address}
-                                            onChange={(e) => setAddress(e.target.value)}
-                                            disabled={!isEditing || isSaving || locationCaptured}
+                                            value={profileData.address || ''}
+                                            onChange={(e) => setProfileData(p => ({...p, address: e.target.value}))}
+                                            disabled={!isEditing || isSaving || profileData.locationCaptured}
                                             placeholder="Click the pin to capture"
-                                            readOnly={locationCaptured}
+                                            readOnly={profileData.locationCaptured}
                                         />
-                                        <Button variant="outline" size="icon" onClick={handleGetLocation} disabled={!isEditing || isSaving || locationCaptured}>
-                                            {locationCaptured ? <Check className="h-4 w-4 text-green-500" /> : <MapPin className="h-4 w-4" />}
-                                            <span className="sr-only">Get current location</span>
+                                        <Button variant="outline" size="icon" onClick={handleGetLocation} disabled={!isEditing || isSaving || profileData.locationCaptured}>
+                                            {profileData.locationCaptured ? <Check className="h-4 w-4 text-green-500" /> : <MapPin className="h-4 w-4" />}
                                         </Button>
                                     </div>
-                                    {locationCaptured && isEditing && <p className="text-xs text-green-600 mt-2">Precise location captured.</p>}
                                 </div>
                             </div>
-
-                             <div>
-                                <Label>Sports You Play</Label>
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 rounded-lg border p-4 mt-2">
-                                    {availableSports.map(sport => (
-                                        <div key={sport} className="flex items-center space-x-2">
-                                            <Checkbox 
-                                                id={sport} 
-                                                checked={selectedSports.includes(sport)}
-                                                onCheckedChange={() => handleSportChange(sport)}
-                                                disabled={!isEditing || isSaving}
-                                            />
-                                            <label
-                                                htmlFor={sport}
-                                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                            >
-                                                {sport}
-                                            </label>
-                                        </div>
-                                    ))}
-                                </div>
-                             </div>
-
-                             {isEditing && (
+                            {isEditing && (
                                 <div className="flex items-center gap-2 pt-2">
                                      <Button onClick={handleSaveChanges} disabled={isSaving}>
                                         {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                        {isSaving ? 'Saving...' : 'Save Changes'}
+                                        Save Changes
                                      </Button>
-                                     <Button variant="outline" onClick={handleCancelEdit} disabled={isSaving}>
-                                        Cancel
-                                    </Button>
+                                     <Button variant="outline" onClick={handleCancelEdit} disabled={isSaving}>Cancel</Button>
                                 </div>
                              )}
                         </CardContent>
                     </Card>
                 </div>
             </div>
-
             <Dialog open={isOtpOpen} onOpenChange={setIsOtpOpen}>
                 <DialogContent>
                     <DialogHeader>
                     <DialogTitle>Verify your Phone Number</DialogTitle>
                     <DialogDescription>
-                        An OTP has been sent to your number. Please enter it below to verify. (This is a simulation - any 6 digits will work).
+                        An OTP has been sent. (This is a simulation - any 6 digits will work).
                     </DialogDescription>
                     </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="otp" className="text-right">
-                            OTP
-                            </Label>
-                            <Input
-                            id="otp"
-                            value={otp}
-                            onChange={(e) => setOtp(e.target.value)}
-                            className="col-span-3"
-                            maxLength={6}
-                            />
-                        </div>
-                    </div>
+                    <Input id="otp" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
                     <DialogFooter>
                         <Button onClick={handleVerifyOtp}>Verify OTP</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
+            <CompleteProfileModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onProfileUpdate={handleProfileUpdate}
+            />
         </div>
     );
 }

@@ -1,96 +1,143 @@
-import { type ReactNode } from "react";
+
+'use client';
+
+import { type ReactNode, useState, useEffect } from "react";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { Home, User, Settings, Award, ClipboardList, ShoppingCart, Clapperboard } from "lucide-react";
 import Link from "next/link";
 import { MatchUpLogo } from "@/components/matchup-logo";
-import { AuthProvider } from "@/context/auth-provider";
+import { AuthProvider, useAuth } from "@/context/auth-provider";
 import { SidebarUserProfile } from "@/components/sidebar-user-profile";
+import { ProfileLock } from "@/components/profile-lock";
+import { isProfileComplete } from "@/services/user-service";
+
+function AppContent({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const [profileComplete, setProfileComplete] = useState(true);
+  const [checkingProfile, setCheckingProfile] = useState(true);
+
+  useEffect(() => {
+    if (loading) {
+      setCheckingProfile(true);
+      return;
+    }
+    if (!user) {
+      setProfileComplete(true); // No user, no lock
+      setCheckingProfile(false);
+      return;
+    }
+
+    const checkProfile = async () => {
+      const complete = await isProfileComplete(user.uid);
+      setProfileComplete(complete);
+      setCheckingProfile(false);
+    };
+    checkProfile();
+  }, [user, loading]);
+
+  const handleProfileUpdate = () => {
+    setProfileComplete(true);
+  };
+
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen">
+        <Sidebar>
+          <SidebarHeader>
+            <div className="mt-2 mb-4">
+              <MatchUpLogo />
+            </div>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/dashboard">
+                    <Home />
+                    <span>Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/my-matches">
+                    <ClipboardList />
+                    <span>My Matches</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+               <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/video-analysis">
+                    <Clapperboard />
+                    <span>Video Analysis</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/ecommerce">
+                    <ShoppingCart />
+                    <span>Store</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/leaderboard">
+                    <Award />
+                    <span>Leaderboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/profile">
+                    <User />
+                    <span>Profile</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="#">
+                    <Settings />
+                    <span>Settings</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarContent>
+          <SidebarFooter>
+            <SidebarUserProfile />
+          </SidebarFooter>
+        </Sidebar>
+        <SidebarInset>
+          <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 py-4">
+            <SidebarTrigger className="md:hidden" />
+          </header>
+          <div className="flex-1 p-4 sm:px-6 relative">
+            <ProfileLock
+              isLocked={!profileComplete && !checkingProfile}
+              onProfileUpdate={handleProfileUpdate}
+            />
+            <div className={!profileComplete && !checkingProfile ? 'filter blur-sm pointer-events-none' : ''}>
+              {children}
+            </div>
+          </div>
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
+  )
+}
+
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
-      <SidebarProvider>
-        <div className="flex min-h-screen">
-          <Sidebar>
-            <SidebarHeader>
-              <div className="mt-2 mb-4">
-                <MatchUpLogo />
-              </div>
-            </SidebarHeader>
-            <SidebarContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/dashboard">
-                      <Home />
-                      <span>Dashboard</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/my-matches">
-                      <ClipboardList />
-                      <span>My Matches</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/video-analysis">
-                      <Clapperboard />
-                      <span>Video Analysis</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/ecommerce">
-                      <ShoppingCart />
-                      <span>Store</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/leaderboard">
-                      <Award />
-                      <span>Leaderboard</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/profile">
-                      <User />
-                      <span>Profile</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="#">
-                      <Settings />
-                      <span>Settings</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarContent>
-            <SidebarFooter>
-              <SidebarUserProfile />
-            </SidebarFooter>
-          </Sidebar>
-          <SidebarInset>
-            <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 py-4">
-              <SidebarTrigger className="md:hidden" />
-            </header>
-            <div className="flex-1 overflow-x-hidden p-4 sm:px-6">
-              {children}
-            </div>
-          </SidebarInset>
-        </div>
-      </SidebarProvider>
+      <AppContent>
+        {children}
+      </AppContent>
     </AuthProvider>
   );
 }

@@ -7,33 +7,38 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserCheck } from 'lucide-react';
 import { useAuth } from '@/context/auth-provider';
-import { getUserProfile } from '@/services/user-service';
+import { isProfileComplete as checkIsProfileComplete } from '@/services/user-service';
 import { Skeleton } from './ui/skeleton';
+import { CompleteProfileModal } from './complete-profile-modal';
+import { useRouter } from 'next/navigation';
 
 export default function CompleteProfileCard() {
     const { user, loading: authLoading } = useAuth();
-    const [isProfileComplete, setIsProfileComplete] = useState(false);
+    const [isProfileComplete, setIsProfileComplete] = useState(true);
     const [profileCheckLoading, setProfileCheckLoading] = useState(true);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const router = useRouter();
+
 
     useEffect(() => {
-        // Don't run the check until auth is ready and we have a user.
         if (authLoading || !user) {
+            setProfileCheckLoading(authLoading);
             return;
         }
 
         let isMounted = true;
         setProfileCheckLoading(true);
 
-        getUserProfile(user.uid)
-            .then(profile => {
+        checkIsProfileComplete(user.uid)
+            .then(complete => {
                 if (isMounted) {
-                    // Profile is considered complete if the document exists in Firestore.
-                    setIsProfileComplete(!!profile);
+                    setIsProfileComplete(complete);
+                    if(!complete && window.location.pathname === '/profile') {
+                       router.push('/onboarding');
+                    }
                 }
             })
             .catch(() => {
-                // If there's any error (e.g., offline), we assume the profile is not complete
-                // to be safe and show the prompt. This is a handled state, not an error to log.
                 if (isMounted) {
                     setIsProfileComplete(false);
                 }
@@ -48,7 +53,12 @@ export default function CompleteProfileCard() {
             isMounted = false;
         };
 
-    }, [user, authLoading]);
+    }, [user, authLoading, router]);
+
+    const handleProfileUpdate = () => {
+        setIsProfileComplete(true);
+        setIsModalOpen(false);
+    };
 
     const renderSkeleton = () => (
         <Card>
@@ -65,24 +75,16 @@ export default function CompleteProfileCard() {
         </Card>
     );
 
-    // 1. Wait for authentication to resolve.
-    if (authLoading) {
+    if (authLoading || profileCheckLoading) {
         return renderSkeleton();
     }
     
-    // 2. If no user is logged in, there's nothing to show.
-    if (!user) {
+    if (!user || isProfileComplete) {
         return null;
     }
-
-    // 3. If we have a user, but we're still checking their profile status, show skeleton.
-    if (profileCheckLoading) {
-        return renderSkeleton();
-    }
     
-    // 4. If we're done checking and the profile is incomplete, show the card.
-    if (!isProfileComplete) {
-        return (
+    return (
+        <>
             <Card className="bg-primary-foreground border-primary/50">
                 <CardHeader className="flex flex-row items-center gap-4 space-y-0">
                     <div className="bg-primary/10 p-3 rounded-full">
@@ -96,14 +98,15 @@ export default function CompleteProfileCard() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <Button asChild>
-                        <Link href="/profile">Go to Profile</Link>
-                    </Button>
+                    <Button onClick={() => setIsModalOpen(true)}>Go to Profile</Button>
                 </CardContent>
             </Card>
-        );
-    }
 
-    // 5. Otherwise, profile is complete, show nothing
-    return null;
+            <CompleteProfileModal 
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onProfileUpdate={handleProfileUpdate}
+            />
+        </>
+    );
 }

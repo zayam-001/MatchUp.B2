@@ -10,6 +10,7 @@ import Link from "next/link";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
+import { getUserProfile } from "@/services/user-service";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,49 +57,37 @@ export function LoginForm() {
     },
   });
 
+  const handleSignInSuccess = async (userId: string) => {
+    const profile = await getUserProfile(userId);
+    if(profile && profile.profileComplete) {
+        toast({ title: "Login Successful", description: "Redirecting to your dashboard..." });
+        router.push('/dashboard');
+    } else {
+        toast({ title: "Login Successful", description: "Let's complete your profile..." });
+        router.push('/onboarding');
+    }
+  }
+
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
      if (!isFirebaseConfigured || firebaseInitializationError) {
-        toast({
-            variant: "destructive",
-            title: "Setup Required",
-            description: firebaseInitializationError
-                ? "Your Firebase configuration is invalid. Please check your .env file and console."
-                : "Firebase is not configured. Please add your credentials to the .env file.",
-        });
+        toast({ variant: "destructive", title: "Setup Required", description: "Firebase is not configured." });
         setGoogleLoading(false);
         return;
     }
     try {
-        await signInWithPopup(auth, googleProvider);
-        toast({
-            title: "Login Successful",
-            description: "Redirecting to your dashboard...",
-        });
-        router.push('/dashboard');
+        const result = await signInWithPopup(auth, googleProvider);
+        await handleSignInSuccess(result.user.uid);
     } catch(error: any) {
         let description = "An unexpected error occurred. Please try again.";
         switch(error.code) {
-            case 'auth/popup-closed-by-user':
-                description = "The sign-in popup was closed before completing. Please try again.";
-                break;
-            case "auth/account-exists-with-different-credential":
-                description = "An account already exists with this email address. Please sign in using the method you originally used.";
-                break;
-            case "auth/operation-not-allowed":
-                description = "Google Sign-In is not enabled. Please enable it in the Firebase console's Authentication section.";
-                break;
-            case 'auth/unauthorized-domain':
-                description = `This domain (${window.location.hostname}) is not authorized. Please add it to your Firebase project's authorized domains list.`;
-                break;
-            default:
-                description = error.message;
+            case 'auth/popup-closed-by-user': description = "The sign-in popup was closed before completing."; break;
+            case "auth/account-exists-with-different-credential": description = "An account already exists with this email. Please sign in using the method you originally used."; break;
+            case "auth/operation-not-allowed": description = "Google Sign-In is not enabled in your Firebase console."; break;
+            case 'auth/unauthorized-domain': description = `This domain is not authorized.`; break;
+            default: description = error.message;
         }
-        toast({
-            variant: "destructive",
-            title: "Google Sign-In Failed",
-            description: description,
-        });
+        toast({ variant: "destructive", title: "Google Sign-In Failed", description });
     } finally {
         setGoogleLoading(false);
     }
@@ -106,30 +95,17 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setEmailLoading(true);
-
     if (!isFirebaseConfigured || firebaseInitializationError) {
-        toast({
-            variant: "destructive",
-            title: "Setup Required",
-            description: firebaseInitializationError
-                ? "Your Firebase configuration is invalid. Please check your .env file and console."
-                : "Firebase is not configured. Please add your credentials to the .env file.",
-        });
+        toast({ variant: "destructive", title: "Setup Required", description: "Firebase is not configured." });
         setEmailLoading(false);
         return;
     }
 
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
-      toast({
-        title: "Login Successful",
-        description: "Redirecting to your dashboard...",
-      });
-      router.push("/dashboard");
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      await handleSignInSuccess(userCredential.user.uid);
     } catch (error: any) {
-      console.error("Login Error:", error.code, error.message);
       let description = "An unexpected error occurred. Please try again.";
-      
       switch (error.code) {
         case "auth/invalid-credential":
         case "auth/user-not-found":
@@ -138,26 +114,12 @@ export function LoginForm() {
           description = "Invalid email or password. Please try again.";
           break;
         case "auth/too-many-requests":
-            description = "Access to this account has been temporarily disabled due to many failed login attempts. Please try again later.";
-            break;
-        case "auth/operation-not-allowed":
-          description = "Email/Password sign-in is not enabled. Please enable it in the Firebase console's Authentication section.";
-          break;
-        case "auth/invalid-api-key":
-        case "auth/project-not-found":
-        case "auth/auth-domain-config-required":
-        case "auth/configuration-not-found":
-          description =
-            "Your Firebase configuration is invalid. Please check your .env file.";
+          description = "Access to this account has been temporarily disabled. Please try again later.";
           break;
         default:
-          description = error.message;
+          description = "Your Firebase configuration might be invalid.";
       }
-      toast({
-        variant: "destructive",
-        title: "Login Failed",
-        description: description,
-      });
+      toast({ variant: "destructive", title: "Login Failed", description });
     } finally {
         setEmailLoading(false);
     }
