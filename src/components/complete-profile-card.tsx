@@ -11,6 +11,8 @@ import { isProfileComplete as checkIsProfileComplete } from '@/services/user-ser
 import { Skeleton } from './ui/skeleton';
 import { CompleteProfileModal } from './complete-profile-modal';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+import { FirebaseError } from 'firebase/app';
 
 export default function CompleteProfileCard() {
     const { user, loading: authLoading } = useAuth();
@@ -18,42 +20,55 @@ export default function CompleteProfileCard() {
     const [profileCheckLoading, setProfileCheckLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const router = useRouter();
-
+    const { toast } = useToast();
 
     useEffect(() => {
-        if (authLoading || !user) {
-            setProfileCheckLoading(authLoading);
+        if (authLoading) {
+            setProfileCheckLoading(true);
+            return;
+        }
+        if (!user) {
+            setProfileCheckLoading(false);
             return;
         }
 
         let isMounted = true;
-        setProfileCheckLoading(true);
-
-        checkIsProfileComplete(user.uid)
-            .then(complete => {
+        const checkProfile = async () => {
+            if (!isMounted) return;
+            setProfileCheckLoading(true);
+            try {
+                const complete = await checkIsProfileComplete(user.uid);
                 if (isMounted) {
                     setIsProfileComplete(complete);
-                    if(!complete && window.location.pathname === '/profile') {
-                       router.push('/onboarding');
+                }
+            } catch (error) {
+                if (isMounted) {
+                    // This component loads on the dashboard, so an error here is less critical.
+                    // We can assume the profile is incomplete and let the user proceed.
+                    // The profile page itself has more robust error handling.
+                    setIsProfileComplete(false); 
+                    if (error instanceof FirebaseError && error.code === 'unavailable') {
+                        // This is the "client is offline" error. We can safely ignore it here.
+                        console.log("Could not check profile completeness: client is offline.");
+                    } else {
+                        // For other errors, log them for debugging.
+                        console.error("Error checking profile completeness in card:", error);
                     }
                 }
-            })
-            .catch(() => {
-                if (isMounted) {
-                    setIsProfileComplete(false);
-                }
-            })
-            .finally(() => {
+            } finally {
                 if (isMounted) {
                     setProfileCheckLoading(false);
                 }
-            });
+            }
+        };
+
+        checkProfile();
 
         return () => {
             isMounted = false;
         };
 
-    }, [user, authLoading, router]);
+    }, [user, authLoading, toast]);
 
     const handleProfileUpdate = () => {
         setIsProfileComplete(true);
@@ -98,7 +113,7 @@ export default function CompleteProfileCard() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <Button onClick={() => setIsModalOpen(true)}>Go to Profile</Button>
+                    <Button onClick={() => setIsModalOpen(true)}>Complete Profile</Button>
                 </CardContent>
             </Card>
 
