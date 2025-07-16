@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Suspense, useState, useEffect } from 'react';
@@ -77,9 +78,11 @@ function PaymentPageContent() {
                             <div className="flex items-center gap-3">
                                 <Calendar className="h-5 w-5 text-primary" />
                                 <div>
-                                    <p className="font-semibold">
-                                        {formattedDate ? formattedDate : <Skeleton className="h-5 w-40" />}
-                                    </p>
+                                    {formattedDate ? (
+                                        <p className="font-semibold">{formattedDate}</p>
+                                    ) : (
+                                        <Skeleton className="h-5 w-40" />
+                                    )}
                                 </div>
                             </div>
                              <div className="flex items-center gap-3">
