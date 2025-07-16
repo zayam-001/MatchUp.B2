@@ -86,12 +86,12 @@ export default function DashboardPage() {
             <CarouselItem key={banner.id}>
               <div className="p-1">
                 <Card className="overflow-hidden border-2 border-primary/20">
-                  <div className="relative aspect-[24/9] w-full">
+                  <div className="relative aspect-[24/9] w-full bg-black/10">
                     <Image 
                       src={banner.imageUrl} 
                       alt={banner.title} 
                       fill 
-                      className="object-cover"
+                      className="object-contain"
                       data-ai-hint={banner.imageHint}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
