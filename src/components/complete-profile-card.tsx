@@ -43,15 +43,10 @@ export default function CompleteProfileCard() {
                 }
             } catch (error) {
                 if (isMounted) {
-                    // This component loads on the dashboard, so an error here is less critical.
-                    // We can assume the profile is incomplete and let the user proceed.
-                    // The profile page itself has more robust error handling.
                     setIsProfileComplete(false); 
                     if (error instanceof FirebaseError && error.code === 'unavailable') {
-                        // This is the "client is offline" error. We can safely ignore it here.
-                        console.log("Could not check profile completeness: client is offline.");
+                        console.log("Could not check profile completeness in card: client is offline.");
                     } else {
-                        // For other errors, log them for debugging.
                         console.error("Error checking profile completeness in card:", error);
                     }
                 }
@@ -68,7 +63,7 @@ export default function CompleteProfileCard() {
             isMounted = false;
         };
 
-    }, [user, authLoading, toast]);
+    }, [user, authLoading]);
 
     const handleProfileUpdate = () => {
         setIsProfileComplete(true);
