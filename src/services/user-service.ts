@@ -51,7 +51,8 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
 
 /**
  * Creates or updates a user's profile in Firestore.
- * This is an "upsert" operation that merges new data with existing data.
+ * This is an "upsert" operation that reads existing data first,
+ * merges the new data, and then writes it back to ensure data integrity.
  * @param user The Firebase Auth user object.
  * @param profileData The partial profile data to save.
  */
@@ -60,8 +61,10 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
     const existingProfileSnap = await getDoc(docRef);
 
     if (existingProfileSnap.exists()) {
-        // User profile exists, merge new data
+        // User profile exists, merge new data with existing data
+        const existingData = existingProfileSnap.data() as UserProfileData;
         const dataToUpdate = {
+            ...existingData,
             ...profileData,
             email: user.email, // Always ensure email is synced
             updatedAt: serverTimestamp(),
@@ -69,7 +72,6 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
         await updateDoc(docRef, dataToUpdate);
     } else {
         // New user profile, create with all fields by merging with defaults
-        // This ensures a consistent document structure from the start.
         const defaultData: UserProfileData = {
             displayName: user.displayName || '',
             gender: '',
@@ -95,6 +97,7 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
          await setDoc(docRef, dataToSet);
     }
 }
+
 
 /**
  * Checks if a user's profile is complete based on critical fields.
