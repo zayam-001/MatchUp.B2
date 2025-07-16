@@ -20,7 +20,7 @@ export const JoinMatchTab = ({ showMessage }: { showMessage: (msg: string, type?
     const [loading, setLoading] = useState(true);
     const [filterSport, setFilterSport] = useState('');
     const [filterCity, setFilterCity] = useState('');
-    const [filterSkill, setFilterSkill] = useState('');
+    const [filterSkill, setFilterSkill] = useState('all');
 
     useEffect(() => {
         if (!db) {
@@ -72,7 +72,7 @@ export const JoinMatchTab = ({ showMessage }: { showMessage: (msg: string, type?
     const filteredMatches = publicMatches.filter(match => {
         return (filterSport ? match.sport.toLowerCase().includes(filterSport.toLowerCase()) : true) &&
                (filterCity ? match.city.toLowerCase().includes(filterCity.toLowerCase()) : true) &&
-               (filterSkill ? match.skillLevelRequired === filterSkill : true);
+               (filterSkill !== 'all' ? match.skillLevelRequired === filterSkill : true);
     });
 
     return (
@@ -99,7 +99,7 @@ export const JoinMatchTab = ({ showMessage }: { showMessage: (msg: string, type?
                             <Select value={filterSkill} onValueChange={setFilterSkill}>
                                 <SelectTrigger><SelectValue placeholder="Any"/></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="">Any</SelectItem>
+                                    <SelectItem value="all">Any</SelectItem>
                                     <SelectItem value="Beginner">Beginner</SelectItem>
                                     <SelectItem value="Intermediate">Intermediate</SelectItem>
                                     <SelectItem value="Pro">Pro</SelectItem>
