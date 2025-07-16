@@ -6,14 +6,37 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle, Users } from 'lucide-react';
 import SmartRecommendations from '@/components/smart-recommendations';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Image from 'next/image';
 
 export default function DashboardPage() {
 
   // Placeholder data for the new sections
-  const banners = [
-    { id: 1, title: 'Grand Padel Tournament', description: 'Compete for glory! Registration ends soon.', imageUrl: 'https://placehold.co/800x300.png', imageHint: 'padel tournament' },
-    { id: 2, title: '20% Off All Tennis Gear', description: 'Shop now from top sellers.', imageUrl: 'https://placehold.co/800x300.png', imageHint: 'tennis equipment' },
+  const adBanners = [
+    { 
+      id: 1, 
+      title: 'Grand Padel Tournament', 
+      description: 'The biggest tournament of the year. Compete for glory and amazing prizes!', 
+      imageUrl: 'https://placehold.co/1200x400.png', 
+      imageHint: 'padel tournament',
+      cta: 'Register Now'
+    },
+    { 
+      id: 2, 
+      title: '20% Off All Tennis Gear', 
+      description: 'Limited time offer! Gear up with top-quality rackets, shoes, and apparel from our best sellers.', 
+      imageUrl: 'https://placehold.co/1200x400.png', 
+      imageHint: 'tennis equipment sale',
+      cta: 'Shop Now'
+    },
+    {
+      id: 3,
+      title: 'Book Prime Slots at The Arena',
+      description: 'The best turf in the city. Book your prime time football slot before they are all gone!',
+      imageUrl: 'https://placehold.co/1200x400.png',
+      imageHint: 'football stadium night',
+      cta: 'Book a Slot'
+    }
   ];
   const tournaments = [
     { id: 1, name: 'City Open Badminton Championship', date: 'October 15, 2024' },
@@ -50,26 +73,42 @@ export default function DashboardPage() {
       
       <SmartRecommendations />
 
-      {/* Banners Section */}
-      <div className="space-y-4">
-        <h2 className="text-2xl font-bold font-headline">What's New</h2>
-        <div className="grid gap-6 md:grid-cols-2">
-            {banners.map(banner => (
-                <Card key={banner.id} className="overflow-hidden group">
-                    <div className="relative aspect-[16/7] w-full">
-                         <Image src={banner.imageUrl} alt={banner.title} layout="fill" objectFit="cover" data-ai-hint={banner.imageHint}/>
+      {/* Ad Banners Section */}
+      <Carousel
+        opts={{
+          align: "start",
+          loop: true,
+        }}
+        className="w-full"
+      >
+        <CarouselContent>
+          {adBanners.map((banner) => (
+            <CarouselItem key={banner.id}>
+              <div className="p-1">
+                <Card className="overflow-hidden border-2 border-primary/20">
+                  <div className="relative aspect-[24/9] w-full">
+                    <Image 
+                      src={banner.imageUrl} 
+                      alt={banner.title} 
+                      fill 
+                      className="object-cover"
+                      data-ai-hint={banner.imageHint}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                    <div className="absolute bottom-0 left-0 p-6 text-white">
+                        <h3 className="text-3xl font-bold font-headline">{banner.title}</h3>
+                        <p className="mt-2 max-w-lg">{banner.description}</p>
+                         <Button className="mt-4" size="lg">{banner.cta}</Button>
                     </div>
-                    <CardHeader>
-                        <CardTitle>{banner.title}</CardTitle>
-                        <CardDescription>{banner.description}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Button variant="outline">Learn More</Button>
-                    </CardContent>
+                  </div>
                 </Card>
-            ))}
-        </div>
-      </div>
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious className="left-4" />
+        <CarouselNext className="right-4" />
+      </Carousel>
       
       {/* Upcoming Tournaments Section */}
       <Card>
