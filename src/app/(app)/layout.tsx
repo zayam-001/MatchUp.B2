@@ -1,9 +1,10 @@
 
+
 'use client';
 
 import { type ReactNode } from "react";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
-import { Home, User, Settings, Award, ClipboardList, ShoppingCart, Clapperboard } from "lucide-react";
+import { Home, User, Settings, Award, ClipboardList, ShoppingCart, Clapperboard, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { MatchUpLogo } from "@/components/matchup-logo";
 import { AuthProvider } from "@/context/auth-provider";
