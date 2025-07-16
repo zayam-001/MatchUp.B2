@@ -36,6 +36,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { CITIES, AREAS } from "@/lib/location-data";
+import { skillLevels } from "@/lib/onboarding-data";
+
+const allSkillLevels = ["All Levels", ...skillLevels] as const;
 
 // Define the schema with conditional validation for skill level
 const formSchema = z.object({
@@ -49,7 +52,7 @@ const formSchema = z.object({
   duration: z.string({ required_error: "Please select a duration." }),
   maxParticipants: z.coerce.number().int().min(2, { message: "Must have at least 2 participants." }),
   matchType: z.enum(["public", "private"]).default("public"),
-  skillLevel: z.enum(["Beginner", "Intermediate", "Advanced", "Pro", "National", "All Levels"]),
+  skillLevel: z.enum(allSkillLevels),
   pmsEnabled: z.boolean().default(false),
 }).superRefine((data, ctx) => {
   if (data.matchType === 'public' && !data.skillLevel) {
@@ -326,11 +329,9 @@ export function CreateMatchForm() {
                                 </FormControl>
                                 <SelectContent>
                                     <SelectItem value="All Levels">All Levels</SelectItem>
-                                    <SelectItem value="Beginner">Beginner</SelectItem>
-                                    <SelectItem value="Intermediate">Intermediate</SelectItem>
-                                    <SelectItem value="Advanced">Advanced</SelectItem>
-                                    <SelectItem value="Pro">Pro</SelectItem>
-                                    <SelectItem value="National">National</SelectItem>
+                                    {skillLevels.map(level => (
+                                      <SelectItem key={level} value={level}>{level}</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                             <FormMessage />

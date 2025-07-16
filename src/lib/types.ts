@@ -1,9 +1,10 @@
+
 export type User = {
   id: string;
   name: string | null;
   email: string | null;
   avatarUrl: string | null;
-  skillLevel?: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro' | 'National';
+  skillLevel?: 'Beginner' | 'Skilled Beginner' | 'Lower Intermediate' | 'Intermediate' | 'Upper Intermediate' | 'Advance' | 'Expert';
   "data-ai-hint"?: string;
 };
 
@@ -12,7 +13,7 @@ export type Match = {
   creatorId?: string;
   sport: string;
   city: string;
-  skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro' | 'National' | 'All Levels';
+  skillLevel: 'Beginner' | 'Skilled Beginner' | 'Lower Intermediate' | 'Intermediate' | 'Upper Intermediate' | 'Advance' | 'Expert' | 'All Levels';
   date: string;
   time: string;
   venue: string;

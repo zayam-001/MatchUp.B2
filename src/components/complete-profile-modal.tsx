@@ -14,37 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, X, AlertTriangle, Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, CircleDot, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
-import { BadmintonIcon } from '@/components/icons/badminton-icon';
-import { BasketballIcon } from '@/components/icons/basketball-icon';
-import { GolfIcon } from '@/components/icons/golf-icon';
-import { PadelIcon } from '@/components/icons/padel-icon';
-import { ParasportsIcon } from '@/components/icons/parasports-icon';
-import { TableTennisIcon } from '@/components/icons/table-tennis-icon';
-import { TennisIcon } from '@/components/icons/tennis-icon';
-import { HandPlatter } from '@/components/icons/hand-platter-icon';
-
-const SPORTS_LIST = [
-    { name: 'BMX', icon: Bike },
-    { name: 'Climbing', icon: Mountain },
-    { name: 'Swimming', icon: Waves },
-    { name: 'Table Tennis', icon: TableTennisIcon },
-    { name: 'Parasports', icon: ParasportsIcon },
-    { name: 'Badminton', icon: BadmintonIcon },
-    { name: 'Gym', icon: Dumbbell },
-    { name: 'Pilates', icon: HeartPulse },
-    { name: 'Yoga', icon: HandPlatter },
-    { name: 'Beach Tennis', icon: TennisIcon },
-    { name: 'Running', icon: Footprints },
-    { name: 'Cycling', icon: Bike },
-    { name: 'Squash', icon: Disc },
-    { name: 'Football', icon: Disc },
-    { name: 'Volleyball', icon: Volleyball },
-    { name: 'Golf', icon: GolfIcon },
-    { name: 'Padel', icon: PadelIcon },
-    { name: 'Tennis', icon: TennisIcon },
-    { name: 'Basketball', icon: BasketballIcon }
-];
-const SKILL_LEVELS = ['Beginner', 'Skilled Beginner', 'Lower Intermediate', 'Intermediate', 'Upper Intermediate', 'Advance', 'Expert'];
+import { sportsList, skillLevels } from '@/lib/onboarding-data';
 
 interface CompleteProfileModalProps {
   isOpen: boolean;
@@ -71,7 +41,7 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
           setFormData({
             displayName: profile.displayName || user.displayName || '',
             gender: profile.gender || '',
-            sportsPlayed: profile.selectedSports || [],
+            sportsPlayed: profile.sportsPlayed || [],
             skillLevel: profile.skillLevel || 'Beginner'
           });
         } else {
@@ -175,7 +145,7 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
                 <div className="space-y-2">
                     <Label>Sports You Play</Label>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2 border p-2 rounded-md">
-                        {SPORTS_LIST.map(sport => (
+                        {sportsList.map(sport => (
                             <div key={sport.name} className="flex items-center space-x-2">
                                 <Checkbox id={`modal-${sport.name}`} checked={(formData.sportsPlayed || []).some(s => s.name === sport.name)} onCheckedChange={() => handleSportSelection(sport.name)} />
                                 <Label htmlFor={`modal-${sport.name}`} className="text-sm font-normal flex items-center gap-2 cursor-pointer">
@@ -199,7 +169,7 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
                                         <Select value={sport.level} onValueChange={value => handleSportDetailChange(sport.name, 'level', value)}>
                                             <SelectTrigger><SelectValue/></SelectTrigger>
                                             <SelectContent>
-                                                {SKILL_LEVELS.map(level => <SelectItem key={level} value={level}>{level}</SelectItem>)}
+                                                {skillLevels.map(level => <SelectItem key={level} value={level}>{level}</SelectItem>)}
                                             </SelectContent>
                                         </Select>
                                      </div>
@@ -221,7 +191,7 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
                     <Select value={formData.skillLevel} onValueChange={value => setFormData({...formData, skillLevel: value})}>
                         <SelectTrigger id="overallSkill"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                           {SKILL_LEVELS.map(level => <SelectItem key={level} value={level}>{level}</SelectItem>)}
+                           {skillLevels.map(level => <SelectItem key={level} value={level}>{level}</SelectItem>)}
                         </SelectContent>
                     </Select>
                 </div>
