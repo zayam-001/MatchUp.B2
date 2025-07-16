@@ -73,7 +73,10 @@ export const MatchDetailView = ({ match, onBack, showMessage }: { match: any, on
     };
 
     useEffect(() => {
-        if (!db || !match.id) return;
+        if (!db || !match.id) {
+            setLoadingChat(false);
+            return;
+        }
         const chatRef = collection(db, `matches/${match.id}/chatMessages`);
         const q = query(chatRef);
         const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -83,13 +86,15 @@ export const MatchDetailView = ({ match, onBack, showMessage }: { match: any, on
         }, (error) => {
             if (error instanceof FirebaseError && error.code === 'unavailable') {
                  console.log("Could not fetch chat: client is offline.");
+                 showMessage("You are offline. Chat is unavailable.", "default");
             } else {
                 console.error("Error fetching chat messages:", error);
+                showMessage("Could not load chat messages.", "error");
             }
             setLoadingChat(false);
         });
         return () => unsubscribe();
-    }, [match.id]);
+    }, [match.id, showMessage]);
 
     const handleSendMessage = async (e: React.FormEvent) => {
         e.preventDefault();

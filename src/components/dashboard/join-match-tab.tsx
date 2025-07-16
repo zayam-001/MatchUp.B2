@@ -23,7 +23,10 @@ export const JoinMatchTab = ({ showMessage }: { showMessage: (msg: string, type?
     const [filterSkill, setFilterSkill] = useState('');
 
     useEffect(() => {
-        if (!db) return;
+        if (!db) {
+            setLoading(false);
+            return;
+        }
         const matchesRef = collection(db, `matches`);
         const q = query(matchesRef);
 

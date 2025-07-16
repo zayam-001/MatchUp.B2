@@ -25,7 +25,10 @@ export const LeaderboardTab = ({ showMessage }: { showMessage: (msg: string, typ
   };
 
   useEffect(() => {
-    if (!db) return;
+    if (!db) {
+        setLoading(false);
+        return;
+    };
     const leaderboardRef = collection(db, `users`);
     const q = query(leaderboardRef);
 

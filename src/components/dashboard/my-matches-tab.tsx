@@ -19,7 +19,10 @@ export const MyMatchesTab = ({ showMessage }: { showMessage: (msg: string, type?
   const [selectedMatch, setSelectedMatch] = useState<any | null>(null);
 
   useEffect(() => {
-    if (!db || !user?.uid) return;
+    if (!db || !user?.uid) {
+        setLoading(false);
+        return;
+    }
     const matchesRef = collection(db, `matches`);
     const q = query(matchesRef);
 
