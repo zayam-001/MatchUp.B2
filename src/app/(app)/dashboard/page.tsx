@@ -17,23 +17,23 @@ export default function DashboardPage() {
       id: 1, 
       title: 'Grand Padel Tournament', 
       description: 'The biggest tournament of the year. Compete for glory and amazing prizes!', 
-      imageUrl: 'https://placehold.co/1200x400.png', 
+      imageUrl: 'https://i.ibb.co/B2dP9rWk/images-1.jpg', 
       imageHint: 'padel tournament',
       cta: 'Register Now'
     },
     { 
       id: 2, 
-      title: '20% Off All Tennis Gear', 
-      description: 'Limited time offer! Gear up with top-quality rackets, shoes, and apparel from our best sellers.', 
-      imageUrl: 'https://placehold.co/1200x400.png', 
-      imageHint: 'tennis equipment sale',
+      title: '70% Off Padel Rackets', 
+      description: 'Limited time offer! Gear up with top-quality rackets.', 
+      imageUrl: 'https://i.ibb.co/m56RH95L/images.jpg', 
+      imageHint: 'padel rackets sale',
       cta: 'Shop Now'
     },
     {
       id: 3,
-      title: 'Book Prime Slots at The Arena',
+      title: 'Book Prime Slots at Legends Arena',
       description: 'The best turf in the city. Book your prime time football slot before they are all gone!',
-      imageUrl: 'https://placehold.co/1200x400.png',
+      imageUrl: 'https://i.ibb.co/B26Mbsqc/02-definizione-evento-f-to-orizzontale-soggetto-1.jpg',
       imageHint: 'football stadium night',
       cta: 'Book a Slot'
     }
