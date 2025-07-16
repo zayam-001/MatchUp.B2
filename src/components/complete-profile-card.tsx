@@ -29,6 +29,7 @@ export default function CompleteProfileCard() {
         }
         if (!user) {
             setProfileCheckLoading(false);
+            setIsProfileComplete(true); // No user, so card shouldn't show.
             return;
         }
 
@@ -43,11 +44,14 @@ export default function CompleteProfileCard() {
                 }
             } catch (error) {
                 if (isMounted) {
-                    setIsProfileComplete(false); 
+                    // This is the critical fix. Handle the offline error gracefully.
                     if (error instanceof FirebaseError && error.code === 'unavailable') {
-                        console.log("Could not check profile completeness in card: client is offline.");
+                        console.log("Could not check profile completeness in card: client is offline. Assuming incomplete to be safe.");
+                        setIsProfileComplete(false); // Assume incomplete so the card might show, but doesn't crash.
                     } else {
                         console.error("Error checking profile completeness in card:", error);
+                        // In case of other errors, default to not showing the card.
+                        setIsProfileComplete(true);
                     }
                 }
             } finally {
