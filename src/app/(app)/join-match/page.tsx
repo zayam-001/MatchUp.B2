@@ -9,11 +9,16 @@ import MatchCard from '@/components/match-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { CITIES } from '@/lib/location-data';
-import { Frown } from 'lucide-react';
+import { skillLevels as SKILL_LEVELS } from '@/lib/onboarding-data';
+import { Frown, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { matches as dummyMatches } from '@/lib/placeholder-data';
+
+const allSkillLevels = ["All Levels", ...SKILL_LEVELS];
 
 export default function JoinMatchPage() {
     // const [matches, setMatches] = useState<Match[]>([]);
@@ -23,6 +28,8 @@ export default function JoinMatchPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCity, setSelectedCity] = useState('All');
     const [selectedSport, setSelectedSport] = useState('All');
+    const [selectedSkillLevel, setSelectedSkillLevel] = useState('All Levels');
+    const [showProtectedOnly, setShowProtectedOnly] = useState(false);
 
     const sportsList = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
 
@@ -59,8 +66,10 @@ export default function JoinMatchPage() {
 
         const matchesCity = selectedCity === 'All' || match.city === selectedCity;
         const matchesSport = selectedSport === 'All' || match.sport === selectedSport;
+        const matchesSkill = selectedSkillLevel === 'All Levels' || match.skillLevel === selectedSkillLevel;
+        const matchesProtected = !showProtectedOnly || match.pmsEnabled;
 
-        return matchesSearch && matchesCity && matchesSport && match.matchType === 'public';
+        return matchesSearch && matchesCity && matchesSport && matchesSkill && matchesProtected && match.matchType === 'public';
     });
 
     return (
@@ -70,35 +79,56 @@ export default function JoinMatchPage() {
                 <p className="text-muted-foreground">Find and join public matches organized by the community.</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-4">
                 <Input
                     placeholder="Search by sport or venue..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="md:col-span-1"
                 />
-                <Select value={selectedCity} onValueChange={setSelectedCity}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Filter by city" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="All">All Cities</SelectItem>
-                        {CITIES.map(city => (
-                            <SelectItem key={city} value={city}>{city}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                 <Select value={selectedSport} onValueChange={setSelectedSport}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Filter by sport" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="All">All Sports</SelectItem>
-                        {sportsList.map(sport => (
-                            <SelectItem key={sport} value={sport}>{sport}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Select value={selectedCity} onValueChange={setSelectedCity}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Filter by city" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="All">All Cities</SelectItem>
+                            {CITIES.map(city => (
+                                <SelectItem key={city} value={city}>{city}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select value={selectedSport} onValueChange={setSelectedSport}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Filter by sport" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="All">All Sports</SelectItem>
+                            {sportsList.map(sport => (
+                                <SelectItem key={sport} value={sport}>{sport}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                     <Select value={selectedSkillLevel} onValueChange={setSelectedSkillLevel}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Filter by skill level" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {allSkillLevels.map(level => (
+                                <SelectItem key={level} value={level}>{level}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                 <div className="flex items-center space-x-2 pt-2">
+                    <Checkbox 
+                        id="protected-matches" 
+                        checked={showProtectedOnly}
+                        onCheckedChange={(checked) => setShowProtectedOnly(!!checked)}
+                    />
+                    <Label htmlFor="protected-matches" className="flex items-center gap-2 text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                       <ShieldCheck className="h-4 w-4 text-primary" /> Show only Protected Matches
+                    </Label>
+                </div>
             </div>
             
             {loading ? (
