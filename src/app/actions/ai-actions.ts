@@ -7,9 +7,10 @@ import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendat
 import { venues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
 
 export async function createMatch(matchData: Omit<Match, 'id' | 'participants'>) {
-    const user = auth.currentUser;
+    const user = getAuth().currentUser;
     if (!user) {
         throw new Error("User is not authenticated.");
     }
@@ -31,7 +32,7 @@ export async function createMatch(matchData: Omit<Match, 'id' | 'participants'>)
 
 
 export async function runSmartMatchRecommendations() {
-  const user = auth.currentUser;
+  const user = getAuth().currentUser;
   if (!user) {
     return { recommendedMatches: [] };
   }
