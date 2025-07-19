@@ -9,16 +9,15 @@ import type { Venue, Match } from "@/lib/types";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
-export async function createMatch(matchData: Omit<Match, 'id' | 'participants'>) {
-    const user = getAuth().currentUser;
-    if (!user) {
+export async function createMatch(matchData: Omit<Match, 'id' | 'participants' | 'creatorId'>, uid: string) {
+    if (!uid) {
         throw new Error("User is not authenticated.");
     }
     
     const newMatch = {
         ...matchData,
-        creatorId: user.uid,
-        participants: [user.uid], // Initially, only the creator is a participant
+        creatorId: uid,
+        participants: [uid], // Initially, only the creator is a participant
         status: 'upcoming',
         createdAt: serverTimestamp(),
     };

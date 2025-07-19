@@ -13,10 +13,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { createMatch } from '@/app/actions/ai-actions';
 import { useToast } from '@/hooks/use-toast';
 import type { Match } from '@/lib/types';
+import { useAuth } from '@/context/auth-provider';
 
 function PaymentPageContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
+    const { user } = useAuth();
     const { toast } = useToast();
     const [formattedDate, setFormattedDate] = useState('');
 
@@ -46,8 +48,18 @@ function PaymentPageContent() {
     const finalAmount = totalCost + pmsFee;
 
     const handleConfirmPayment = async () => {
+        if (!user) {
+             toast({
+                variant: "destructive",
+                title: "Authentication Error",
+                description: "You must be logged in to create a match. Please log in and try again."
+            });
+            router.push('/login');
+            return;
+        }
+
         try {
-            const { matchId } = await createMatch(matchDetails);
+            const { matchId } = await createMatch(matchDetails, user.uid);
             
             const confirmationParams = new URLSearchParams();
             confirmationParams.set('matchType', matchDetails.matchType || 'public');
