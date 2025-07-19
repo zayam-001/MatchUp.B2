@@ -5,28 +5,33 @@ import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, Clock, MapPin, Users, Tag, ShieldCheck, BadgeDollarSign } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, Tag, ShieldCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { PaymentForm } from '@/components/payment-form';
-import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import { createMatch } from '@/app/actions/ai-actions';
+import { useToast } from '@/hooks/use-toast';
+import type { Match } from '@/lib/types';
 
 function PaymentPageContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
+    const { toast } = useToast();
     const [formattedDate, setFormattedDate] = useState('');
 
-    const matchDetails = {
+    const matchDetails: Omit<Match, 'id' | 'participants' | 'creatorId'> = {
         sport: searchParams.get('sport') || '',
         date: searchParams.get('date') || '',
         time: searchParams.get('time') || '',
         duration: Number(searchParams.get('duration')) || 90,
-        venueName: searchParams.get('venueName') || '',
-        courtName: searchParams.get('courtName') || '',
+        venue: searchParams.get('venueName') || '',
         pricePerHour: Number(searchParams.get('pricePerHour')) || 0,
         pmsEnabled: searchParams.get('pmsEnabled') === 'true',
-        matchType: searchParams.get('matchType') || 'public',
+        matchType: searchParams.get('matchType') as 'public' | 'private' || 'public',
+        skillLevel: searchParams.get('skillLevel') as Match['skillLevel'] || 'All Levels',
+        maxParticipants: Number(searchParams.get('maxParticipants')) || 2,
+        city: searchParams.get('city') || '',
     };
 
     useEffect(() => {
@@ -36,11 +41,30 @@ function PaymentPageContent() {
     }, [matchDetails.date]);
 
 
-    const totalCost = matchDetails.pricePerHour * (matchDetails.duration / 60);
+    const totalCost = (matchDetails.pricePerHour || 0) * (matchDetails.duration / 60);
     const pmsFee = matchDetails.pmsEnabled ? totalCost * 0.02 : 0;
     const finalAmount = totalCost + pmsFee;
 
-    const allParams = Object.fromEntries(searchParams.entries());
+    const handleConfirmPayment = async () => {
+        try {
+            const { matchId } = await createMatch(matchDetails);
+            
+            const confirmationParams = new URLSearchParams();
+            confirmationParams.set('matchType', matchDetails.matchType || 'public');
+            confirmationParams.set('sport', matchDetails.sport);
+            confirmationParams.set('matchId', matchId);
+
+            router.push(`/create-match/confirmation?${confirmationParams.toString()}`);
+
+        } catch (error) {
+            console.error("Failed to create match:", error);
+            toast({
+                variant: "destructive",
+                title: "Error creating match",
+                description: "There was a problem saving your match. Please try again."
+            })
+        }
+    }
 
     return (
         <div className="space-y-6">
@@ -71,8 +95,8 @@ function PaymentPageContent() {
                             <div className="flex items-center gap-3">
                                 <MapPin className="h-5 w-5 text-primary" />
                                 <div>
-                                    <p className="font-semibold">{matchDetails.venueName}</p>
-                                    <p className="text-muted-foreground">{matchDetails.courtName}</p>
+                                    <p className="font-semibold">{matchDetails.venue}</p>
+                                    <p className="text-muted-foreground">{searchParams.get('courtName') || ''}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
@@ -114,7 +138,7 @@ function PaymentPageContent() {
                     </Card>
                 </div>
                 <div>
-                    <PaymentForm paymentDetails={allParams} />
+                    <PaymentForm onPaymentSuccess={handleConfirmPayment} />
                 </div>
             </div>
         </div>

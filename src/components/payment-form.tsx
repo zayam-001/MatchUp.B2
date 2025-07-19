@@ -27,11 +27,10 @@ const paymentSchema = z.object({
 });
 
 interface PaymentFormProps {
-    paymentDetails: Record<string, string>;
+    onPaymentSuccess: () => Promise<void>;
 }
 
-export function PaymentForm({ paymentDetails }: PaymentFormProps) {
-  const router = useRouter();
+export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
@@ -47,16 +46,18 @@ export function PaymentForm({ paymentDetails }: PaymentFormProps) {
 
   async function onSubmit(values: z.infer<typeof paymentSchema>) {
     setLoading(true);
-    // Simulate payment processing is now removed for speed.
+    
+    // Simulate payment processing
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
     setLoading(false);
 
     toast({
       title: "Payment Successful!",
-      description: "Your match has been booked.",
+      description: "Saving your match details...",
     });
-    
-    const params = new URLSearchParams(paymentDetails);
-    router.push(`/create-match/confirmation?${params.toString()}`);
+
+    await onPaymentSuccess();
   }
 
     const formatCardNumber = (value: string) => {

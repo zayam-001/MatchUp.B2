@@ -1,11 +1,34 @@
 
 "use server";
 
-import { auth } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
 import { venues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+
+export async function createMatch(matchData: Omit<Match, 'id' | 'participants'>) {
+    const user = auth.currentUser;
+    if (!user) {
+        throw new Error("User is not authenticated.");
+    }
+    
+    const newMatch = {
+        ...matchData,
+        creatorId: user.uid,
+        participants: [user.uid], // Initially, only the creator is a participant
+        status: 'upcoming',
+        createdAt: serverTimestamp(),
+    };
+
+    const docRef = await addDoc(collection(db, "matches"), newMatch);
+    
+    return {
+        matchId: docRef.id,
+    };
+}
+
 
 export async function runSmartMatchRecommendations() {
   const user = auth.currentUser;

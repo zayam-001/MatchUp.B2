@@ -14,14 +14,16 @@ export type Match = {
   sport: string;
   city: string;
   skillLevel: 'Beginner' | 'Skilled Beginner' | 'Lower Intermediate' | 'Intermediate' | 'Upper Intermediate' | 'Advance' | 'Expert' | 'All Levels';
-  date: string;
+  date: string; // Stored as ISO string
   time: string;
   venue: string;
-  participants: User[];
+  participants: string[]; // Array of user UIDs
   maxParticipants: number;
   matchType?: 'public' | 'private';
-  duration?: number;
+  duration: number;
   pmsEnabled?: boolean;
+  pricePerHour?: number; // Added this from the creation flow
+  status?: 'upcoming' | 'completed' | 'cancelled';
 };
 
 export type LeaderboardProfile = {
