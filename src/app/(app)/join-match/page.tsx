@@ -13,16 +13,20 @@ import { CITIES } from '@/lib/location-data';
 import { Frown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { matches as dummyMatches } from '@/lib/placeholder-data';
 
 export default function JoinMatchPage() {
-    const [matches, setMatches] = useState<Match[]>([]);
-    const [loading, setLoading] = useState(true);
+    // const [matches, setMatches] = useState<Match[]>([]);
+    // const [loading, setLoading] = useState(true);
+    const [matches, setMatches] = useState<Match[]>(dummyMatches);
+    const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCity, setSelectedCity] = useState('All');
     const [selectedSport, setSelectedSport] = useState('All');
 
     const sportsList = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
 
+    /*
     useEffect(() => {
         setLoading(true);
         // This query is now simplified to use only the new `isPublicAndUpcoming` field.
@@ -45,6 +49,7 @@ export default function JoinMatchPage() {
 
         return () => unsubscribe();
     }, []);
+    */
 
     const filteredMatches = matches.filter(match => {
         const matchesSearch = searchTerm.toLowerCase()
@@ -55,7 +60,7 @@ export default function JoinMatchPage() {
         const matchesCity = selectedCity === 'All' || match.city === selectedCity;
         const matchesSport = selectedSport === 'All' || match.sport === selectedSport;
 
-        return matchesSearch && matchesCity && matchesSport;
+        return matchesSearch && matchesCity && matchesSport && match.matchType === 'public';
     });
 
     return (
@@ -144,4 +149,3 @@ const Card = ({ className, children }: { className?: string, children: React.Rea
     </div>
 );
 const Separator = () => <hr className="border-border" />;
-
