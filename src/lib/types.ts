@@ -25,6 +25,7 @@ export type Match = {
   pricePerHour?: number; // Added this from the creation flow
   status?: 'upcoming' | 'completed' | 'cancelled' | 'full';
   participants: string[]; // List of user UIDs for easy counting
+  isPublicAndUpcoming?: boolean; // New field for efficient querying
 };
 
 export type Participant = {

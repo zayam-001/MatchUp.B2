@@ -26,6 +26,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
                 status: 'upcoming',
                 createdAt: serverTimestamp(),
                 participants: [uid], // Add creator to the participants list
+                isPublicAndUpcoming: matchData.matchType === 'public', // New field
             };
             transaction.set(newMatchRef, newMatchData);
 

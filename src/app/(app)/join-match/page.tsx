@@ -25,14 +25,11 @@ export default function JoinMatchPage() {
 
     useEffect(() => {
         setLoading(true);
-        // Simplified query to avoid requiring a composite index.
-        // It filters for public, upcoming matches and sorts them by date.
-        // 'full' matches are still considered 'upcoming' status-wise in the DB,
-        // and the client-side UI handles disabling the join button.
+        // This query is now simplified to use the new isPublicAndUpcoming field,
+        // avoiding the need for a composite index.
         const baseQuery = query(
             collection(db, 'matches'),
-            where('matchType', '==', 'public'),
-            where('status', '==', 'upcoming'),
+            where('isPublicAndUpcoming', '==', true),
             orderBy('date', 'asc')
         );
 
