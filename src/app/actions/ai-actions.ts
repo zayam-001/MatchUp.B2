@@ -6,11 +6,10 @@ import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
 import { venues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
-import { addDoc, collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
+import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 
 // Match data coming from the form, omitting fields that will be generated
-type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status'>;
+type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants'>;
 
 export async function createMatch(matchData: MatchCreationData, uid: string) {
     if (!uid) {
@@ -26,6 +25,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
                 creatorId: uid,
                 status: 'upcoming',
                 createdAt: serverTimestamp(),
+                participants: [uid], // Add creator to the participants list
             };
             transaction.set(newMatchRef, newMatchData);
 
@@ -34,6 +34,9 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
             const participantData = {
                 joinedAt: serverTimestamp(),
                 status: 'confirmed',
+                paymentStatus: 'paid', // Assuming creator pays upon creation
+                protectionPaid: matchData.pmsEnabled || false,
+                attendanceStatus: 'pending',
             };
             transaction.set(participantRef, participantData);
             
@@ -50,25 +53,9 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
 
 
 export async function runSmartMatchRecommendations() {
-  const auth = getAuth();
-  const user = auth.currentUser;
-  if (!user) {
-    return { recommendedMatches: [] };
-  }
-
-  const userProfile = await getUserProfile(user.uid);
-  let userEngagementHistory = `User ID: ${user.uid}\n`;
-  if (userProfile) {
-    userEngagementHistory += `Overall Skill Level: ${userProfile.skillLevel}\n`;
-    if (userProfile.sportsPlayed && userProfile.sportsPlayed.length > 0) {
-      const sportsSummary = userProfile.sportsPlayed
-        .map(sport => `${sport.name} (Skill: ${sport.level})`)
-        .join(', ');
-      userEngagementHistory += `Plays: ${sportsSummary}\n`;
-    }
-  } else {
-    userEngagementHistory += `No profile details available. New user.\n`;
-  }
+  // This needs to be called from a client component that can provide the user
+  // For now, it will not have user context
+  let userEngagementHistory = `New user.\n`;
   
   const availableMatchesForAI = venues.flatMap(venue => 
     venue.sports.map(sport => ({

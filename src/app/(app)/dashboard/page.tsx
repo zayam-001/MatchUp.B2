@@ -63,7 +63,7 @@ export default function DashboardPage() {
                 </Link>
             </Button>
             <Button asChild size="lg" className="bg-accent hover:bg-accent/90">
-                <Link href="#">
+                <Link href="/join-match">
                     <Users className="mr-2 h-5 w-5" />
                     Join Match
                 </Link>

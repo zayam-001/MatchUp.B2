@@ -1,4 +1,5 @@
 
+
 export type User = {
   id: string;
   name: string | null;
@@ -10,7 +11,7 @@ export type User = {
 
 export type Match = {
   id: string;
-  creatorId?: string;
+  creatorId: string;
   sport: string;
   city: string;
   skillLevel: 'Beginner' | 'Skilled Beginner' | 'Lower Intermediate' | 'Intermediate' | 'Upper Intermediate' | 'Advance' | 'Expert' | 'All Levels';
@@ -22,13 +23,17 @@ export type Match = {
   duration: number;
   pmsEnabled?: boolean;
   pricePerHour?: number; // Added this from the creation flow
-  status?: 'upcoming' | 'completed' | 'cancelled';
+  status?: 'upcoming' | 'completed' | 'cancelled' | 'full';
+  participants: string[]; // List of user UIDs for easy counting
 };
 
 export type Participant = {
   userId: string;
   joinedAt: any; // serverTimestamp
   status: 'confirmed' | 'cancelled';
+  paymentStatus?: 'paid' | 'unpaid';
+  protectionPaid?: boolean;
+  attendanceStatus?: 'pending' | 'attended' | 'no-show';
 };
 
 export type LeaderboardProfile = {
