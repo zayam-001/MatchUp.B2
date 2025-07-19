@@ -1,18 +1,54 @@
 
 "use server";
 
+import { auth } from "@/lib/firebase";
+import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
-import { userEngagementHistory, availableMatchesForAI } from "@/lib/placeholder-data";
 import { venues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
 
 export async function runSmartMatchRecommendations() {
-  // In a real app, you would fetch the current user's history
-  // and currently available matches from your database.
+  const user = auth.currentUser;
+  if (!user) {
+    return { recommendedMatches: [] };
+  }
+
+  // 1. Get the current user's profile to understand their preferences.
+  const userProfile = await getUserProfile(user.uid);
+  let userEngagementHistory = `User ID: ${user.uid}\n`;
+  if (userProfile) {
+    userEngagementHistory += `Overall Skill Level: ${userProfile.skillLevel}\n`;
+    if (userProfile.sportsPlayed && userProfile.sportsPlayed.length > 0) {
+      const sportsSummary = userProfile.sportsPlayed
+        .map(sport => `${sport.name} (Skill: ${sport.level})`)
+        .join(', ');
+      userEngagementHistory += `Plays: ${sportsSummary}\n`;
+    }
+  } else {
+    userEngagementHistory += `No profile details available. New user.\n`;
+  }
+  
+  // 2. Construct a list of available matches from venue data.
+  // In a real app, this would come from a 'matches' collection.
+  const availableMatchesForAI = venues.flatMap(venue => 
+    venue.sports.map(sport => ({
+      sport,
+      city: venue.city,
+      venue: venue.name,
+      skillLevel: "Any", // A real system would have specific match skill levels
+    }))
+  );
+
+  if (availableMatchesForAI.length === 0) {
+    return { recommendedMatches: [] };
+  }
+
+  // 3. Call the AI with the gathered data.
   const result = await getSmartMatchRecommendations({
-    userEngagementHistory: "", // Placeholder data is removed
-    availableMatches: "[]", // Placeholder data is removed
+    userEngagementHistory: userEngagementHistory,
+    availableMatches: JSON.stringify(availableMatchesForAI, null, 2),
   });
+
   return result.recommendedMatches.length > 0 ? result : { recommendedMatches: [] };
 }
 
