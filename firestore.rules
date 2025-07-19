@@ -1,33 +1,29 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Rules for the 'users' collection
+    // Users can read any profile, but only write to their own.
     match /users/{userId} {
-      // Authenticated users can read any profile for features like leaderboards.
       allow read: if request.auth != null;
-      // A user can only create or update their own profile.
       allow write: if request.auth != null && request.auth.uid == userId;
     }
-    
-    // Rules for the 'matches' collection
+
+    // Rules for matches
     match /matches/{matchId} {
-      // Any authenticated user can query ('list') or read a specific match.
-      allow list, read: if request.auth != null;
+      // Any authenticated user can query the collection (e.g., for "My Matches" or "Join Match")
+      allow list: if request.auth != null;
       
-      // A user can create a match only if their UID is in the initial participants list.
+      // Any authenticated user can read a specific match document
+      allow read: if request.auth != null;
+
+      // Allow creation if the creator is a participant
       allow create: if request.auth != null && request.auth.uid in request.resource.data.participants;
       
-      // A user can update a match if:
-      // 1. They are the creator of the match.
-      // 2. OR they are adding themselves to the participants list (joining).
-      // 3. OR they are already a participant and not removing themselves (e.g. for chat).
+      // Allow updates if the user is the creator, OR a participant, OR is joining the match.
       allow update: if request.auth != null && (
-        request.auth.uid == resource.data.creatorId ||
-        (request.auth.uid in request.resource.data.participants && !(request.auth.uid in resource.data.participants)) ||
-        (request.auth.uid in resource.data.participants && request.auth.uid in request.resource.data.participants)
+          request.auth.uid == resource.data.creatorId ||
+          request.auth.uid in resource.data.participants ||
+          request.auth.uid in request.resource.data.participants
       );
     }
   }
