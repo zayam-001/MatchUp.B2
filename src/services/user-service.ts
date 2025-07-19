@@ -36,6 +36,12 @@ export interface UserProfileData {
     updatedAt?: any;
 }
 
+export type SaveProfileResult = {
+    success: boolean;
+    isOffline: boolean;
+    error?: any;
+};
+
 
 /**
  * Retrieves a user's profile from the 'users' collection in Firestore.
@@ -65,14 +71,22 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
  * Creates or updates a user's profile in Firestore with robust merging and error handling.
  * @param user The Firebase Auth user object.
  * @param profileData The partial profile data to save.
+ * @returns A result object indicating success, offline status, and any error.
  */
-export async function saveUserProfile(user: User, profileData: Partial<UserProfileData>) {
+export async function saveUserProfile(user: User, profileData: Partial<UserProfileData>): Promise<SaveProfileResult> {
     const docRef = doc(db, 'users', user.uid);
     
     try {
-        const existingProfileSnap = await getDoc(docRef);
+        const existingProfileSnap = await getDoc(docRef).catch(error => {
+            // Handle offline error on the initial read
+            if (error instanceof FirestoreError && error.code === 'unavailable') {
+                console.warn(`[Offline] Cannot read existing profile for user ${user.uid} before saving. Proceeding with optimistic write.`);
+                return null; // Treat as if user doesn't exist to allow setDoc to proceed
+            }
+            throw error; // Re-throw other read errors
+        });
 
-        if (existingProfileSnap.exists()) {
+        if (existingProfileSnap && existingProfileSnap.exists()) {
             // User profile exists, merge new data with existing data
             const existingData = existingProfileSnap.data() as UserProfileData;
             const dataToUpdate = {
@@ -83,7 +97,7 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
             };
             await updateDoc(docRef, dataToUpdate);
         } else {
-            // New user profile, create with all fields by merging with defaults
+            // New user profile or could not read existing one, create with all fields by merging with defaults
             const defaultData: UserProfileData = {
                 displayName: user.displayName || '',
                 gender: '',
@@ -108,14 +122,15 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
             };
             await setDoc(docRef, dataToSet);
         }
+        return { success: true, isOffline: false };
     } catch (error) {
          if (error instanceof FirestoreError && error.code === 'unavailable') {
             console.warn(`[Offline] Could not save profile for user ${user.uid}. The changes will be synced later.`);
             // Don't throw, let Firestore handle offline persistence.
-            return;
+            return { success: true, isOffline: true };
         }
         console.error(`[Firestore Error] Failed to save user profile for ${user.uid}:`, error);
-        throw error; // Re-throw other errors to be handled by the UI
+        return { success: false, isOffline: false, error };
     }
 }
 

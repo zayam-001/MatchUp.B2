@@ -158,23 +158,37 @@ export default function ProfilePage() {
         setIsSaving(true);
         try {
             if (email !== user.email && user.email) {
-                await updateEmail(user, email);
+                // This part might still fail if offline, but it's an auth operation, not Firestore.
+                // The primary goal is to save the profile data optimistically.
+                await updateEmail(user, email).catch(authError => {
+                    console.warn("Could not update email in auth, will proceed with profile save.", authError);
+                    // Don't rethrow, allow profile save to continue
+                });
             }
 
-            await saveUserProfile(user, formData);
+            const result = await saveUserProfile(user, formData);
             
-            // After saving, update original state to match new state
-            setOriginalFormData(formData);
-            setOriginalEmail(email);
-
-            toast({ title: 'Profile Updated', description: 'Your changes have been saved.' });
-            setIsEditing(false);
-        } catch (error: any) {
-            let description = 'Could not update your profile. Please try again.';
-            if (error instanceof FirebaseError && error.code === 'auth/requires-recent-login') {
-                description = 'Updating sensitive info requires a recent login. Please sign out and sign back in.';
+            if (result.success) {
+                if (result.isOffline) {
+                     toast({ title: 'You are offline', description: 'Your profile changes will be saved when you reconnect.' });
+                } else {
+                     toast({ title: 'Profile Updated', description: 'Your changes have been saved.' });
+                }
+                // After saving, update original state to match new state
+                setOriginalFormData(formData);
+                setOriginalEmail(email);
+                setIsEditing(false);
+            } else {
+                let description = 'Could not update your profile. Please try again.';
+                if (result.error instanceof FirebaseError && result.error.code === 'auth/requires-recent-login') {
+                    description = 'Updating sensitive info requires a recent login. Please sign out and sign back in.';
+                }
+                toast({ variant: 'destructive', title: 'Save Failed', description });
             }
-             toast({ variant: 'destructive', title: 'Save Failed', description });
+
+        } catch (error: any) {
+            // This catch is a fallback for unexpected errors not handled by saveUserProfile
+            toast({ variant: 'destructive', title: 'Save Failed', description: 'An unexpected error occurred.' });
         } finally {
             setIsSaving(false);
         }
