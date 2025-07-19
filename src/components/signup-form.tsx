@@ -7,9 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, updateProfile, type User } from "firebase/auth";
 import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
+import { saveUserProfile } from "@/services/user-service";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +59,17 @@ export function SignupForm() {
       password: "",
     },
   });
+  
+  const handleSignUpSuccess = async (user: User) => {
+    // This will create a profile if it doesn't exist.
+    await saveUserProfile(user, { displayName: user.displayName, email: user.email });
+    toast({
+        title: "Sign Up Successful",
+        description: "Let's complete your profile...",
+    });
+    router.push('/onboarding');
+  }
+
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
@@ -73,12 +85,8 @@ export function SignupForm() {
         return;
     }
     try {
-        await signInWithPopup(auth, googleProvider);
-        toast({
-            title: "Sign Up Successful",
-            description: "Let's complete your profile...",
-        });
-        router.push('/onboarding');
+        const result = await signInWithPopup(auth, googleProvider);
+        await handleSignUpSuccess(result.user);
     } catch(error: any) {
         let description = "An unexpected error occurred. Please try again.";
         switch(error.code) {
@@ -130,6 +138,8 @@ export function SignupForm() {
             await updateProfile(userCredential.user, {
                 displayName: values.name
             });
+            // Important: We need to pass the updated user object to the success handler
+            await handleSignUpSuccess(userCredential.user);
           } catch (profileError) {
               console.error("Failed to update profile:", profileError);
               toast({
@@ -137,14 +147,12 @@ export function SignupForm() {
                   title: "Profile Update Failed",
                   description: "Your account was created, but we couldn't set your name. You can update it in your profile later.",
               });
+              // Still proceed to onboarding
+              router.push("/onboarding");
           }
+      } else {
+        throw new Error("User creation failed unexpectedly.");
       }
-
-      toast({
-        title: "Account Created",
-        description: "Let's get your profile set up...",
-      });
-      router.push("/onboarding");
 
     } catch (error: any) {
       console.error("Signup Error:", error.code, error.message);

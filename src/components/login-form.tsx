@@ -7,10 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, type User } from "firebase/auth";
 import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
-import { getUserProfile } from "@/services/user-service";
+import { getUserProfile, saveUserProfile } from "@/services/user-service";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -57,8 +57,11 @@ export function LoginForm() {
     },
   });
 
-  const handleSignInSuccess = async (userId: string) => {
-    const profile = await getUserProfile(userId);
+  const handleSignInSuccess = async (user: User) => {
+    // This will create a profile if it doesn't exist.
+    await saveUserProfile(user, { displayName: user.displayName, email: user.email });
+    
+    const profile = await getUserProfile(user.uid);
     if(profile && profile.profileComplete) {
         toast({ title: "Login Successful", description: "Redirecting to your dashboard..." });
         router.push('/dashboard');
@@ -77,7 +80,7 @@ export function LoginForm() {
     }
     try {
         const result = await signInWithPopup(auth, googleProvider);
-        await handleSignInSuccess(result.user.uid);
+        await handleSignInSuccess(result.user);
     } catch(error: any) {
         let description = "An unexpected error occurred. Please try again.";
         switch(error.code) {
@@ -103,7 +106,7 @@ export function LoginForm() {
 
     try {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
-      await handleSignInSuccess(userCredential.user.uid);
+      await handleSignInSuccess(userCredential.user);
     } catch (error: any) {
       let description = "An unexpected error occurred. Please try again.";
       switch (error.code) {
