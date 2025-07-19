@@ -3,21 +3,22 @@
 
 import { useEffect, useState } from 'react';
 import { notFound, useRouter } from 'next/navigation';
-import { doc, onSnapshot, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-provider';
 import type { Match, Participant } from '@/lib/types';
-import Link from 'next/link';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban } from 'lucide-react';
+import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type MatchWithParticipants = Match & { participants: Participant[] };
 
@@ -27,6 +28,9 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
   const { toast } = useToast();
   const [match, setMatch] = useState<MatchWithParticipants | null>(null);
   const [loading, setLoading] = useState(true);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [loadingChat, setLoadingChat] = useState(true);
 
   useEffect(() => {
     if (!params.id) {
@@ -35,11 +39,10 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
     }
 
     const matchDocRef = doc(db, 'matches', params.id);
-    const unsubscribe = onSnapshot(matchDocRef, (docSnap) => {
+    const unsubscribeMatch = onSnapshot(matchDocRef, (docSnap) => {
       if (docSnap.exists()) {
         const matchData = { id: docSnap.id, ...docSnap.data() } as Match;
         
-        // Also fetch participants
         const participantsColRef = collection(db, 'matches', params.id, 'participants');
         const unsubParticipants = onSnapshot(participantsColRef, (participantsSnap) => {
           const participantsData = participantsSnap.docs.map(pDoc => ({
@@ -50,7 +53,20 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
           setMatch({ ...matchData, participants: participantsData });
           setLoading(false);
         });
-        return () => unsubParticipants();
+        
+        const chatRef = collection(db, `matches/${params.id}/chatMessages`);
+        const q = query(chatRef);
+        const unsubChat = onSnapshot(q, (snapshot) => {
+            const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.timestamp?.toDate() - b.timestamp?.toDate());
+            setMessages(msgs);
+            setLoadingChat(false);
+        });
+
+        return () => {
+          unsubParticipants();
+          unsubChat();
+        };
+
       } else {
         setMatch(null);
         setLoading(false);
@@ -60,7 +76,7 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => unsubscribeMatch();
   }, [params.id]);
 
   const handleCancelMatch = async () => {
@@ -73,6 +89,19 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
       console.error("Error cancelling match:", error);
       toast({ variant: 'destructive', title: "Error", description: "Could not cancel the match." });
     }
+  };
+  
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !user || !match) return;
+    const chatRef = collection(db, `matches/${match.id}/chatMessages`);
+    await addDoc(chatRef, { 
+        senderId: user.uid, 
+        senderName: user.displayName || 'User', 
+        message: newMessage, 
+        timestamp: serverTimestamp() 
+    });
+    setNewMessage('');
   };
 
   const handleRemovePlayer = async (participantId: string) => {
@@ -196,9 +225,24 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
                     <CardDescription>Coordinate with other players.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="h-48 flex items-center justify-center text-muted-foreground bg-secondary rounded-lg">
-                        <p>Chat feature coming soon!</p>
+                     <div className="border rounded-lg p-4 h-64 overflow-y-auto flex flex-col space-y-2 bg-secondary/30 mb-4">
+                        {loadingChat ? <Skeleton className="h-full w-full"/> : messages.length === 0 ? (
+                            <div className="text-center text-muted-foreground m-auto">No messages yet.</div>
+                        ) : (
+                            messages.map((msg) => (
+                                <div key={msg.id} className={`flex ${msg.senderId === user?.uid ? 'justify-end' : 'justify-start'}`}>
+                                    <div className={`p-2 rounded-lg max-w-[80%] ${msg.senderId === user?.uid ? 'bg-primary text-primary-foreground' : 'bg-background'}`}>
+                                        <p className="font-bold text-xs">{msg.senderId === user?.uid ? 'You' : msg.senderName}</p>
+                                        <p className="text-sm">{msg.message}</p>
+                                    </div>
+                                </div>
+                            ))
+                        )}
                     </div>
+                    <form onSubmit={handleSendMessage} className="flex">
+                        <Input value={newMessage} onChange={(e) => setNewMessage(e.target.value)} placeholder="Type a message..." />
+                        <Button type="submit" size="icon" className="ml-2"><Send/></Button>
+                    </form>
                 </CardContent>
             </Card>
         </div>

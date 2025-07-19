@@ -30,7 +30,7 @@ export default function MyMatchesPage() {
             return;
         }
 
-        const participantsQuery = query(collectionGroup(db, 'participants'), where('userId', '==', user.uid));
+        const participantsQuery = query(collectionGroup(db, 'participants'), where('__name__', '==', user.uid));
         
         const unsubscribe = onSnapshot(participantsQuery, 
             async (snapshot) => {
@@ -41,6 +41,12 @@ export default function MyMatchesPage() {
                 }
 
                 const matchIds = snapshot.docs.map(doc => doc.ref.parent.parent!.id);
+                
+                if (matchIds.length === 0) {
+                    setMatches([]);
+                    setLoading(false);
+                    return;
+                }
                 
                 const matchesQuery = query(collection(db, 'matches'), where('__name__', 'in', matchIds));
 

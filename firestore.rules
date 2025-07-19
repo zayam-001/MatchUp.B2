@@ -1,46 +1,41 @@
 
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // Users can read any profile, but only write to their own.
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow write: if request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Rules for the 'matches' collection
+    // Matches can be read by anyone authenticated.
+    // Creation/updates are restricted.
     match /matches/{matchId} {
-      // Anyone authenticated can read a match.
       allow read: if request.auth != null;
       
-      // Allow creation if the user is authenticated and is the creator.
+      // Allow creation if the creator is the authenticated user.
       allow create: if request.auth != null && request.resource.data.creatorId == request.auth.uid;
       
-      // Allow update if user is the creator.
+      // Allow creator to update (e.g., cancel match, change details).
       allow update: if request.auth != null && resource.data.creatorId == request.auth.uid;
-      
-      // Allow delete if user is the creator.
-      allow delete: if request.auth != null && resource.data.creatorId == request.auth.uid;
 
-      // Rules for the 'participants' subcollection
+      // Participants subcollection rules
       match /participants/{participantId} {
-        // Anyone who is a participant of the match can read the list of other participants.
-        // The creator can also read the list.
-        allow read: if request.auth != null && (
-          exists(/databases/$(database)/documents/matches/$(matchId)/participants/$(request.auth.uid)) ||
-          get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid
-        );
-
-        // Allow a user to add themselves as a participant.
-        // Also allow the match creator to add participants.
-        allow create: if request.auth != null && (
-          request.auth.uid == participantId ||
-          get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid
-        );
+        // Allow user to join a match (create their own participant document)
+        allow create: if request.auth != null && request.auth.uid == participantId;
         
-        // Allow the creator to remove a participant.
-        allow delete: if request.auth != null && get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid;
+        // Allow anyone to read the list of participants for a match
+        allow read: if request.auth != null;
+        
+        // Allow creator to remove players, or player to remove themselves.
+        allow delete: if request.auth != null && (resource.data.userId == request.auth.uid || get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid);
+      }
+
+      // Chat subcollection rules
+      match /chatMessages/{messageId} {
+        allow read, create: if request.auth != null && exists(/databases/$(database)/documents/matches/$(matchId)/participants/$(request.auth.uid));
       }
     }
   }
