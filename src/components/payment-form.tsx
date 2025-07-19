@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -14,8 +15,14 @@ import { useToast } from "@/hooks/use-toast";
 
 const paymentSchema = z.object({
   cardholderName: z.string().min(3, "Name is required."),
-  cardNumber: z.string().regex(/^\d{16}$/, "Invalid card number. Must be 16 digits."),
-  expiryDate: z.string().regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "Invalid format. Use MM/YY."),
+  cardNumber: z.string().transform(val => val.replace(/\s/g, '')).pipe(z.string().length(16, "Invalid card number. Must be 16 digits.")),
+  expiryDate: z.string().regex(/^(0[1-9]|1[0-2])\/?([0-9]{2})$/, "Invalid format. Use MM/YY.").transform(val => {
+      const parts = val.split('/');
+      if (parts.length === 1 && parts[0].length === 4) {
+          return `${parts[0].slice(0, 2)}/${parts[0].slice(2)}`;
+      }
+      return val;
+  }),
   cvc: z.string().regex(/^\d{3}$/, "Invalid CVC. Must be 3 digits."),
 });
 
@@ -52,6 +59,21 @@ export function PaymentForm({ paymentDetails }: PaymentFormProps) {
     router.push(`/create-match/confirmation?${params.toString()}`);
   }
 
+    const formatCardNumber = (value: string) => {
+        const cleaned = value.replace(/\D/g, '');
+        const formatted = cleaned.match(/.{1,4}/g)?.join(' ') || '';
+        return formatted;
+    };
+
+    const formatExpiryDate = (value: string) => {
+        const cleaned = value.replace(/\D/g, '');
+        if (cleaned.length >= 3) {
+            return `${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}`;
+        }
+        return cleaned;
+    };
+
+
   return (
     <Card>
       <CardHeader>
@@ -84,7 +106,13 @@ export function PaymentForm({ paymentDetails }: PaymentFormProps) {
                 <FormItem>
                   <FormLabel>Card Number</FormLabel>
                   <FormControl>
-                    <Input placeholder="0000 0000 0000 0000" {...field} disabled={loading} />
+                    <Input 
+                        placeholder="0000 0000 0000 0000" 
+                        {...field} 
+                        onChange={(e) => field.onChange(formatCardNumber(e.target.value))}
+                        maxLength={19}
+                        disabled={loading} 
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -98,7 +126,12 @@ export function PaymentForm({ paymentDetails }: PaymentFormProps) {
                   <FormItem>
                     <FormLabel>Expiry (MM/YY)</FormLabel>
                     <FormControl>
-                      <Input placeholder="MM/YY" {...field} disabled={loading} />
+                      <Input 
+                        placeholder="MM/YY" 
+                        {...field} 
+                        onChange={(e) => field.onChange(formatExpiryDate(e.target.value))}
+                        maxLength={5}
+                        disabled={loading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -111,7 +144,7 @@ export function PaymentForm({ paymentDetails }: PaymentFormProps) {
                   <FormItem>
                     <FormLabel>CVC</FormLabel>
                     <FormControl>
-                      <Input placeholder="123" {...field} disabled={loading} />
+                      <Input placeholder="123" {...field} disabled={loading} maxLength={3} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
