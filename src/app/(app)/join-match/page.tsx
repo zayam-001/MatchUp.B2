@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CITIES } from '@/lib/location-data';
 import { Frown } from 'lucide-react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function JoinMatchPage() {
     const [matches, setMatches] = useState<Match[]>([]);
@@ -23,10 +25,14 @@ export default function JoinMatchPage() {
 
     useEffect(() => {
         setLoading(true);
+        // Simplified query to avoid requiring a composite index.
+        // It filters for public, upcoming matches and sorts them by date.
+        // 'full' matches are still considered 'upcoming' status-wise in the DB,
+        // and the client-side UI handles disabling the join button.
         const baseQuery = query(
             collection(db, 'matches'),
             where('matchType', '==', 'public'),
-            where('status', 'in', ['upcoming', 'full']),
+            where('status', '==', 'upcoming'),
             orderBy('date', 'asc')
         );
 
