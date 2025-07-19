@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Match } from '@/lib/types';
 import MatchCard from '@/components/match-card';
@@ -25,17 +25,18 @@ export default function JoinMatchPage() {
 
     useEffect(() => {
         setLoading(true);
-        // This query is now simplified to use the new isPublicAndUpcoming field,
-        // avoiding the need for a composite index.
+        // This query is now simplified to use only the new `isPublicAndUpcoming` field.
+        // The `orderBy` clause is removed to avoid needing a composite index.
         const baseQuery = query(
             collection(db, 'matches'),
-            where('isPublicAndUpcoming', '==', true),
-            orderBy('date', 'asc')
+            where('isPublicAndUpcoming', '==', true)
         );
 
         const unsubscribe = onSnapshot(baseQuery, (snapshot) => {
             const fetchedMatches = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Match));
-            setMatches(fetchedMatches);
+            // Sort on the client-side after fetching
+            const sortedMatches = fetchedMatches.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+            setMatches(sortedMatches);
             setLoading(false);
         }, (error) => {
             console.error("Error fetching matches:", error);
@@ -143,3 +144,4 @@ const Card = ({ className, children }: { className?: string, children: React.Rea
     </div>
 );
 const Separator = () => <hr className="border-border" />;
+
