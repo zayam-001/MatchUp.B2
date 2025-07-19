@@ -30,7 +30,9 @@ export default function MyMatchesPage() {
             return;
         }
 
-        const participantsQuery = query(collectionGroup(db, 'participants'), where('__name__', '==', user.uid));
+        // This query finds all the 'participants' documents where the document ID is the user's UID.
+        // It's a way to find all matches a user is part of.
+        const participantsQuery = query(collectionGroup(db, 'participants'), where('__name__', '==', `/matches/${user.uid}/participants/${user.uid}`));
         
         const unsubscribe = onSnapshot(participantsQuery, 
             async (snapshot) => {
@@ -48,31 +50,37 @@ export default function MyMatchesPage() {
                     return;
                 }
                 
+                // OPTIMIZATION: Instead of fetching each match one-by-one, fetch them all in a single query.
                 const matchesQuery = query(collection(db, 'matches'), where('__name__', 'in', matchIds));
 
-                const matchesSnapshot = await getDocs(matchesQuery);
+                try {
+                    const matchesSnapshot = await getDocs(matchesQuery);
 
-                const fetchedMatches = matchesSnapshot.docs
-                    .map(doc => {
+                    const fetchedMatches = matchesSnapshot.docs.map(doc => {
                         const data = doc.data() as Match;
+                        // Ensure timestamp is converted to string
                         if (data.date && typeof data.date === 'object' && 'toDate' in data.date) {
                              data.date = (data.date as any).toDate().toISOString();
                         }
                         return { id: doc.id, ...data };
                     });
 
-                setMatches(fetchedMatches.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-                setLoading(false);
+                    // Sort matches by date, most recent first
+                    setMatches(fetchedMatches.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+                } catch (e) {
+                     console.error("Error fetching match documents:", e);
+                     toast({
+                        variant: 'destructive',
+                        title: 'Error loading matches',
+                        description: 'Could not fetch match details.',
+                    });
+                } finally {
+                    setLoading(false);
+                }
             },
             (error) => {
-                console.error("Error fetching matches:", error);
-                if (error instanceof FirebaseError && error.code === 'unavailable') {
-                    toast({
-                        variant: 'default',
-                        title: 'You are offline',
-                        description: 'Could not load your matches. Please check your connection.',
-                    });
-                } else if (error instanceof FirebaseError && error.code === 'permission-denied') {
+                console.error("Error fetching user's match participation:", error);
+                if (error instanceof FirebaseError && error.code === 'permission-denied') {
                      toast({
                         variant: 'destructive',
                         title: 'Permissions Error',
