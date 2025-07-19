@@ -6,7 +6,7 @@ import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Match } from '@/lib/types';
 import MatchCard from '@/components/match-card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Card, Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,15 +16,14 @@ import { skillLevels as SKILL_LEVELS } from '@/lib/onboarding-data';
 import { Frown, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { matches as dummyMatches } from '@/lib/placeholder-data';
+import { Separator } from '@/components/ui/separator';
+
 
 const allSkillLevels = ["All Levels", ...SKILL_LEVELS];
 
 export default function JoinMatchPage() {
-    // const [matches, setMatches] = useState<Match[]>([]);
-    // const [loading, setLoading] = useState(true);
-    const [matches, setMatches] = useState<Match[]>(dummyMatches);
-    const [loading, setLoading] = useState(false);
+    const [matches, setMatches] = useState<Match[]>([]);
+    const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCity, setSelectedCity] = useState('All');
     const [selectedSport, setSelectedSport] = useState('All');
@@ -33,7 +32,7 @@ export default function JoinMatchPage() {
 
     const sportsList = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
 
-    /*
+    
     useEffect(() => {
         setLoading(true);
         // This query is now simplified to use only the new `isPublicAndUpcoming` field.
@@ -56,12 +55,12 @@ export default function JoinMatchPage() {
 
         return () => unsubscribe();
     }, []);
-    */
+    
 
     const filteredMatches = matches.filter(match => {
         const matchesSearch = searchTerm.toLowerCase()
             ? match.sport.toLowerCase().includes(searchTerm.toLowerCase()) ||
-              match.venue.toLowerCase().includes(searchTerm.toLowerCase())
+              (match.venue && match.venue.toLowerCase().includes(searchTerm.toLowerCase()))
             : true;
 
         const matchesCity = selectedCity === 'All' || match.city === selectedCity;
@@ -69,7 +68,7 @@ export default function JoinMatchPage() {
         const matchesSkill = selectedSkillLevel === 'All Levels' || match.skillLevel === selectedSkillLevel;
         const matchesProtected = !showProtectedOnly || match.pmsEnabled;
 
-        return matchesSearch && matchesCity && matchesSport && matchesSkill && matchesProtected && match.matchType === 'public';
+        return matchesSearch && matchesCity && matchesSport && matchesSkill && match.matchType === 'public';
     });
 
     return (
@@ -171,11 +170,3 @@ export default function JoinMatchPage() {
         </div>
     );
 }
-
-// Dummy card for skeleton loading
-const Card = ({ className, children }: { className?: string, children: React.ReactNode }) => (
-    <div className={`rounded-lg border bg-card text-card-foreground shadow-sm ${className}`}>
-        {children}
-    </div>
-);
-const Separator = () => <hr className="border-border" />;
