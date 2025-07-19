@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { collection, query, where, onSnapshot, Timestamp } from 'firebase/firestore';
+import { collectionGroup, query, where, onSnapshot, getDocs, doc, getDoc, Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/context/auth-provider';
 import { db } from '@/lib/firebase';
 import type { Match } from '@/lib/types';
@@ -30,20 +30,32 @@ export default function MyMatchesPage() {
             return;
         }
 
-        const matchesCollection = collection(db, 'matches');
-        // Query for matches where the user's ID is in the 'participants' array.
-        const q = query(matchesCollection, where('participants', 'array-contains', user.uid));
+        // Query the 'participants' collection group to find all participant documents for the current user.
+        const participantsQuery = query(collectionGroup(db, 'participants'), where('__name__', '>', `matches/ /participants/${user.uid}`), where('__name__', '<', `matches/ /participants/${user.uid}~`));
+        
+        const unsubscribe = onSnapshot(participantsQuery, 
+            async (snapshot) => {
+                const participantDocs = snapshot.docs;
 
-        const unsubscribe = onSnapshot(q, 
-            (snapshot) => {
-                const fetchedMatches = snapshot.docs.map(doc => {
-                    const data = doc.data() as Match;
-                    // Convert Firestore Timestamps to ISO strings for serialization
-                    if (data.date instanceof Timestamp) {
-                        data.date = data.date.toDate().toISOString();
-                    }
-                    return { id: doc.id, ...data };
+                // For each participation, fetch the parent match document.
+                const matchPromises = participantDocs.map(participantDoc => {
+                    const matchRef = doc(db, 'matches', participantDoc.ref.parent.parent!.id);
+                    return getDoc(matchRef);
                 });
+                
+                const matchDocs = await Promise.all(matchPromises);
+
+                const fetchedMatches = matchDocs
+                    .filter(doc => doc.exists())
+                    .map(doc => {
+                        const data = doc.data() as Match;
+                        // Convert Firestore Timestamps to ISO strings for serialization
+                        if (data.date instanceof Timestamp) {
+                            data.date = data.date.toDate().toISOString();
+                        }
+                        return { id: doc.id, ...data };
+                    });
+
                 setMatches(fetchedMatches);
                 setLoading(false);
             },
@@ -54,6 +66,12 @@ export default function MyMatchesPage() {
                         variant: 'default',
                         title: 'You are offline',
                         description: 'Could not load your matches. Please check your connection.',
+                    });
+                } else if (error instanceof FirebaseError && error.code === 'permission-denied') {
+                     toast({
+                        variant: 'destructive',
+                        title: 'Permissions Error',
+                        description: 'Could not load matches. Please check Firestore rules.',
                     });
                 } else {
                     toast({
@@ -122,7 +140,7 @@ export default function MyMatchesPage() {
                                         </TableCell>
                                         <TableCell>{match.date ? format(new Date(match.date), 'PP') : 'N/A'}</TableCell>
                                         <TableCell>
-                                            <Badge>{(match as any).status || 'upcoming'}</Badge>
+                                            <Badge>{match.status || 'upcoming'}</Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <Button variant="ghost" size="sm" asChild>

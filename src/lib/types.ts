@@ -17,13 +17,18 @@ export type Match = {
   date: string; // Stored as ISO string
   time: string;
   venue: string;
-  participants: string[]; // Array of user UIDs
   maxParticipants: number;
   matchType?: 'public' | 'private';
   duration: number;
   pmsEnabled?: boolean;
   pricePerHour?: number; // Added this from the creation flow
   status?: 'upcoming' | 'completed' | 'cancelled';
+};
+
+export type Participant = {
+  userId: string;
+  joinedAt: any; // serverTimestamp
+  status: 'confirmed' | 'cancelled';
 };
 
 export type LeaderboardProfile = {

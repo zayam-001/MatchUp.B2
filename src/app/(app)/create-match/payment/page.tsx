@@ -22,7 +22,7 @@ function PaymentPageContent() {
     const { toast } = useToast();
     const [formattedDate, setFormattedDate] = useState('');
 
-    const matchDetails: Omit<Match, 'id' | 'participants' | 'creatorId'> = {
+    const matchDetails = {
         sport: searchParams.get('sport') || '',
         date: searchParams.get('date') || '',
         time: searchParams.get('time') || '',
@@ -70,10 +70,11 @@ function PaymentPageContent() {
 
         } catch (error) {
             console.error("Failed to create match:", error);
+            const errorMessage = error instanceof Error ? error.message : "There was a problem saving your match. Please try again.";
             toast({
                 variant: "destructive",
                 title: "Error creating match",
-                description: "There was a problem saving your match. Please try again."
+                description: errorMessage,
             })
         }
     }
