@@ -1,36 +1,46 @@
 
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Users can read any profile (for leaderboards, etc.) but only write to their own.
+
+    // Users can read any profile, but only write to their own.
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth.uid == userId;
     }
 
-    // Rules for the 'matches' collection and its 'participants' subcollection
+    // Rules for the 'matches' collection
     match /matches/{matchId} {
-      // Any authenticated user can read a match document.
-      // `list` permission is implicitly included in `read`.
+      // Anyone authenticated can read a match.
       allow read: if request.auth != null;
       
-      // An authenticated user can create a match.
-      // The creatorId must match the user's UID.
-      allow create: if request.auth != null
-                    && request.resource.data.creatorId == request.auth.uid;
-                      
-      // The creator of the match can update it (e.g., change status, details).
-      allow update: if request.auth != null && request.auth.uid == resource.data.creatorId;
+      // Allow creation if the user is authenticated and is the creator.
+      allow create: if request.auth != null && request.resource.data.creatorId == request.auth.uid;
+      
+      // Allow update if user is the creator.
+      allow update: if request.auth != null && resource.data.creatorId == request.auth.uid;
+      
+      // Allow delete if user is the creator.
+      allow delete: if request.auth != null && resource.data.creatorId == request.auth.uid;
 
-      // Rules for the 'participants' subcollection within a match
-      match /participants/{userId} {
-        // Allow a user to join a match by creating their own participant document.
-        // They can also leave a match (delete their doc).
-        // They can read other participant docs in the same match.
-        allow read, delete: if request.auth != null;
-        allow create: if request.auth != null && request.auth.uid == userId;
+      // Rules for the 'participants' subcollection
+      match /participants/{participantId} {
+        // Anyone who is a participant of the match can read the list of other participants.
+        // The creator can also read the list.
+        allow read: if request.auth != null && (
+          exists(/databases/$(database)/documents/matches/$(matchId)/participants/$(request.auth.uid)) ||
+          get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid
+        );
+
+        // Allow a user to add themselves as a participant.
+        // Also allow the match creator to add participants.
+        allow create: if request.auth != null && (
+          request.auth.uid == participantId ||
+          get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid
+        );
+        
+        // Allow the creator to remove a participant.
+        allow delete: if request.auth != null && get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid;
       }
     }
   }

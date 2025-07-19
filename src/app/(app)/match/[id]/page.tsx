@@ -1,56 +1,248 @@
 
-import { notFound } from "next/navigation";
+'use client';
+
+import { useEffect, useState } from 'react';
+import { notFound, useRouter } from 'next/navigation';
+import { doc, onSnapshot, updateDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/context/auth-provider';
+import type { Match, Participant } from '@/lib/types';
+import Link from 'next/link';
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, AlertTriangle } from "lucide-react";
-import Link from "next/link";
+import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
+
+type MatchWithParticipants = Match & { participants: Participant[] };
 
 export default function MatchDetailsPage({ params }: { params: { id: string } }) {
-  // Since placeholder data is removed, we can't find a match.
-  // In a real app, you would fetch this from a database and return a 404 if not found.
-  const match = null;
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+  const [match, setMatch] = useState<MatchWithParticipants | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  if (!match) {
+  useEffect(() => {
+    if (!params.id) {
+      setLoading(false);
+      return;
+    }
+
+    const matchDocRef = doc(db, 'matches', params.id);
+    const unsubscribe = onSnapshot(matchDocRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const matchData = { id: docSnap.id, ...docSnap.data() } as Match;
+        
+        // Also fetch participants
+        const participantsColRef = collection(db, 'matches', params.id, 'participants');
+        const unsubParticipants = onSnapshot(participantsColRef, (participantsSnap) => {
+          const participantsData = participantsSnap.docs.map(pDoc => ({
+            userId: pDoc.id,
+            ...pDoc.data()
+          })) as Participant[];
+          
+          setMatch({ ...matchData, participants: participantsData });
+          setLoading(false);
+        });
+        return () => unsubParticipants();
+      } else {
+        setMatch(null);
+        setLoading(false);
+      }
+    }, (error) => {
+      console.error("Error fetching match details:", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [params.id]);
+
+  const handleCancelMatch = async () => {
+    if (!match || !user || user.uid !== match.creatorId) return;
+    const matchDocRef = doc(db, 'matches', match.id);
+    try {
+      await updateDoc(matchDocRef, { status: 'cancelled' });
+      toast({ title: "Match Cancelled", description: "This match has been successfully cancelled." });
+    } catch (error) {
+      console.error("Error cancelling match:", error);
+      toast({ variant: 'destructive', title: "Error", description: "Could not cancel the match." });
+    }
+  };
+
+  const handleRemovePlayer = async (participantId: string) => {
+    if (!match || !user || user.uid !== match.creatorId) return;
+    const participantDocRef = doc(db, 'matches', match.id, 'participants', participantId);
+    try {
+      await deleteDoc(participantDocRef);
+      toast({ title: "Player Removed", description: "The player has been removed from the match." });
+    } catch (error) {
+      console.error("Error removing player:", error);
+      toast({ variant: 'destructive', title: "Error", description: "Could not remove the player." });
+    }
+  };
+
+  if (loading || authLoading) {
     return (
-        <div className="space-y-6 text-center py-10">
-            <AlertTriangle className="mx-auto h-16 w-16 text-destructive" />
-            <h1 className="text-3xl font-bold font-headline">Match Not Found</h1>
-            <p className="text-muted-foreground">
-                The match you are looking for does not exist or may have been cancelled.
-            </p>
-            <Button variant="outline" asChild>
-                <Link href="/dashboard">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Dashboard
-                </Link>
-            </Button>
-        </div>
+      <div className="flex justify-center items-center h-full">
+        <Loader2 className="h-10 w-10 animate-spin" />
+      </div>
     );
   }
 
-  // This part of the code is now unreachable but kept for future reference
-  // when a database is integrated.
-  const isFull = false;
+  if (!match) {
+    return notFound();
+  }
+  
+  const isCreator = user?.uid === match.creatorId;
+  const matchDate = match.date ? format(new Date(match.date), 'PPPP') : 'Date not set';
 
   return (
     <div className="space-y-6">
-       <div>
-        <Button variant="outline" asChild>
-          <Link href="/dashboard">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Matches
-          </Link>
-        </Button>
+       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+          <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" onClick={() => router.back()}>
+                <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div>
+                <h1 className="text-3xl font-bold font-headline">{match.sport} Match</h1>
+                <p className="text-muted-foreground">Details for match #{match.id.substring(0, 6)}</p>
+            </div>
+          </div>
+          {isCreator && match.status === 'upcoming' && (
+             <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive">
+                  <Ban className="mr-2 h-4 w-4"/> Cancel Match
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently cancel the match
+                    and notify all participants.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Go Back</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleCancelMatch}>Yes, Cancel Match</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+       </div>
+
+      <div className="grid md:grid-cols-3 gap-6">
+        <div className="md:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                    <span>Match Info</span>
+                    <Badge variant={match.status === 'cancelled' ? 'destructive' : 'default'}>{match.status}</Badge>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid sm:grid-cols-2 gap-6 text-sm">
+                <div className="flex items-start gap-3">
+                    <MapPin className="h-5 w-5 text-primary mt-1" />
+                    <div>
+                        <p className="font-semibold">{match.venue}</p>
+                        <p className="text-muted-foreground">{match.city}</p>
+                    </div>
+                </div>
+                 <div className="flex items-start gap-3">
+                    <Calendar className="h-5 w-5 text-primary mt-1" />
+                    <div>
+                        <p className="font-semibold">{matchDate}</p>
+                    </div>
+                </div>
+                 <div className="flex items-start gap-3">
+                    <Clock className="h-5 w-5 text-primary mt-1" />
+                    <div>
+                        <p className="font-semibold">{match.time} ({match.duration} mins)</p>
+                    </div>
+                </div>
+                <div className="flex items-start gap-3">
+                    <Users className="h-5 w-5 text-primary mt-1" />
+                    <div>
+                        <p className="font-semibold">{match.participants.length} / {match.maxParticipants} Players</p>
+                        <p className="text-muted-foreground">{match.matchType}</p>
+                    </div>
+                </div>
+                <div className="flex items-start gap-3">
+                    <ShieldCheck className="h-5 w-5 text-primary mt-1" />
+                    <div>
+                        <p className="font-semibold">PMS Status</p>
+                        <p className="text-muted-foreground">{match.pmsEnabled ? 'Enabled' : 'Disabled'}</p>
+                    </div>
+                </div>
+                 <div className="flex items-start gap-3">
+                    <User className="h-5 w-5 text-primary mt-1" />
+                    <div>
+                        <p className="font-semibold">Skill Level</p>
+                        <p className="text-muted-foreground">{match.skillLevel}</p>
+                    </div>
+                </div>
+            </CardContent>
+          </Card>
+           <Card>
+                <CardHeader>
+                    <CardTitle>Match Chat</CardTitle>
+                    <CardDescription>Coordinate with other players.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="h-48 flex items-center justify-center text-muted-foreground bg-secondary rounded-lg">
+                        <p>Chat feature coming soon!</p>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+        <div>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Participants ({match.participants.length})</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                    {match.participants.map(p => (
+                        <div key={p.userId} className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <Avatar className="h-9 w-9">
+                                    <AvatarFallback>{p.userId.substring(0,1).toUpperCase()}</AvatarFallback>
+                                </Avatar>
+                                <span className="text-sm font-medium">Player {p.userId.substring(0, 6)}...</span>
+                            </div>
+                            {isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive">
+                                            <Trash2 className="h-4 w-4"/>
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Remove Player?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Are you sure you want to remove this player from the match?
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleRemovePlayer(p.userId)}>Yes, Remove</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            )}
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
+        </div>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline text-3xl">Match Details</CardTitle>
-          <CardDescription className="text-lg">Venue details would show here</CardDescription>
-        </CardHeader>
-        <CardContent>
-            {/* Content would go here */}
-        </CardContent>
-      </Card>
     </div>
   );
 }

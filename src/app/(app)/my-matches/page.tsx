@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { collectionGroup, query, where, onSnapshot, getDocs, doc, getDoc, Timestamp } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, getDocs, doc, getDoc, collectionGroup, Query, DocumentData } from 'firebase/firestore';
 import { useAuth } from '@/context/auth-provider';
 import { db } from '@/lib/firebase';
 import type { Match } from '@/lib/types';
@@ -30,33 +30,32 @@ export default function MyMatchesPage() {
             return;
         }
 
-        // Query the 'participants' collection group to find all participant documents for the current user.
-        const participantsQuery = query(collectionGroup(db, 'participants'), where('__name__', '>', `matches/ /participants/${user.uid}`), where('__name__', '<', `matches/ /participants/${user.uid}~`));
+        const participantsQuery = query(collectionGroup(db, 'participants'), where('userId', '==', user.uid));
         
         const unsubscribe = onSnapshot(participantsQuery, 
             async (snapshot) => {
-                const participantDocs = snapshot.docs;
+                if (snapshot.empty) {
+                    setMatches([]);
+                    setLoading(false);
+                    return;
+                }
 
-                // For each participation, fetch the parent match document.
-                const matchPromises = participantDocs.map(participantDoc => {
-                    const matchRef = doc(db, 'matches', participantDoc.ref.parent.parent!.id);
-                    return getDoc(matchRef);
-                });
+                const matchIds = snapshot.docs.map(doc => doc.ref.parent.parent!.id);
                 
-                const matchDocs = await Promise.all(matchPromises);
+                const matchesQuery = query(collection(db, 'matches'), where('__name__', 'in', matchIds));
 
-                const fetchedMatches = matchDocs
-                    .filter(doc => doc.exists())
+                const matchesSnapshot = await getDocs(matchesQuery);
+
+                const fetchedMatches = matchesSnapshot.docs
                     .map(doc => {
                         const data = doc.data() as Match;
-                        // Convert Firestore Timestamps to ISO strings for serialization
-                        if (data.date instanceof Timestamp) {
-                            data.date = data.date.toDate().toISOString();
+                        if (data.date && typeof data.date === 'object' && 'toDate' in data.date) {
+                             data.date = (data.date as any).toDate().toISOString();
                         }
                         return { id: doc.id, ...data };
                     });
 
-                setMatches(fetchedMatches);
+                setMatches(fetchedMatches.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
                 setLoading(false);
             },
             (error) => {
@@ -140,7 +139,13 @@ export default function MyMatchesPage() {
                                         </TableCell>
                                         <TableCell>{match.date ? format(new Date(match.date), 'PP') : 'N/A'}</TableCell>
                                         <TableCell>
-                                            <Badge>{match.status || 'upcoming'}</Badge>
+                                             <Badge variant={
+                                                match.status === 'cancelled' ? 'destructive' :
+                                                match.status === 'completed' ? 'secondary' :
+                                                'default'
+                                            }>
+                                                {match.status || 'upcoming'}
+                                            </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <Button variant="ghost" size="sm" asChild>
