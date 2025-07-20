@@ -384,13 +384,13 @@ export default function MatchDetailsPage() {
                     <CardTitle className="flex items-center gap-2"><QrCode/> Attendance QR Code</CardTitle>
                     <CardDescription>Players can scan this code to mark their attendance.</CardDescription>
                 </CardHeader>
-                <CardContent className="flex items-center justify-center p-6">
+                <CardContent className="flex items-center justify-center p-4">
                     {qrCodeUrl ? (
-                         <div className="p-4 bg-white rounded-lg">
-                            <QRCode value={qrCodeUrl} size={180} />
+                         <div className="p-2 bg-white rounded-md">
+                            <QRCode value={qrCodeUrl} size={128} />
                         </div>
                     ) : (
-                        <Skeleton className="h-[212px] w-[212px]" />
+                        <Skeleton className="h-[144px] w-[144px]" />
                     )}
                 </CardContent>
              </Card>
