@@ -327,9 +327,9 @@ export default function MatchDetailsPage() {
                         <div key={p.userId} className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <Avatar className="h-9 w-9">
-                                    <AvatarFallback>{p.displayName.charAt(0).toUpperCase()}</AvatarFallback>
+                                    <AvatarFallback>{p.displayName ? p.displayName.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                                 </Avatar>
-                                <span className="text-sm font-medium">{p.displayName}</span>
+                                <span className="text-sm font-medium">{p.displayName || 'A player'}</span>
                             </div>
                             {isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (
                                 <AlertDialog>
