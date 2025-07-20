@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { Calendar, Clock, MapPin, Users, ShieldCheck, Loader2, LogIn, LogOut } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, ShieldCheck, Loader2, LogIn, LogOut, ArrowRight } from 'lucide-react';
 
 interface MatchCardProps {
   match: Match;
@@ -31,54 +31,11 @@ export default function MatchCard({ match }: MatchCardProps) {
   }
 
   const isParticipant = match.participants.includes(user.uid);
-  const isCreator = match.creatorId === user.uid;
   const isFull = match.participants.length >= match.maxParticipants;
+  
+  // A user can't join a match that is not 'upcoming'.
   const canJoin = !isParticipant && !isFull && match.status === 'upcoming';
-  const canLeave = isParticipant && !isCreator && match.status === 'upcoming';
 
-  const handleJoin = async () => {
-    setIsSubmitting(true);
-    try {
-      await joinMatch(match.id, user.uid);
-      toast({
-        title: 'Successfully Joined!',
-        description: `You're in for the ${match.sport} match.`,
-      });
-      router.refresh(); // Refresh the page to show updated match state
-    } catch (error) {
-      console.error(error);
-      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
-      toast({
-        variant: 'destructive',
-        title: 'Failed to Join Match',
-        description: errorMessage,
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleLeave = async () => {
-    setIsSubmitting(true);
-    try {
-      await leaveMatch(match.id, user.uid);
-      toast({
-        title: 'You Left the Match',
-        description: `We've removed you from the ${match.sport} match.`,
-      });
-      router.refresh();
-    } catch (error) {
-      console.error(error);
-      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
-      toast({
-        variant: 'destructive',
-        title: 'Failed to Leave Match',
-        description: errorMessage,
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   return (
     <Card className="flex flex-col">
@@ -121,23 +78,12 @@ export default function MatchCard({ match }: MatchCardProps) {
         )}
       </CardContent>
       <CardFooter className="flex flex-col gap-2">
-        {canJoin && (
-            <Button className="w-full" onClick={handleJoin} disabled={isSubmitting}>
-                {isSubmitting ? <Loader2 className="animate-spin" /> : <LogIn />}
-                Join Match
-            </Button>
-        )}
-        {canLeave && (
-            <Button variant="destructive" className="w-full" onClick={handleLeave} disabled={isSubmitting}>
-                {isSubmitting ? <Loader2 className="animate-spin" /> : <LogOut />}
-                Leave Match
-            </Button>
-        )}
-        {isParticipant && (
-             <Button variant="outline" className="w-full" asChild>
-                <Link href={`/match/${match.id}`}>View Details</Link>
-            </Button>
-        )}
+          <Button className="w-full" asChild>
+              <Link href={`/match/${match.id}`}>
+                  {canJoin ? 'View & Join Match' : 'View Match Details'}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+          </Button>
       </CardFooter>
     </Card>
   );

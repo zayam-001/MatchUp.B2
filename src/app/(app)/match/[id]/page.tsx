@@ -7,10 +7,11 @@ import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimest
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-provider';
 import type { Match, Participant } from '@/lib/types';
+import { joinMatch, leaveMatch } from '@/app/actions/match-actions';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send } from 'lucide-react';
+import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send, LogIn, LogOut } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -31,6 +32,7 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loadingChat, setLoadingChat] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!params.id) {
@@ -78,6 +80,49 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
 
     return () => unsubscribeMatch();
   }, [params.id]);
+  
+  const handleJoin = async () => {
+    if (!match || !user) return;
+    setIsSubmitting(true);
+    try {
+      await joinMatch(match.id, user.uid);
+      toast({
+        title: 'Successfully Joined!',
+        description: `You're in for the ${match.sport} match.`,
+      });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
+      toast({
+        variant: 'destructive',
+        title: 'Failed to Join Match',
+        description: errorMessage,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleLeave = async () => {
+    if (!match || !user) return;
+    setIsSubmitting(true);
+    try {
+      await leaveMatch(match.id, user.uid);
+      toast({
+        title: 'You Left the Match',
+        description: `We've removed you from the ${match.sport} match.`,
+      });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
+      toast({
+        variant: 'destructive',
+        title: 'Failed to Leave Match',
+        description: errorMessage,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
 
   const handleCancelMatch = async () => {
     if (!match || !user || user.uid !== match.creatorId) return;
@@ -129,6 +174,11 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
   }
   
   const isCreator = user?.uid === match.creatorId;
+  const isParticipant = user ? match.participants.some(p => p.userId === user.uid) : false;
+  const isFull = match.participants.length >= match.maxParticipants;
+  const canJoin = !isParticipant && !isFull && match.status === 'upcoming';
+  const canLeave = isParticipant && !isCreator && match.status === 'upcoming';
+
   const matchDate = match.date ? format(new Date(match.date), 'PPPP') : 'Date not set';
 
   return (
@@ -143,28 +193,59 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
                 <p className="text-muted-foreground">Details for match #{match.id.substring(0, 6)}</p>
             </div>
           </div>
-          {isCreator && match.status === 'upcoming' && (
-             <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">
-                  <Ban className="mr-2 h-4 w-4"/> Cancel Match
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action cannot be undone. This will permanently cancel the match
-                    and notify all participants.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Go Back</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleCancelMatch}>Yes, Cancel Match</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+          <div className="flex items-center gap-2">
+            {canJoin && (
+              <Button onClick={handleJoin} disabled={isSubmitting}>
+                {isSubmitting ? <Loader2 className="animate-spin" /> : <LogIn />}
+                Join Match
+              </Button>
+            )}
+             {canLeave && (
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="destructive" disabled={isSubmitting}>
+                            {isSubmitting ? <Loader2 className="animate-spin" /> : <LogOut />}
+                            Leave Match
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure you want to leave?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                If you leave, your spot will be open for others to join.
+                                If you paid a protection fee, it is non-refundable.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Go Back</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleLeave}>Yes, Leave Match</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            )}
+            {isCreator && match.status === 'upcoming' && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive">
+                    <Ban className="mr-2 h-4 w-4"/> Cancel Match
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently cancel the match
+                      and notify all participants.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Go Back</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleCancelMatch}>Yes, Cancel Match</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+          </div>
        </div>
 
       <div className="grid md:grid-cols-3 gap-6">
@@ -240,8 +321,8 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
                         )}
                     </div>
                     <form onSubmit={handleSendMessage} className="flex">
-                        <Input value={newMessage} onChange={(e) => setNewMessage(e.target.value)} placeholder="Type a message..." />
-                        <Button type="submit" size="icon" className="ml-2"><Send/></Button>
+                        <Input value={newMessage} onChange={(e) => setNewMessage(e.target.value)} placeholder="Type a message..." disabled={!isParticipant} />
+                        <Button type="submit" size="icon" className="ml-2" disabled={!isParticipant}><Send/></Button>
                     </form>
                 </CardContent>
             </Card>
