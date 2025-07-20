@@ -32,9 +32,9 @@ export default function MyMatchesPage() {
 
         // This query finds all the 'participants' documents where the document ID is the user's UID.
         // It's a way to find all matches a user is part of.
-        const participantsQuery = query(collectionGroup(db, 'participants'), where('__name__', '==', `/matches/${user.uid}/participants/${user.uid}`));
-        
-        const unsubscribe = onSnapshot(participantsQuery, 
+        const participantsQuery = query(collectionGroup(db, 'participants'), where('__name__', '==', `/matches/${user.uid}/participants/${user.uid}`.split('/').filter(Boolean).join('/')));
+
+        const unsubscribe = onSnapshot(participantsQuery,
             async (snapshot) => {
                 if (snapshot.empty) {
                     setMatches([]);
@@ -43,13 +43,13 @@ export default function MyMatchesPage() {
                 }
 
                 const matchIds = snapshot.docs.map(doc => doc.ref.parent.parent!.id);
-                
+
                 if (matchIds.length === 0) {
                     setMatches([]);
                     setLoading(false);
                     return;
                 }
-                
+
                 // OPTIMIZATION: Instead of fetching each match one-by-one, fetch them all in a single query.
                 const matchesQuery = query(collection(db, 'matches'), where('__name__', 'in', matchIds));
 
