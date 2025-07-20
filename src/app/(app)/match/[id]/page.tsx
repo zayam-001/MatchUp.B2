@@ -163,7 +163,7 @@ export default function MatchDetailsPage() {
       title: 'Attendance Marked',
       description: `Marked player as attended. (Feature in development)`,
     });
-  }
+  };
 
 
   if (loading || authLoading) {
@@ -209,7 +209,7 @@ export default function MatchDetailsPage() {
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
                         <Button variant="destructive" disabled={isSubmitting}>
-                            {isSubmitting ? <Loader2 className="animate-spin" /> : <LogOut />}
+                            {isSubmitting ? <Loader2 className="animate-spin" /> : <LogOut className="mr-2 h-4 w-4" />}
                             Leave Match
                         </Button>
                     </AlertDialogTrigger>
