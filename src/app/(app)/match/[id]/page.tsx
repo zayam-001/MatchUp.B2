@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { notFound, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { notFound, useRouter, useParams } from 'next/navigation';
 import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-provider';
@@ -23,9 +23,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 type MatchWithParticipants = Match & { participants: Participant[] };
 
-export default function MatchDetailsPage({ params }: { params: { id: string } }) {
+export default function MatchDetailsPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const params = useParams();
   const { toast } = useToast();
   const [match, setMatch] = useState<MatchWithParticipants | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,7 +35,7 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
   const [newMessage, setNewMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const matchId = params.id;
+  const matchId = params.id as string;
 
   useEffect(() => {
     if (!matchId) {
