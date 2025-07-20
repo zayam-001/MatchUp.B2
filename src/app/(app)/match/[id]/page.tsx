@@ -135,7 +135,7 @@ export default function MatchDetailsPage() {
     const participant = match.participants.find(p => p.userId === user.uid);
     if (!participant) return;
 
-    const chatRef = collection(db, `matches/${match.id}/chatMessages`);
+    const chatRef = collection(db, `matches/${matchId}/chatMessages`);
     await addDoc(chatRef, { 
         senderId: user.uid, 
         senderName: participant.displayName || 'User', 
