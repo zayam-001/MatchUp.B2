@@ -7,7 +7,7 @@ import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimest
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-provider';
 import type { Match, Participant } from '@/lib/types';
-import { joinMatch, leaveMatch } from '@/app/actions/match-actions';
+import { leaveMatch } from '@/app/actions/match-actions';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -84,25 +84,9 @@ export default function MatchDetailsPage() {
     return () => unsubscribeMatch();
   }, [matchId]);
   
-  const handleJoin = async () => {
+  const handleJoin = () => {
     if (!match || !user) return;
-    setIsSubmitting(true);
-    try {
-      await joinMatch(match.id, user.uid);
-      toast({
-        title: 'Successfully Joined!',
-        description: `You're in for the ${match.sport} match.`,
-      });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
-      toast({
-        variant: 'destructive',
-        title: 'Failed to Join Match',
-        description: errorMessage,
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    router.push(`/match/${match.id}/payment`);
   };
 
   const handleLeave = async () => {
@@ -202,7 +186,7 @@ export default function MatchDetailsPage() {
           <div className="flex items-center gap-2">
             {canJoin && (
               <Button onClick={handleJoin} disabled={isSubmitting}>
-                {isSubmitting ? <Loader2 className="animate-spin" /> : <LogIn />}
+                <LogIn className="mr-2 h-4 w-4" />
                 Join Match
               </Button>
             )}
