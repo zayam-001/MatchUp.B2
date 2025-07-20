@@ -241,7 +241,7 @@ export default function MatchDetailsPage() {
                     <AlertDialogDescription>
                       This action cannot be undone. This will permanently cancel the match
                       and notify all participants.
-                    </Description>
+                    </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Go Back</AlertDialogCancel>
