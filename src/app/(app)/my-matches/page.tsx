@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { collection, query, where, onSnapshot, getDocs, doc, getDoc, collectionGroup, Query, DocumentData } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { useAuth } from '@/context/auth-provider';
 import { db } from '@/lib/firebase';
 import type { Match } from '@/lib/types';
@@ -30,56 +30,27 @@ export default function MyMatchesPage() {
             return;
         }
 
-        // This query finds all the 'participants' documents where the document ID is the user's UID.
-        // It's a way to find all matches a user is part of.
-        const participantsQuery = query(collectionGroup(db, 'participants'), where('__name__', '==', `/matches/${user.uid}/participants/${user.uid}`.split('/').filter(Boolean).join('/')));
+        // A more direct and real-time query.
+        // It listens for changes on all matches where the current user's UID is in the `participants` array.
+        const matchesQuery = query(collection(db, 'matches'), where('participants', 'array-contains', user.uid));
 
-        const unsubscribe = onSnapshot(participantsQuery,
-            async (snapshot) => {
-                if (snapshot.empty) {
-                    setMatches([]);
-                    setLoading(false);
-                    return;
-                }
+        const unsubscribe = onSnapshot(matchesQuery,
+            (snapshot) => {
+                const fetchedMatches = snapshot.docs.map(doc => {
+                    const data = doc.data() as Match;
+                    // Ensure date is a consistent string format
+                    if (data.date && typeof data.date === 'object' && 'toDate' in data.date) {
+                         data.date = (data.date as any).toDate().toISOString();
+                    }
+                    return { id: doc.id, ...data };
+                });
 
-                const matchIds = snapshot.docs.map(doc => doc.ref.parent.parent!.id);
-
-                if (matchIds.length === 0) {
-                    setMatches([]);
-                    setLoading(false);
-                    return;
-                }
-
-                // OPTIMIZATION: Instead of fetching each match one-by-one, fetch them all in a single query.
-                const matchesQuery = query(collection(db, 'matches'), where('__name__', 'in', matchIds));
-
-                try {
-                    const matchesSnapshot = await getDocs(matchesQuery);
-
-                    const fetchedMatches = matchesSnapshot.docs.map(doc => {
-                        const data = doc.data() as Match;
-                        // Ensure timestamp is converted to string
-                        if (data.date && typeof data.date === 'object' && 'toDate' in data.date) {
-                             data.date = (data.date as any).toDate().toISOString();
-                        }
-                        return { id: doc.id, ...data };
-                    });
-
-                    // Sort matches by date, most recent first
-                    setMatches(fetchedMatches.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-                } catch (e) {
-                     console.error("Error fetching match documents:", e);
-                     toast({
-                        variant: 'destructive',
-                        title: 'Error loading matches',
-                        description: 'Could not fetch match details.',
-                    });
-                } finally {
-                    setLoading(false);
-                }
+                // Sort matches by date, most recent first
+                setMatches(fetchedMatches.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+                setLoading(false);
             },
             (error) => {
-                console.error("Error fetching user's match participation:", error);
+                console.error("Error fetching user's matches:", error);
                 if (error instanceof FirebaseError && error.code === 'permission-denied') {
                      toast({
                         variant: 'destructive',
@@ -156,6 +127,7 @@ export default function MyMatchesPage() {
                                              <Badge variant={
                                                 match.status === 'cancelled' ? 'destructive' :
                                                 match.status === 'completed' ? 'secondary' :
+                                                match.status === 'full' ? 'destructive' :
                                                 'default'
                                             }>
                                                 {match.status || 'upcoming'}
