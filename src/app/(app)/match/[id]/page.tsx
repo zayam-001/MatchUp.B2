@@ -11,7 +11,7 @@ import { leaveMatch } from '@/app/actions/match-actions';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send, LogIn, LogOut } from 'lucide-react';
+import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send, LogIn, LogOut, QrCode, CheckCircle } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import QRCode from 'qrcode.react';
 
 type MatchWithParticipants = Match & { participants: Participant[] };
 
@@ -34,10 +35,15 @@ export default function MatchDetailsPage() {
   const [loadingChat, setLoadingChat] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [qrCodeUrl, setQrCodeUrl] = useState('');
 
   const matchId = params.id as string;
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+        setQrCodeUrl(window.location.href);
+    }
+
     if (!matchId) {
       setLoading(false);
       return;
@@ -151,6 +157,15 @@ export default function MatchDetailsPage() {
     }
   };
 
+  const handleMarkAttended = (participantId: string) => {
+    // Placeholder for future implementation
+    toast({
+      title: 'Attendance Marked',
+      description: `Marked player as attended. (Feature in development)`,
+    });
+  }
+
+
   if (loading || authLoading) {
     return (
       <div className="flex justify-center items-center h-full">
@@ -226,7 +241,7 @@ export default function MatchDetailsPage() {
                     <AlertDialogDescription>
                       This action cannot be undone. This will permanently cancel the match
                       and notify all participants.
-                    </AlertDialogDescription>
+                    </Description>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Go Back</AlertDialogCancel>
@@ -317,7 +332,7 @@ export default function MatchDetailsPage() {
                 </CardContent>
             </Card>
         </div>
-        <div>
+        <div className="space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>Participants ({match.participants.length})</CardTitle>
@@ -331,31 +346,54 @@ export default function MatchDetailsPage() {
                                 </Avatar>
                                 <span className="text-sm font-medium">{p.displayName || 'A player'}</span>
                             </div>
-                            {isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive">
-                                            <Trash2 className="h-4 w-4"/>
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>Remove Player?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Are you sure you want to remove this player from the match?
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleRemovePlayer(p.userId)}>Yes, Remove</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            )}
+                            <div className='flex items-center gap-1'>
+                                {isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (
+                                     <Button variant="outline" size="sm" onClick={() => handleMarkAttended(p.userId)}>
+                                        <CheckCircle className="h-4 w-4 mr-1" />
+                                        Attended
+                                    </Button>
+                                )}
+                                {isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive">
+                                                <Trash2 className="h-4 w-4"/>
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                            <AlertDialogTitle>Remove Player?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Are you sure you want to remove this player from the match?
+                                            </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleRemovePlayer(p.userId)}>Yes, Remove</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                )}
+                            </div>
                         </div>
                     ))}
                 </CardContent>
             </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><QrCode/> Attendance QR Code</CardTitle>
+                    <CardDescription>Players can scan this code to mark their attendance.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex items-center justify-center p-6">
+                    {qrCodeUrl ? (
+                         <div className="p-4 bg-white rounded-lg">
+                            <QRCode value={qrCodeUrl} size={180} />
+                        </div>
+                    ) : (
+                        <Skeleton className="h-[212px] w-[212px]" />
+                    )}
+                </CardContent>
+             </Card>
         </div>
       </div>
     </div>
