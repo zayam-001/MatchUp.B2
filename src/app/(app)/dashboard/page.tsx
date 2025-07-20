@@ -9,57 +9,8 @@ import SmartRecommendations from '@/components/smart-recommendations';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Image from 'next/image';
-import { seedDatabaseWithMatches } from '@/app/actions/ai-actions';
 import { useToast } from '@/hooks/use-toast';
 
-function SeedDatabaseCard() {
-    const [loading, setLoading] = useState(false);
-    const { toast } = useToast();
-
-    const handleSeed = async () => {
-        setLoading(true);
-        try {
-            const result = await seedDatabaseWithMatches();
-            if (result.success) {
-                toast({
-                    title: "Database Seeded!",
-                    description: result.message,
-                });
-            } else {
-                 toast({
-                    variant: "destructive",
-                    title: "Seeding Failed",
-                    description: result.message,
-                });
-            }
-        } catch (error) {
-             toast({
-                variant: "destructive",
-                title: "Error",
-                description: "An unexpected error occurred during seeding.",
-            });
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <Card className="bg-secondary">
-            <CardHeader>
-                <CardTitle className="font-headline flex items-center gap-2"><Database/> Developer Tools</CardTitle>
-                <CardDescription>
-                    Your 'matches' collection seems empty. Click the button to populate your Firestore database with 30 dummy matches so you can test the app's features.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Button onClick={handleSeed} disabled={loading}>
-                    {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                    Seed Database
-                </Button>
-            </CardContent>
-        </Card>
-    )
-}
 
 export default function DashboardPage() {
 
@@ -122,8 +73,6 @@ export default function DashboardPage() {
             </Button>
         </div>
       </div>
-
-      <SeedDatabaseCard />
       
       <SmartRecommendations />
 
