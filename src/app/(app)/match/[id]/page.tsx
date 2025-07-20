@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { notFound, useRouter } from 'next/navigation';
 import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -30,22 +30,24 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
   const [match, setMatch] = useState<MatchWithParticipants | null>(null);
   const [loading, setLoading] = useState(true);
   const [messages, setMessages] = useState<any[]>([]);
-  const [newMessage, setNewMessage] = useState('');
   const [loadingChat, setLoadingChat] = useState(true);
+  const [newMessage, setNewMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const matchId = useMemo(() => params.id, [params.id]);
+
   useEffect(() => {
-    if (!params.id) {
+    if (!matchId) {
       setLoading(false);
       return;
     }
 
-    const matchDocRef = doc(db, 'matches', params.id);
+    const matchDocRef = doc(db, 'matches', matchId);
     const unsubscribeMatch = onSnapshot(matchDocRef, (docSnap) => {
       if (docSnap.exists()) {
         const matchData = { id: docSnap.id, ...docSnap.data() } as Match;
         
-        const participantsColRef = collection(db, 'matches', params.id, 'participants');
+        const participantsColRef = collection(db, 'matches', matchId, 'participants');
         const unsubParticipants = onSnapshot(participantsColRef, (participantsSnap) => {
           const participantsData = participantsSnap.docs.map(pDoc => ({
             userId: pDoc.id,
@@ -56,7 +58,7 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
           setLoading(false);
         });
         
-        const chatRef = collection(db, `matches/${params.id}/chatMessages`);
+        const chatRef = collection(db, `matches/${matchId}/chatMessages`);
         const q = query(chatRef);
         const unsubChat = onSnapshot(q, (snapshot) => {
             const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.timestamp?.toDate() - b.timestamp?.toDate());
@@ -79,7 +81,7 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
     });
 
     return () => unsubscribeMatch();
-  }, [params.id]);
+  }, [matchId]);
   
   const handleJoin = async () => {
     if (!match || !user) return;
