@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { useAuth } from '@/context/auth-provider';
@@ -15,6 +15,7 @@ import { PlusCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { format } from 'date-fns';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type MatchWithId = Match & { id: string };
 
@@ -23,6 +24,7 @@ export default function MyMatchesPage() {
     const { toast } = useToast();
     const [matches, setMatches] = useState<MatchWithId[]>([]);
     const [loading, setLoading] = useState(true);
+    const [activeTab, setActiveTab] = useState('all');
 
     useEffect(() => {
         if (!user) {
@@ -30,22 +32,18 @@ export default function MyMatchesPage() {
             return;
         }
 
-        // A more direct and real-time query.
-        // It listens for changes on all matches where the current user's UID is in the `participants` array.
         const matchesQuery = query(collection(db, 'matches'), where('participants', 'array-contains', user.uid));
 
         const unsubscribe = onSnapshot(matchesQuery,
             (snapshot) => {
                 const fetchedMatches = snapshot.docs.map(doc => {
                     const data = doc.data() as Match;
-                    // Ensure date is a consistent string format
                     if (data.date && typeof data.date === 'object' && 'toDate' in data.date) {
                          data.date = (data.date as any).toDate().toISOString();
                     }
                     return { id: doc.id, ...data };
                 });
 
-                // Sort matches by date, most recent first
                 setMatches(fetchedMatches.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
                 setLoading(false);
             },
@@ -71,80 +69,104 @@ export default function MyMatchesPage() {
         return () => unsubscribe();
     }, [user, authLoading, toast]);
 
+    const filteredMatches = useMemo(() => {
+        if (!user) return [];
+        if (activeTab === 'created') {
+            return matches.filter(match => match.creatorId === user.uid);
+        }
+        if (activeTab === 'joined') {
+            return matches.filter(match => match.creatorId !== user.uid);
+        }
+        return matches;
+    }, [matches, activeTab, user]);
+
 
     return (
         <div className="space-y-8">
             <h1 className="text-3xl font-bold font-headline">My Matches</h1>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Matches You've Joined or Created</CardTitle>
-                    <CardDescription>A record of all your games, both past and upcoming.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Sport</TableHead>
-                                <TableHead>Location</TableHead>
-                                <TableHead>Type</TableHead>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Action</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
+
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="all">All Matches</TabsTrigger>
+                    <TabsTrigger value="created">Created by Me</TabsTrigger>
+                    <TabsTrigger value="joined">Joined by Me</TabsTrigger>
+                </TabsList>
+            
+                <Card className="mt-4">
+                    <CardHeader>
+                        <CardTitle>Matches You've Joined or Created</CardTitle>
+                        <CardDescription>A record of all your games, both past and upcoming.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
                                 <TableRow>
-                                    <TableCell colSpan={6} className="h-48 text-center">
-                                        <Loader2 className="mx-auto h-8 w-8 animate-spin" />
-                                        <p className="mt-2 text-muted-foreground">Loading your matches...</p>
-                                    </TableCell>
+                                    <TableHead>Sport</TableHead>
+                                    <TableHead>Location</TableHead>
+                                    <TableHead>Type</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">Action</TableHead>
                                 </TableRow>
-                            ) : matches.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="h-48 text-center">
-                                      <h3 className="text-lg font-semibold">You haven't created or joined any matches yet.</h3>
-                                       <Button asChild className="mt-4">
-                                            <Link href="/create-match">
-                                            <PlusCircle className="mr-2 h-4 w-4" />
-                                                Create a Match
-                                            </Link>
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                matches.map(match => (
-                                    <TableRow key={match.id}>
-                                        <TableCell className="font-medium">{match.sport}</TableCell>
-                                        <TableCell>{match.venue}, {match.city}</TableCell>
-                                        <TableCell>
-                                            <Badge variant={match.matchType === 'private' ? 'secondary' : 'outline'}>
-                                                {match.matchType}
-                                            </Badge>
+                            </TableHeader>
+                            <TableBody>
+                                {loading ? (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="h-48 text-center">
+                                            <Loader2 className="mx-auto h-8 w-8 animate-spin" />
+                                            <p className="mt-2 text-muted-foreground">Loading your matches...</p>
                                         </TableCell>
-                                        <TableCell>{match.date ? format(new Date(match.date), 'PP') : 'N/A'}</TableCell>
-                                        <TableCell>
-                                             <Badge variant={
-                                                match.status === 'cancelled' ? 'destructive' :
-                                                match.status === 'completed' ? 'secondary' :
-                                                match.status === 'full' ? 'destructive' :
-                                                'default'
-                                            }>
-                                                {match.status || 'upcoming'}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <Button variant="ghost" size="sm" asChild>
-                                                <Link href={`/match/${match.id}`}>View</Link>
+                                    </TableRow>
+                                ) : filteredMatches.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="h-48 text-center">
+                                          <h3 className="text-lg font-semibold">
+                                            {activeTab === 'all' && "You haven't created or joined any matches yet."}
+                                            {activeTab === 'created' && "You haven't created any matches yet."}
+                                            {activeTab === 'joined' && "You haven't joined any matches yet."}
+                                          </h3>
+                                           <Button asChild className="mt-4">
+                                                <Link href="/create-match">
+                                                <PlusCircle className="mr-2 h-4 w-4" />
+                                                    Create a Match
+                                                </Link>
                                             </Button>
                                         </TableCell>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+                                ) : (
+                                    filteredMatches.map(match => (
+                                        <TableRow key={match.id}>
+                                            <TableCell className="font-medium">{match.sport}</TableCell>
+                                            <TableCell>{match.venue}, {match.city}</TableCell>
+                                            <TableCell>
+                                                <Badge variant={match.matchType === 'private' ? 'secondary' : 'outline'}>
+                                                    {match.matchType}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell>{match.date ? format(new Date(match.date), 'PP') : 'N/A'}</TableCell>
+                                            <TableCell>
+                                                 <Badge variant={
+                                                    match.status === 'cancelled' ? 'destructive' :
+                                                    match.status === 'completed' ? 'secondary' :
+                                                    match.status === 'full' ? 'destructive' :
+                                                    'default'
+                                                }>
+                                                    {match.status || 'upcoming'}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <Button variant="ghost" size="sm" asChild>
+                                                    <Link href={`/match/${match.id}`}>View</Link>
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </Tabs>
         </div>
     );
 }
