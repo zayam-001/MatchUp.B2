@@ -34,7 +34,7 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
   const [newMessage, setNewMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const matchId = useMemo(() => params.id, [params.id]);
+  const matchId = params.id;
 
   useEffect(() => {
     if (!matchId) {
