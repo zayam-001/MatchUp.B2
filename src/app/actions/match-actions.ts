@@ -3,7 +3,8 @@
 
 import { db } from '@/lib/firebase';
 import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch } from 'firebase/firestore';
-import type { Match } from '@/lib/types';
+import type { Match, Participant } from '@/lib/types';
+import { getUserProfile } from '@/services/user-service';
 
 export async function joinMatch(matchId: string, userId: string) {
   if (!matchId || !userId) {
@@ -19,6 +20,11 @@ export async function joinMatch(matchId: string, userId: string) {
       if (!matchDoc.exists()) {
         throw new Error('Match not found.');
       }
+      
+      const userProfile = await getUserProfile(userId);
+      if (!userProfile) {
+        throw new Error('User profile not found.');
+      }
 
       const matchData = matchDoc.data() as Match;
 
@@ -32,17 +38,18 @@ export async function joinMatch(matchId: string, userId: string) {
         throw new Error('You have already joined this match.');
       }
       
-      // Add user to participants subcollection
-      transaction.set(participantRef, {
+      const newParticipantData: Participant = {
         userId: userId,
+        displayName: userProfile.displayName || 'Anonymous User',
         joinedAt: serverTimestamp(),
         status: 'confirmed',
-        paymentStatus: matchData.pmsEnabled ? 'unpaid' : 'paid', // Or handle payment flow
+        paymentStatus: matchData.pmsEnabled ? 'unpaid' : 'paid', 
         protectionPaid: false,
         attendanceStatus: 'pending',
-      });
+      };
       
-      // Update the main match document
+      transaction.set(participantRef, newParticipantData);
+      
       const newParticipantCount = matchData.participants.length + 1;
       const newStatus = newParticipantCount >= matchData.maxParticipants ? 'full' : 'upcoming';
       
@@ -53,7 +60,6 @@ export async function joinMatch(matchId: string, userId: string) {
     });
   } catch (error) {
     console.error('Failed to join match:', error);
-    // Re-throw the error to be handled by the client
     if (error instanceof Error) {
       throw error;
     }
@@ -80,17 +86,14 @@ export async function leaveMatch(matchId: string, userId: string) {
             const matchData = matchDoc.data() as Match;
 
             if (!matchData.participants.includes(userId)) {
-                // Should not happen if UI is correct, but good to have a server-side check
                 throw new Error("You are not a participant in this match.");
             }
              if (matchData.creatorId === userId) {
                 throw new Error("The match creator cannot leave the match. You can cancel it instead.");
             }
 
-            // Delete participant from subcollection
             transaction.delete(participantRef);
 
-            // Update the main match document
              const newStatus = matchData.participants.length - 1 < matchData.maxParticipants ? 'upcoming' : 'full';
             transaction.update(matchRef, {
                 participants: arrayRemove(userId),

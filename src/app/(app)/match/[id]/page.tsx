@@ -139,10 +139,13 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() || !user || !match) return;
+    const participant = match.participants.find(p => p.userId === user.uid);
+    if (!participant) return;
+
     const chatRef = collection(db, `matches/${match.id}/chatMessages`);
     await addDoc(chatRef, { 
         senderId: user.uid, 
-        senderName: user.displayName || 'User', 
+        senderName: participant.displayName || 'User', 
         message: newMessage, 
         timestamp: serverTimestamp() 
     });
@@ -337,9 +340,9 @@ export default function MatchDetailsPage({ params }: { params: { id: string } })
                         <div key={p.userId} className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <Avatar className="h-9 w-9">
-                                    <AvatarFallback>{p.userId.substring(0,1).toUpperCase()}</AvatarFallback>
+                                    <AvatarFallback>{p.displayName.charAt(0).toUpperCase()}</AvatarFallback>
                                 </Avatar>
-                                <span className="text-sm font-medium">Player {p.userId.substring(0, 6)}...</span>
+                                <span className="text-sm font-medium">{p.displayName}</span>
                             </div>
                             {isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (
                                 <AlertDialog>

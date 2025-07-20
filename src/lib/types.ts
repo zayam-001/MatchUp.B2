@@ -33,6 +33,7 @@ export type Match = {
 
 export type Participant = {
   userId: string;
+  displayName: string;
   joinedAt: any; // serverTimestamp
   status: 'confirmed' | 'cancelled';
   paymentStatus?: 'paid' | 'unpaid';
