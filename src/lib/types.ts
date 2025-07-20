@@ -18,6 +18,8 @@ export type Match = {
   date: string; // Stored as ISO string
   time: string;
   venue: string;
+  venueId?: string;
+  courtId?: string;
   maxParticipants: number;
   matchType?: 'public' | 'private';
   duration: number;
@@ -26,6 +28,7 @@ export type Match = {
   status?: 'upcoming' | 'completed' | 'cancelled' | 'full';
   participants: string[]; // List of user UIDs for easy counting
   isPublicAndUpcoming?: boolean; // New field for efficient querying
+  createdAt: any; // serverTimestamp
 };
 
 export type Participant = {

@@ -16,8 +16,7 @@ function ConfirmationContent() {
     const details = useMemo(() => ({
         matchType: searchParams.get('matchType') || 'public',
         sport: searchParams.get('sport') || 'match',
-        // Generate a dummy match ID for the link
-        matchId: `match_${Math.random().toString(36).substr(2, 9)}`,
+        matchId: searchParams.get('matchId') || 'new_match',
     }), [searchParams]);
 
     const shareableLink = `${window.location.origin}/match/${details.matchId}`;

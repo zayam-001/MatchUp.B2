@@ -22,9 +22,10 @@ function PaymentPageContent() {
     const { toast } = useToast();
     const [formattedDate, setFormattedDate] = useState('');
 
+    // Reconstruct the match details from search params
     const matchDetails = {
         sport: searchParams.get('sport') || '',
-        date: searchParams.get('date') || '',
+        date: searchParams.get('date') || new Date().toISOString(),
         time: searchParams.get('time') || '',
         duration: Number(searchParams.get('duration')) || 90,
         venue: searchParams.get('venueName') || '',
@@ -35,7 +36,7 @@ function PaymentPageContent() {
         maxParticipants: Number(searchParams.get('maxParticipants')) || 2,
         city: searchParams.get('city') || '',
     };
-
+    
     useEffect(() => {
         if (matchDetails.date) {
             setFormattedDate(format(new Date(matchDetails.date), 'EEEE, d MMMM yyyy'));
@@ -59,7 +60,14 @@ function PaymentPageContent() {
         }
 
         try {
-            const { matchId } = await createMatch(matchDetails, user.uid);
+            // The data passed to createMatch must match the Omit type
+            const matchCreationData = {
+                ...matchDetails,
+                venueId: searchParams.get('venueId') || '',
+                courtId: searchParams.get('courtId') || '',
+            };
+
+            const { matchId } = await createMatch(matchCreationData, user.uid);
             
             const confirmationParams = new URLSearchParams();
             confirmationParams.set('matchType', matchDetails.matchType || 'public');

@@ -10,7 +10,7 @@ import { collection, doc, runTransaction, serverTimestamp, writeBatch } from "fi
 import { matches as dummyMatches } from "@/lib/placeholder-data";
 
 // Match data coming from the form, omitting fields that will be generated
-type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants'>;
+type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt'>;
 
 export async function createMatch(matchData: MatchCreationData, uid: string) {
     if (!uid) {
@@ -21,7 +21,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
         const matchId = await runTransaction(db, async (transaction) => {
             // 1. Create the main match document
             const newMatchRef = doc(collection(db, "matches"));
-            const newMatchData = {
+            const newMatchData: Omit<Match, 'id'> = {
                 ...matchData,
                 creatorId: uid,
                 status: 'upcoming',
