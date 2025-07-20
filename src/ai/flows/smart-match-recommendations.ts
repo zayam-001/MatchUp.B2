@@ -23,6 +23,7 @@ const RecommendedMatchSchema = z.object({
     city: z.string().describe('The city where the match is located.'),
     skillLevel: z.string().describe('The required skill level for the match.'),
     reason: z.string().describe('A brief, compelling reason (1-2 sentences) why this match is a good fit for the user, based on their history.'),
+    suggestedVenues: z.array(z.string()).describe("A list of 2-3 specific venue names from the 'Available Matches' list that are suitable for this recommendation."),
 });
 
 const SmartMatchRecommendationsOutputSchema = z.object({
@@ -43,6 +44,7 @@ const prompt = ai.definePrompt({
 Analyze the user's engagement history and the list of available matches.
 Based on this analysis, generate a list of 3 recommended matches that are the best fit for the user.
 For each recommendation, provide a compelling reason why it's a good match, referencing their past activities or stated preferences.
+For each recommendation, you MUST also suggest 2-3 specific venue names from the provided "Available Matches" list.
 
 The output must be a JSON object that conforms to the provided schema.
 

@@ -3,16 +3,31 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Users, Loader2, Database } from 'lucide-react';
-import SmartRecommendations from '@/components/smart-recommendations';
+import { PlusCircle, Users, Loader2, Database, Wand2, ArrowRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { runSmartMatchRecommendations } from '@/app/actions/ai-actions';
+import { Badge } from '@/components/ui/badge';
 
+type RecommendedMatch = {
+  sport: string;
+  city: string;
+  skillLevel: string;
+  reason: string;
+  suggestedVenues: string[];
+}
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [recommendations, setRecommendations] = useState<RecommendedMatch[]>([]);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Placeholder data for the new sections
   const adBanners = [
@@ -51,6 +66,40 @@ export default function DashboardPage() {
     { id: 3, venue: 'Lahore Gymkhana', sport: 'Tennis', discount: '25% off', time: 'Today, 5-6 PM' },
   ];
 
+  const handleGetRecommendations = async () => {
+    setLoadingRecommendations(true);
+    setRecommendations([]);
+    try {
+      const result = await runSmartMatchRecommendations();
+      setRecommendations(result.recommendedMatches || []);
+      setIsDialogOpen(true);
+    } catch (error) {
+      console.error("Failed to get recommendations:", error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "Could not get AI recommendations. Please try again.",
+      });
+    } finally {
+      setLoadingRecommendations(false);
+    }
+  };
+
+  const handleExploreVenues = (sport: string, city: string) => {
+    const params = new URLSearchParams();
+    params.append('sport', sport);
+    params.append('city', city);
+    // Add other default or placeholder values needed by select-venue and subsequent pages
+    params.append('date', new Date().toISOString());
+    params.append('time', '18:00');
+    params.append('duration', '90');
+    params.append('matchType', 'public');
+    params.append('pmsEnabled', 'false');
+
+    setIsDialogOpen(false);
+    router.push(`/create-match/select-venue?${params.toString()}`);
+  }
+
   return (
     <div className="space-y-8">
        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
@@ -74,7 +123,71 @@ export default function DashboardPage() {
         </div>
       </div>
       
-      <SmartRecommendations />
+      <Card className="bg-card">
+        <CardHeader>
+          <div className="flex items-center gap-4">
+              <div className="bg-accent/20 p-3 rounded-full">
+                  <Wand2 className="h-6 w-6 text-accent" />
+              </div>
+              <div>
+                  <CardTitle className="font-headline">Smart Recommendations</CardTitle>
+                  <CardDescription>Let our AI find the perfect matches for you.</CardDescription>
+              </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Button onClick={handleGetRecommendations} disabled={loadingRecommendations} className="bg-accent hover:bg-accent/90">
+          {loadingRecommendations ? (
+              <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Analyzing...
+              </>
+          ) : (
+              "Get AI Recommendations"
+          )}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="max-w-4xl">
+              <DialogHeader>
+                  <DialogTitle className="font-headline text-2xl">Here are your top picks!</DialogTitle>
+                  <DialogDescription>Based on your activity, we think you'll enjoy these matches.</DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 py-4 max-h-[60vh] overflow-y-auto">
+                  {recommendations.map((rec, index) => (
+                      <Card key={index} className="p-4 bg-background flex flex-col">
+                          <div className="flex-grow">
+                            <h4 className="font-bold">{rec.sport} in {rec.city}</h4>
+                            <Badge variant="secondary" className="mt-2">{rec.skillLevel}</Badge>
+                            <p className="text-sm text-muted-foreground mt-3">{rec.reason}</p>
+                            <div className="mt-4">
+                              <p className="text-xs font-semibold text-muted-foreground uppercase">Top Venues</p>
+                              <ul className="list-disc list-inside text-sm mt-1">
+                                {rec.suggestedVenues.map((venue, vIndex) => (
+                                  <li key={vIndex}>{venue}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                          <Button 
+                            className="w-full mt-4 bg-primary/90 hover:bg-primary"
+                            onClick={() => handleExploreVenues(rec.sport, rec.city)}
+                          >
+                            Explore Venues <ArrowRight className="ml-2 h-4 w-4" />
+                          </Button>
+                      </Card>
+                  ))}
+              </div>
+              <DialogFooter>
+                  <DialogClose asChild>
+                      <Button type="button" variant="secondary">Close</Button>
+                  </DialogClose>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
+
 
       {/* Ad Banners Section */}
       <Carousel
