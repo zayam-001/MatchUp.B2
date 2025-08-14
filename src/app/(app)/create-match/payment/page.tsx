@@ -100,7 +100,7 @@ function PaymentPageContent() {
                 </Button>
             </div>
             <div className="grid md:grid-cols-2 gap-8">
-                <div>
+                <div className="space-y-6">
                     <Card>
                         <CardHeader>
                             <CardTitle className="font-headline">Booking Summary</CardTitle>

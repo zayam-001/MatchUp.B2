@@ -71,6 +71,9 @@ export default function MatchDetailsPage() {
             const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.timestamp?.toDate() - b.timestamp?.toDate());
             setMessages(msgs);
             setLoadingChat(false);
+        }, (error) => {
+            console.error("Error fetching chat messages:", error);
+            setLoadingChat(false);
         });
 
         return () => {
@@ -194,11 +197,11 @@ export default function MatchDetailsPage() {
                 <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
-                <h1 className="text-3xl font-bold font-headline">{match.sport} Match</h1>
-                <p className="text-muted-foreground">Details for match #{match.id.substring(0, 6)}</p>
+                <h1 className="text-2xl sm:text-3xl font-bold font-headline">{match.sport} Match</h1>
+                <p className="text-muted-foreground text-sm">Details for match #{match.id.substring(0, 6)}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 self-end sm:self-center">
             {canJoin && (
               <Button onClick={handleJoin} disabled={isSubmitting}>
                 <LogIn className="mr-2 h-4 w-4" />
@@ -254,7 +257,7 @@ export default function MatchDetailsPage() {
        </div>
 
       <div className="grid md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 space-y-6">
+        <div className="md:col-span-3 lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
                 <CardTitle className="flex items-center justify-between">
@@ -332,7 +335,7 @@ export default function MatchDetailsPage() {
                 </CardContent>
             </Card>
         </div>
-        <div className="space-y-6">
+        <div className="md:col-span-3 lg:col-span-1 space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>Participants ({match.participants.length})</CardTitle>

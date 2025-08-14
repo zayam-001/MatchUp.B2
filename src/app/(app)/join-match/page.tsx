@@ -85,7 +85,7 @@ export default function JoinMatchPage() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     <Select value={selectedCity} onValueChange={setSelectedCity}>
                         <SelectTrigger>
                             <SelectValue placeholder="Filter by city" />
@@ -132,7 +132,7 @@ export default function JoinMatchPage() {
             </div>
             
             {loading ? (
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {[...Array(8)].map((_, i) => (
                         <Card key={i} className="space-y-4 p-4">
                             <div className="flex justify-between items-center">
@@ -151,7 +151,7 @@ export default function JoinMatchPage() {
                     ))}
                 </div>
             ) : filteredMatches.length > 0 ? (
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {filteredMatches.map(match => (
                         <MatchCard key={match.id} match={match} />
                     ))}

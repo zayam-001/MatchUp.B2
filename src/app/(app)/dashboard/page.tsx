@@ -104,17 +104,17 @@ export default function DashboardPage() {
     <div className="space-y-8">
        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Dashboard</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold font-headline">Dashboard</h1>
           <p className="text-muted-foreground">Your hub for all things sports.</p>
         </div>
-        <div className="flex items-center gap-4">
-            <Button asChild size="lg">
+        <div className="flex items-center gap-2 sm:gap-4">
+            <Button asChild size="lg" className="flex-1 sm:flex-initial">
                 <Link href="/create-match">
                     <PlusCircle className="mr-2 h-5 w-5" />
                     Create Match
                 </Link>
             </Button>
-            <Button asChild size="lg" className="bg-accent hover:bg-accent/90">
+            <Button asChild size="lg" className="bg-accent hover:bg-accent/90 flex-1 sm:flex-initial">
                 <Link href="/join-match">
                     <Users className="mr-2 h-5 w-5" />
                     Join Match
@@ -202,19 +202,19 @@ export default function DashboardPage() {
             <CarouselItem key={banner.id}>
               <div className="p-1">
                 <Card className="overflow-hidden border-2 border-primary/20">
-                  <div className="relative aspect-[24/9] w-full bg-black/10">
+                  <div className="relative aspect-[16/9] sm:aspect-[24/9] w-full bg-black/10">
                     <Image 
                       src={banner.imageUrl} 
                       alt={banner.title} 
                       fill 
-                      className="object-contain"
+                      className="object-cover"
                       data-ai-hint={banner.imageHint}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    <div className="absolute bottom-0 left-0 p-6 text-white">
-                        <h3 className="text-3xl font-bold font-headline">{banner.title}</h3>
-                        <p className="mt-2 max-w-lg">{banner.description}</p>
-                         <Button className="mt-4" size="lg">{banner.cta}</Button>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                    <div className="absolute bottom-0 left-0 p-4 md:p-6 text-white">
+                        <h3 className="text-xl sm:text-3xl font-bold font-headline">{banner.title}</h3>
+                        <p className="mt-1 sm:mt-2 max-w-lg text-xs sm:text-base">{banner.description}</p>
+                         <Button className="mt-2 sm:mt-4" size="sm" sm-size="lg">{banner.cta}</Button>
                     </div>
                   </div>
                 </Card>
@@ -222,8 +222,8 @@ export default function DashboardPage() {
             </CarouselItem>
           ))}
         </CarouselContent>
-        <CarouselPrevious className="left-4" />
-        <CarouselNext className="right-4" />
+        <CarouselPrevious className="left-2 sm:left-4" />
+        <CarouselNext className="right-2 sm:right-4" />
       </Carousel>
       
       {/* Upcoming Tournaments Section */}
@@ -235,12 +235,12 @@ export default function DashboardPage() {
         <CardContent>
           <div className="space-y-4">
             {tournaments.map(t => (
-              <div key={t.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary">
+              <div key={t.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-lg bg-secondary gap-2">
                 <div>
                     <p className="font-semibold">{t.name}</p>
                     <p className="text-sm text-muted-foreground">{t.date}</p>
                 </div>
-                <Button variant="ghost">View Details</Button>
+                <Button variant="ghost" size="sm" className="self-end sm:self-center">View Details</Button>
               </div>
             ))}
           </div>
@@ -254,7 +254,7 @@ export default function DashboardPage() {
           <CardDescription>Grab these limited-time offers before they're gone.</CardDescription>
         </CardHeader>
         <CardContent>
-           <div className="grid gap-4 md:grid-cols-3">
+           <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
             {discountedSlots.map(s => (
                 <div key={s.id} className="border p-4 rounded-lg bg-background">
                     <p className="font-bold text-primary">{s.discount}</p>

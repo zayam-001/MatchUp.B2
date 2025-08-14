@@ -23,7 +23,7 @@ import { useRouter } from 'next/navigation';
 function ProfileSkeleton() {
     return (
          <div className="grid gap-8 md:grid-cols-3">
-            <div className="md:col-span-1">
+            <div className="md:col-span-1 space-y-8">
                 <Card>
                     <CardHeader className="items-center text-center">
                         <Skeleton className="h-24 w-24 rounded-full mb-4" />
@@ -243,24 +243,22 @@ export default function ProfilePage() {
             <div className="grid gap-8 md:grid-cols-3 relative">
                  {!isComplete && <IncompleteProfileLock />}
 
-                <div className={!isComplete ? 'filter blur-sm pointer-events-none' : ''}>
-                    <div className="md:col-span-1">
-                        <Card>
-                            <CardHeader className="items-center text-center">
-                                <Avatar className="h-24 w-24 mb-4">
-                                    <AvatarFallback className="text-3xl">{fallbackLetter}</AvatarFallback>
-                                </Avatar>
-                                <CardTitle className="font-headline">{formData.displayName || "New User"}</CardTitle>
-                                <CardDescription className="text-muted-foreground">
-                                    {email}
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="text-sm space-y-3">
-                                <p><span className="font-semibold text-muted-foreground">Gender:</span> {formData.gender || 'Not Set'}</p>
-                                <p><span className="font-semibold text-muted-foreground">Skill:</span> {formData.skillLevel || 'Not Set'}</p>
-                            </CardContent>
-                        </Card>
-                    </div>
+                <div className={`md:col-span-1 space-y-8 ${!isComplete ? 'filter blur-sm pointer-events-none' : ''}`}>
+                    <Card>
+                        <CardHeader className="items-center text-center">
+                            <Avatar className="h-24 w-24 mb-4">
+                                <AvatarFallback className="text-3xl">{fallbackLetter}</AvatarFallback>
+                            </Avatar>
+                            <CardTitle className="font-headline">{formData.displayName || "New User"}</CardTitle>
+                            <CardDescription className="text-muted-foreground">
+                                {email}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="text-sm space-y-3">
+                            <p><span className="font-semibold text-muted-foreground">Gender:</span> {formData.gender || 'Not Set'}</p>
+                            <p><span className="font-semibold text-muted-foreground">Skill:</span> {formData.skillLevel || 'Not Set'}</p>
+                        </CardContent>
+                    </Card>
                 </div>
                 <div className={`md:col-span-2 space-y-8 ${!isComplete ? 'filter blur-sm pointer-events-none' : ''}`}>
                     <Card>
@@ -286,7 +284,7 @@ export default function ProfilePage() {
                             </div>
                         </CardHeader>
                         <CardContent className="space-y-6">
-                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="displayName">Display Name</Label>
                                     <Input 
@@ -352,7 +350,7 @@ export default function ProfilePage() {
                                     </Select>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="phoneNumber">Mobile Number</Label>
                                     <div className="flex gap-2">
@@ -379,7 +377,7 @@ export default function ProfilePage() {
                                     />
                                 </div>
                             </div>
-                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <Label htmlFor="city">City of Residence</Label>
                                     <Select value={formData.city || ''} onValueChange={val => setFormData(p => ({...p, city: val}))} disabled={!isEditing || isSaving}>
