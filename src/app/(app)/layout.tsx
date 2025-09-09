@@ -1,10 +1,9 @@
 
-
 'use client';
 
 import { type ReactNode } from "react";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
-import { Home, User, Settings, Award, ClipboardList, ShoppingCart, Clapperboard, PlusCircle } from "lucide-react";
+import { Home, User, Award, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { MatchUpLogo } from "@/components/matchup-logo";
 import { AuthProvider } from "@/context/auth-provider";
@@ -38,43 +37,11 @@ function AppContent({ children }: { children: ReactNode }) {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-               <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/video-analysis">
-                    <Clapperboard />
-                    <span>Video Analysis</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/ecommerce">
-                    <ShoppingCart />
-                    <span>Store</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/leaderboard">
-                    <Award />
-                    <span>Leaderboard</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <Link href="/profile">
                     <User />
                     <span>Profile</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="#">
-                    <Settings />
-                    <span>Settings</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
