@@ -1,6 +1,6 @@
 
 import type { ComponentType } from "react";
-import { Bike, Mountain, Waves, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, Swords, Puzzle, Gamepad2, Music4 } from 'lucide-react';
+import { Bike, Mountain, Waves, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, Puzzle, Gamepad2, Music4 } from 'lucide-react';
 import { BadmintonIcon } from "@/components/icons/badminton-icon";
 import { BasketballIcon } from "@/components/icons/basketball-icon";
 import { GolfIcon } from "@/components/icons/golf-icon";
@@ -9,6 +9,7 @@ import { ParasportsIcon } from "@/components/icons/parasports-icon";
 import { TableTennisIcon } from "@/components/icons/table-tennis-icon";
 import { TennisIcon } from "@/components/icons/tennis-icon";
 import { HandPlatter } from "@/components/icons/hand-platter-icon";
+import { CricketIcon } from "@/components/icons/cricket-icon";
 
 export const sportsList: {name: string, icon: ComponentType<any>}[] = [
     { name: 'BMX', icon: Bike },
@@ -31,7 +32,7 @@ export const sportsList: {name: string, icon: ComponentType<any>}[] = [
     { name: 'Tennis', icon: TennisIcon },
     { name: 'Basketball', icon: BasketballIcon },
     { name: 'Zumba', icon: Music4 },
-    { name: 'Cricket', icon: Swords },
+    { name: 'Cricket', icon: CricketIcon },
     { name: 'Chess', icon: Puzzle },
     { name: 'E-sports', icon: Gamepad2 },
     { name: 'Salsa', icon: Music4 }

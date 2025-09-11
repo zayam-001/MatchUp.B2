@@ -4,7 +4,7 @@
 import type { ComponentProps } from 'react';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, CircleDot, Target, Swords, Puzzle, Gamepad2, Music4 } from 'lucide-react';
+import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, CircleDot, Target, Puzzle, Gamepad2, Music4 } from 'lucide-react';
 import { BadmintonIcon } from '@/components/icons/badminton-icon';
 import { BasketballIcon } from '@/components/icons/basketball-icon';
 import { GolfIcon } from '@/components/icons/golf-icon';
@@ -13,6 +13,7 @@ import { ParasportsIcon } from '@/components/icons/parasports-icon';
 import { TableTennisIcon } from '@/components/icons/table-tennis-icon';
 import { TennisIcon } from '@/components/icons/tennis-icon';
 import { HandPlatter } from '@/components/icons/hand-platter-icon';
+import { CricketIcon } from '@/components/icons/cricket-icon';
 
 const SPORTS_LIST = [
     { name: 'BMX', icon: Bike },
@@ -35,7 +36,7 @@ const SPORTS_LIST = [
     { name: 'Tennis', icon: TennisIcon },
     { name: 'Basketball', icon: BasketballIcon },
     { name: 'Zumba', icon: Music4 },
-    { name: 'Cricket', icon: Swords },
+    { name: 'Cricket', icon: CricketIcon },
     { name: 'Chess', icon: Puzzle },
     { name: 'E-sports', icon: Gamepad2 },
     { name: 'Salsa', icon: Music4 }
