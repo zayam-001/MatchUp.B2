@@ -43,8 +43,8 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
                 joinedAt: serverTimestamp(),
                 attendanceStatus: 'pending',
                 status: 'confirmed',
-                paymentStatus: matchData.pmsEnabled ? 'unpaid' : 'paid',
-                protectionPaid: false,
+                paymentStatus: 'paid', // Creator is considered paid
+                protectionPaid: matchData.pmsEnabled, // Creator's protection is implicitly paid
             };
             transaction.set(participantRef, participantData);
             

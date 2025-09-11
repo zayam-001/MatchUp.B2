@@ -21,16 +21,15 @@ export interface Match {
   date: any; 
   time: string;
   duration: number;
-  totalCost: number;
-  bankDetails: string;
-  status: 'upcoming' | 'full' | 'in-progress' | 'completed' | 'cancelled';
-  scoringType: 'individual' | 'team';
-  createdAt?: any; // serverTimestamp
-  participants: string[]; // Array of user UIDs
   maxParticipants: number;
   matchType: 'public' | 'private';
   pmsEnabled: boolean;
   skillLevel: string;
+  bankDetails?: string;
+  totalCost?: number;
+  status: 'upcoming' | 'full' | 'in-progress' | 'completed' | 'cancelled';
+  createdAt?: any; // serverTimestamp
+  participants: string[]; // Array of user UIDs
   isPublicAndUpcoming?: boolean; // For Firestore queries
 }
 

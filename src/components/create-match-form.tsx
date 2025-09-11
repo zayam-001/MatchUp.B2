@@ -52,6 +52,7 @@ const formSchema = z.object({
   skillLevel: z.string({ required_error: "Please select a skill level."}),
   matchType: z.enum(["public", "private"]).default("public"),
   pmsEnabled: z.boolean().default(false),
+  totalCost: z.coerce.number().min(0, { message: "Total cost cannot be negative." }).optional(),
   bankDetails: z.string().optional(),
 }).refine(data => !data.pmsEnabled || (data.pmsEnabled && data.bankDetails && data.bankDetails.length > 10), {
     message: "Bank details are required for PMS-enabled matches.",
@@ -80,6 +81,7 @@ export function CreateMatchForm() {
       skillLevel: "All Levels",
       matchType: "public",
       pmsEnabled: false,
+      totalCost: 0,
       bankDetails: "",
     },
   });
@@ -141,6 +143,10 @@ export function CreateMatchForm() {
   }
   
   const pmsEnabled = form.watch('pmsEnabled');
+  const totalCost = form.watch('totalCost') || 0;
+  const maxParticipants = form.watch('maxParticipants') || 1;
+  const costPerPlayer = maxParticipants > 0 ? (totalCost / maxParticipants).toFixed(2) : 0;
+
 
   return (
     <Card>
@@ -363,6 +369,25 @@ export function CreateMatchForm() {
                         </FormItem>
                     )}
                 />
+            </div>
+            <div className="grid md:grid-cols-2 gap-6 items-end">
+                <FormField
+                    control={form.control}
+                    name="totalCost"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Total Match Cost (PKR)</FormLabel>
+                        <FormControl>
+                            <Input type="number" placeholder="e.g., 4000" {...field} disabled={loading}/>
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <div className="rounded-md border bg-muted p-3 text-sm h-10 flex items-center">
+                    <span className="text-muted-foreground">Cost Per Player:</span>
+                    <span className="font-semibold ml-2">PKR {costPerPlayer}</span>
+                </div>
             </div>
              <FormField
                 control={form.control}
