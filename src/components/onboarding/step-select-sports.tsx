@@ -4,7 +4,7 @@
 import type { ComponentProps } from 'react';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, CircleDot, Target, Puzzle, Gamepad2, Music4 } from 'lucide-react';
+import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, Puzzle, Gamepad2, Music4 } from 'lucide-react';
 import { BadmintonIcon } from '@/components/icons/badminton-icon';
 import { BasketballIcon } from '@/components/icons/basketball-icon';
 import { GolfIcon } from '@/components/icons/golf-icon';
@@ -12,7 +12,6 @@ import { PadelIcon } from '@/components/icons/padel-icon';
 import { ParasportsIcon } from '@/components/icons/parasports-icon';
 import { TableTennisIcon } from '@/components/icons/table-tennis-icon';
 import { TennisIcon } from '@/components/icons/tennis-icon';
-import { HandPlatter } from '@/components/icons/hand-platter-icon';
 import { CricketIcon } from '@/components/icons/cricket-icon';
 import { FootballIcon } from '@/components/icons/football-icon';
 
@@ -25,7 +24,7 @@ const SPORTS_LIST = [
     { name: 'Badminton', icon: BadmintonIcon },
     { name: 'Gym', icon: Dumbbell },
     { name: 'Pilates', icon: HeartPulse },
-    { name: 'Yoga', icon: HandPlatter },
+    { name: 'Yoga', icon: PersonStanding },
     { name: 'Beach Tennis', icon: TennisIcon },
     { name: 'Running', icon: Footprints },
     { name: 'Cycling', icon: Bike },
