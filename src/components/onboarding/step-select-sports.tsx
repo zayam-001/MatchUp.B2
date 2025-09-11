@@ -4,7 +4,7 @@
 import type { ComponentProps } from 'react';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, Goal, CircleDot, Target, Puzzle, Gamepad2, Music4 } from 'lucide-react';
+import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, CircleDot, Target, Puzzle, Gamepad2, Music4 } from 'lucide-react';
 import { BadmintonIcon } from '@/components/icons/badminton-icon';
 import { BasketballIcon } from '@/components/icons/basketball-icon';
 import { GolfIcon } from '@/components/icons/golf-icon';
@@ -14,6 +14,7 @@ import { TableTennisIcon } from '@/components/icons/table-tennis-icon';
 import { TennisIcon } from '@/components/icons/tennis-icon';
 import { HandPlatter } from '@/components/icons/hand-platter-icon';
 import { CricketIcon } from '@/components/icons/cricket-icon';
+import { FootballIcon } from '@/components/icons/football-icon';
 
 const SPORTS_LIST = [
     { name: 'BMX', icon: Bike },
@@ -29,7 +30,7 @@ const SPORTS_LIST = [
     { name: 'Running', icon: Footprints },
     { name: 'Cycling', icon: Bike },
     { name: 'Squash', icon: Disc },
-    { name: 'Football', icon: Goal },
+    { name: 'Football', icon: FootballIcon },
     { name: 'Volleyball', icon: Volleyball },
     { name: 'Golf', icon: GolfIcon },
     { name: 'Padel', icon: PadelIcon },
