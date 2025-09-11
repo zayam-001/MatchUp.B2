@@ -8,6 +8,7 @@ export interface UserProfile {
   wins: number;
   losses: number;
   leaderboardPoints: number;
+  profileComplete: boolean;
 }
 
 export interface Match {
@@ -15,12 +16,14 @@ export interface Match {
   creatorId: string;
   sport: string;
   venue: string;
-  time: any; // serverTimestamp
+  time: any; // Can be a Date object on the client, and a serverTimestamp on the server
   totalCost: number;
   bankDetails: string;
-  status: 'open' | 'in-progress' | 'completed';
+  status: 'open' | 'in-progress' | 'completed' | 'cancelled';
   scoringType: 'individual' | 'team';
   createdAt: any; // serverTimestamp
+  participants: string[]; // Array of user UIDs
+  maxParticipants: number;
 }
 
 export interface JoinRequest {
@@ -32,16 +35,18 @@ export interface JoinRequest {
 }
 
 export interface Participant {
-  id: string; // Document ID, should be the same as playerId
-  playerId: string;
-  attendance: 'present' | 'absent';
-  score: number;
-  team: 'A' | 'B' | null; // Null for individual scoring
+  userId: string; // Document ID, should be the same as playerId
+  displayName: string;
+  joinedAt: any; // serverTimestamp
+  attendance: 'present' | 'absent' | 'pending';
+  score?: number;
+  team?: 'A' | 'B' | null; // Null for individual scoring
 }
 
 export interface ChatMessage {
   id: string; // Document ID
   senderId: string;
+  senderName: string;
   message: string;
-  createdAt: any; // serverTimestamp
+  timestamp: any; // serverTimestamp
 }
