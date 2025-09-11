@@ -1,6 +1,6 @@
 
 import type { ComponentType } from "react";
-import { Bike, Mountain, Waves, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, Puzzle, Gamepad2, Music4 } from 'lucide-react';
+import { Bike, Mountain, Waves, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, Futbol, Puzzle, Gamepad2, Music4 } from 'lucide-react';
 import { BadmintonIcon } from "@/components/icons/badminton-icon";
 import { BasketballIcon } from "@/components/icons/basketball-icon";
 import { GolfIcon } from "@/components/icons/golf-icon";
@@ -25,7 +25,7 @@ export const sportsList: {name: string, icon: ComponentType<any>}[] = [
     { name: 'Running', icon: Footprints },
     { name: 'Cycling', icon: Bike },
     { name: 'Squash', icon: Disc },
-    { name: 'Football', icon: Disc },
+    { name: 'Football', icon: Futbol },
     { name: 'Volleyball', icon: Volleyball },
     { name: 'Golf', icon: GolfIcon },
     { name: 'Padel', icon: PadelIcon },
