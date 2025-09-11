@@ -10,7 +10,7 @@ import Link from "next/link";
 import { createUserWithEmailAndPassword, updateProfile, type User } from "firebase/auth";
 import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
-import { saveUserProfile } from "@/services/user-service";
+import { createUserProfile } from "@/services/user-service";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -61,13 +61,12 @@ export function SignupForm() {
   });
   
   const handleSignUpSuccess = async (user: User) => {
-    // This will create a profile if it doesn't exist.
-    await saveUserProfile(user, { displayName: user.displayName, email: user.email });
+    await createUserProfile(user);
     toast({
         title: "Sign Up Successful",
-        description: "Let's complete your profile...",
+        description: "Welcome to MatchUp! Redirecting to your dashboard...",
     });
-    router.push('/onboarding');
+    router.push('/dashboard');
   }
 
 
@@ -138,7 +137,6 @@ export function SignupForm() {
             await updateProfile(userCredential.user, {
                 displayName: values.name
             });
-            // Important: We need to pass the updated user object to the success handler
             await handleSignUpSuccess(userCredential.user);
           } catch (profileError) {
               console.error("Failed to update profile:", profileError);
@@ -147,8 +145,7 @@ export function SignupForm() {
                   title: "Profile Update Failed",
                   description: "Your account was created, but we couldn't set your name. You can update it in your profile later.",
               });
-              // Still proceed to onboarding
-              router.push("/onboarding");
+              router.push("/dashboard");
           }
       } else {
         throw new Error("User creation failed unexpectedly.");

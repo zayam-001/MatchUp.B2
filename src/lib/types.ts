@@ -1,89 +1,47 @@
-
-
-export type User = {
-  id: string;
-  name: string | null;
-  email: string | null;
-  avatarUrl: string | null;
-  skillLevel?: 'Beginner' | 'Skilled Beginner' | 'Lower Intermediate' | 'Intermediate' | 'Upper Intermediate' | 'Advance' | 'Expert';
-  "data-ai-hint"?: string;
-};
-
-export type Match = {
-  id: string;
-  creatorId: string;
-  sport: string;
-  city: string;
-  skillLevel: 'Beginner' | 'Skilled Beginner' | 'Lower Intermediate' | 'Intermediate' | 'Upper Intermediate' | 'Advance' | 'Expert' | 'All Levels';
-  date: string; // Stored as ISO string
-  time: string;
-  venue: string;
-  venueId?: string;
-  courtId?: string;
-  maxParticipants: number;
-  matchType?: 'public' | 'private';
-  duration: number;
-  pmsEnabled?: boolean;
-  pricePerHour?: number; // Added this from the creation flow
-  status?: 'upcoming' | 'completed' | 'cancelled' | 'full';
-  participants: string[]; // List of user UIDs for easy counting
-  isPublicAndUpcoming?: boolean; // New field for efficient querying
+export interface UserProfile {
+  name: string;
+  email: string;
+  sportPreferences: string[];
   createdAt: any; // serverTimestamp
-};
-
-export type Participant = {
-  userId: string;
-  displayName: string;
-  joinedAt: any; // serverTimestamp
-  status: 'confirmed' | 'cancelled';
-  paymentStatus?: 'paid' | 'unpaid';
-  protectionPaid?: boolean;
-  attendanceStatus?: 'pending' | 'attended' | 'no-show';
-};
-
-export type LeaderboardProfile = {
-  id: string;
-  displayName: string;
-  avatarUrl: string;
-  skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro' | 'National';
-  wins: number;
-  attendanceRate: number;
+  attendanceCount: number;
   matchesPlayed: number;
-  loyaltyScore: number;
-  homeVenue: string;
-};
-
-export type Venue = {
-  id: string;
-  name: string;
-  city: string;
-  area: string;
-  rating: number;
-  sports: string[];
-  courts: Court[];
-  imageUrl: string;
-  imageHint: string;
-};
-
-export type Court = {
-  id: string;
-  name: string;
-  pricePerHour: number;
-};
-
-export interface Product {
-  id: string;
-  name: string;
-  price: number;
-  imageUrl: string;
-  imageHint: string;
+  wins: number;
+  losses: number;
+  leaderboardPoints: number;
 }
 
-export interface Store {
-  id: string;
-  name: string;
-  imageUrl: string;
-  imageHint: string;
-  rating: number;
-  reviewCount: number;
+export interface Match {
+  id: string; // Document ID
+  creatorId: string;
+  sport: string;
+  venue: string;
+  time: any; // serverTimestamp
+  totalCost: number;
+  bankDetails: string;
+  status: 'open' | 'in-progress' | 'completed';
+  scoringType: 'individual' | 'team';
+  createdAt: any; // serverTimestamp
+}
+
+export interface JoinRequest {
+  id: string; // Document ID
+  playerId: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: any; // serverTimestamp
+  expiresAt: any; // serverTimestamp
+}
+
+export interface Participant {
+  id: string; // Document ID, should be the same as playerId
+  playerId: string;
+  attendance: 'present' | 'absent';
+  score: number;
+  team: 'A' | 'B' | null; // Null for individual scoring
+}
+
+export interface ChatMessage {
+  id: string; // Document ID
+  senderId: string;
+  message: string;
+  createdAt: any; // serverTimestamp
 }

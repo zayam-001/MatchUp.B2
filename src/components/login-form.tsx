@@ -10,7 +10,7 @@ import Link from "next/link";
 import { signInWithEmailAndPassword, type User } from "firebase/auth";
 import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
-import { getUserProfile, saveUserProfile } from "@/services/user-service";
+import { getUserProfile, createUserProfile } from "@/services/user-service";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -58,17 +58,13 @@ export function LoginForm() {
   });
 
   const handleSignInSuccess = async (user: User) => {
-    // This will create a profile if it doesn't exist.
-    await saveUserProfile(user, { displayName: user.displayName, email: user.email });
-    
     const profile = await getUserProfile(user.uid);
-    if(profile && profile.profileComplete) {
-        toast({ title: "Login Successful", description: "Redirecting to your dashboard..." });
-        router.push('/dashboard');
-    } else {
-        toast({ title: "Login Successful", description: "Let's complete your profile..." });
-        router.push('/onboarding');
+    if (!profile) {
+      // This case is for users who signed up with Google but didn't get a profile created.
+      await createUserProfile(user);
     }
+    toast({ title: "Login Successful", description: "Redirecting to your dashboard..." });
+    router.push('/dashboard');
   }
 
   const handleGoogleSignIn = async () => {
