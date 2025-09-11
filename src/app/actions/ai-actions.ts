@@ -29,7 +29,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
             const newMatchData: Omit<Match, 'id'> = {
                 ...matchData,
                 creatorId: uid,
-                status: 'open',
+                status: 'upcoming',
                 createdAt: serverTimestamp(),
                 participants: [uid], // Add creator to the participants list
             };
@@ -41,7 +41,10 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
                 userId: uid,
                 displayName: userProfile.name || 'Match Creator',
                 joinedAt: serverTimestamp(),
-                attendance: 'pending',
+                attendanceStatus: 'pending',
+                status: 'confirmed',
+                paymentStatus: matchData.pmsEnabled ? 'unpaid' : 'paid',
+                protectionPaid: false,
             };
             transaction.set(participantRef, participantData);
             

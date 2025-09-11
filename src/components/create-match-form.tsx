@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,18 +34,28 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/auth-provider";
 import { createMatch } from "@/app/actions/ai-actions";
+import { CITIES } from "@/lib/location-data";
+import { skillLevels } from "@/lib/onboarding-data";
+import { Switch } from "@/components/ui/switch";
 
 const formSchema = z.object({
   sport: z.string({ required_error: "Please select a sport." }),
+  city: z.string({ required_error: "Please select a city." }),
   venue: z.string().min(3, { message: "Venue name is required." }),
+  address: z.string().min(5, { message: "Please provide a valid address." }),
   date: z.date({
     required_error: "A date for the match is required.",
   }),
   time: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, { message: "Invalid time format. Use HH:MM." }),
+  duration: z.coerce.number().int().min(30, { message: "Duration must be at least 30 minutes." }),
   maxParticipants: z.coerce.number().int().min(2, { message: "Must have at least 2 participants." }),
-  totalCost: z.coerce.number().min(0, { message: "Cost must be a positive number." }),
-  bankDetails: z.string().min(10, { message: "Please provide payment details." }),
-  scoringType: z.enum(["individual", "team"]).default("individual"),
+  skillLevel: z.string({ required_error: "Please select a skill level."}),
+  matchType: z.enum(["public", "private"]).default("public"),
+  pmsEnabled: z.boolean().default(false),
+  bankDetails: z.string().optional(),
+}).refine(data => !data.pmsEnabled || (data.pmsEnabled && data.bankDetails && data.bankDetails.length > 10), {
+    message: "Bank details are required for PMS-enabled matches.",
+    path: ["bankDetails"],
 });
 
 type MatchFormData = z.infer<typeof formSchema>;
@@ -61,14 +71,35 @@ export function CreateMatchForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       sport: "",
+      city: "",
       venue: "",
+      address: "",
       time: "18:00",
+      duration: 90,
       maxParticipants: 4,
-      totalCost: 0,
+      skillLevel: "All Levels",
+      matchType: "public",
+      pmsEnabled: false,
       bankDetails: "",
-      scoringType: "individual",
     },
   });
+
+  const handleGetLocation = () => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    // This is a placeholder for a real reverse geocoding API
+                    toast({ title: "Location Captured", description: "Your current location has been recorded." });
+                    form.setValue("address", `Lat: ${position.coords.latitude.toFixed(4)}, Lon: ${position.coords.longitude.toFixed(4)}`, { shouldValidate: true });
+                },
+                () => {
+                    toast({ variant: "destructive", title: "Permission Denied", description: "Unable to retrieve your location." });
+                }
+            );
+        } else {
+            toast({ variant: "destructive", title: "Geolocation not supported", description: "Your browser does not support geolocation." });
+        }
+    };
 
   async function onSubmit(values: MatchFormData) {
     if (!user) {
@@ -80,20 +111,13 @@ export function CreateMatchForm() {
       return;
     }
     setLoading(true);
-
-    const dateTime = new Date(values.date);
-    const [hours, minutes] = values.time.split(':').map(Number);
-    dateTime.setHours(hours, minutes);
-
+    
     try {
         const matchData = {
-            sport: values.sport,
-            venue: values.venue,
-            time: dateTime,
-            maxParticipants: values.maxParticipants,
-            totalCost: values.totalCost,
-            bankDetails: values.bankDetails,
-            scoringType: values.scoringType,
+            ...values,
+            date: values.date.toISOString(),
+            status: 'upcoming' as const,
+            isPublicAndUpcoming: values.matchType === 'public',
         };
       
       const { matchId } = await createMatch(matchData, user.uid);
@@ -115,6 +139,8 @@ export function CreateMatchForm() {
         setLoading(false);
     }
   }
+  
+  const pmsEnabled = form.watch('pmsEnabled');
 
   return (
     <Card>
@@ -148,6 +174,56 @@ export function CreateMatchForm() {
                 />
                  <FormField
                     control={form.control}
+                    name="skillLevel"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Skill Level</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a skill level" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                <SelectItem value="All Levels">All Levels</SelectItem>
+                                {skillLevels.map((level) => (
+                                    <SelectItem key={level} value={level}>{level}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            </div>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+                 <FormField
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>City</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a city" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {CITIES.map((city) => (
+                            <SelectItem key={city} value={city}>
+                              {city}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                    control={form.control}
                     name="venue"
                     render={({ field }) => (
                         <FormItem>
@@ -161,7 +237,28 @@ export function CreateMatchForm() {
                 />
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
+             <div>
+                <FormField
+                    control={form.control}
+                    name="address"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Address</FormLabel>
+                        <div className="flex gap-2">
+                             <FormControl>
+                                <Input placeholder="Venue's full address" {...field} disabled={loading}/>
+                            </FormControl>
+                            <Button type="button" variant="outline" size="icon" onClick={handleGetLocation} disabled={loading}>
+                                <MapPin className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6">
                 <FormField
                 control={form.control}
                 name="date"
@@ -217,6 +314,19 @@ export function CreateMatchForm() {
                         </FormItem>
                     )}
                 />
+                 <FormField
+                    control={form.control}
+                    name="duration"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Duration (mins)</FormLabel>
+                        <FormControl>
+                            <Input type="number" step="15" {...field} disabled={loading}/>
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
             </div>
              <div className="grid md:grid-cols-2 gap-6">
                  <FormField
@@ -234,58 +344,62 @@ export function CreateMatchForm() {
                 />
                 <FormField
                     control={form.control}
-                    name="totalCost"
+                    name="matchType"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Total Match Cost (PKR)</FormLabel>
-                        <FormControl>
-                            <Input type="number" placeholder="e.g., 4000" {...field} disabled={loading}/>
-                        </FormControl>
-                        <FormMessage />
+                            <FormLabel>Match Type</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                <SelectItem value="public">Public</SelectItem>
+                                <SelectItem value="private">Private</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
                         </FormItem>
                     )}
                 />
             </div>
-
-            <FormField
+             <FormField
                 control={form.control}
-                name="bankDetails"
+                name="pmsEnabled"
                 render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Banking / Payment Details</FormLabel>
-                    <FormControl>
-                        <Textarea placeholder="Provide your IBAN, Easypaisa, or other details for players to pay you." {...field} disabled={loading}/>
-                    </FormControl>
-                    <FormDescription>
-                        Players will see this information after being accepted into the match.
-                    </FormDescription>
-                    <FormMessage />
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                            <FormLabel className="text-base">Enable Protected Match</FormLabel>
+                            <FormDescription>
+                                Require a small fee to protect against no-shows. Bank details will be required.
+                            </FormDescription>
+                        </div>
+                        <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} disabled={loading} />
+                        </FormControl>
                     </FormItem>
                 )}
-            />
+             />
+            {pmsEnabled && (
+                <FormField
+                    control={form.control}
+                    name="bankDetails"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Banking / Payment Details</FormLabel>
+                        <FormControl>
+                            <Textarea placeholder="Provide your IBAN, Easypaisa, or other details for players to pay you." {...field} disabled={loading}/>
+                        </FormControl>
+                        <FormDescription>
+                            Players will see this information to pay the protection fee.
+                        </FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            )}
             
-            <FormField
-              control={form.control}
-              name="scoringType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Scoring Preference</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="individual">Individual</SelectItem>
-                      <SelectItem value="team">Team-based</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Publish Match
