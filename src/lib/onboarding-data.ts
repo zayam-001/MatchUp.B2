@@ -1,6 +1,6 @@
 
 import type { ComponentType } from "react";
-import { Bike, Mountain, Waves, Dumbbell, HeartPulse, Footprints, Volleyball, Disc } from 'lucide-react';
+import { Bike, Mountain, Waves, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, Swords, Puzzle, Gamepad2, Music4 } from 'lucide-react';
 import { BadmintonIcon } from "@/components/icons/badminton-icon";
 import { BasketballIcon } from "@/components/icons/basketball-icon";
 import { GolfIcon } from "@/components/icons/golf-icon";
@@ -29,7 +29,12 @@ export const sportsList: {name: string, icon: ComponentType<any>}[] = [
     { name: 'Golf', icon: GolfIcon },
     { name: 'Padel', icon: PadelIcon },
     { name: 'Tennis', icon: TennisIcon },
-    { name: 'Basketball', icon: BasketballIcon }
+    { name: 'Basketball', icon: BasketballIcon },
+    { name: 'Zumba', icon: Music4 },
+    { name: 'Cricket', icon: Swords },
+    { name: 'Chess', icon: Puzzle },
+    { name: 'E-sports', icon: Gamepad2 },
+    { name: 'Salsa', icon: Music4 }
 ];
 
 export const skillLevels = ['Beginner', 'Skilled Beginner', 'Lower Intermediate', 'Intermediate', 'Upper Intermediate', 'Advance', 'Expert'];
