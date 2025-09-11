@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-provider';
-import { saveUserProfile, isProfileComplete } from '@/services/user-service';
+import { saveUserProfile } from '@/services/user-service';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -17,7 +17,7 @@ import { StepSportDetails } from '@/components/onboarding/step-sport-details';
 import { StepOverallSkill } from '@/components/onboarding/step-overall-skill';
 
 export default function OnboardingPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, userProfile, loading: authLoading } = useAuth();
   const router = useRouter();
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -36,14 +36,10 @@ export default function OnboardingPage() {
     if (!authLoading && !user) {
       router.push('/');
     }
-    if (!authLoading && user) {
-        isProfileComplete(user.uid).then(complete => {
-            if(complete) {
-                router.push('/dashboard');
-            }
-        });
+    if (!authLoading && user && userProfile?.profileComplete) {
+      router.push('/dashboard');
     }
-  }, [user, authLoading, router]);
+  }, [user, userProfile, authLoading, router]);
   
   // Calculate total steps dynamically
   const totalDynamicSteps = formData.selectedSportsNames.length > 0 ? formData.selectedSportsNames.length : 0;
@@ -102,18 +98,8 @@ export default function OnboardingPage() {
     }
     try {
         await saveUserProfile(user, {
-            skillLevel: formData.overallSkill,
-            phoneNumber: '', // these are now in main profile page
-            isPhoneVerified: false,
-            cnic: '',
-            dob: '',
-            city: '',
-            address: '',
-            sportsPlayed: formData.sportsPlayed,
-            locationCaptured: false,
-            // new onboarding fields
-            displayName: formData.displayName,
-            gender: formData.gender,
+            name: formData.displayName,
+            sportPreferences: formData.selectedSportsNames,
             profileComplete: true,
         });
         router.push('/dashboard');

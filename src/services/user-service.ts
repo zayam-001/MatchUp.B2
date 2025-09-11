@@ -1,7 +1,9 @@
 import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, serverTimestamp, FirestoreError } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, FirestoreError, updateDoc } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { UserProfile } from '@/lib/types';
+
+export type UserProfileData = Partial<UserProfile>;
 
 export type SaveProfileResult = {
     success: boolean;
@@ -43,7 +45,8 @@ export async function createUserProfile(user: User): Promise<SaveProfileResult> 
             matchesPlayed: 0,
             wins: 0,
             losses: 0,
-            leaderboardPoints: 0
+            leaderboardPoints: 0,
+            profileComplete: false, // Explicitly set to false initially
         };
         await setDoc(docRef, newUserProfile);
         return { success: true, isOffline: false };
@@ -53,6 +56,30 @@ export async function createUserProfile(user: User): Promise<SaveProfileResult> 
             return { success: true, isOffline: true };
         }
         console.error(`[Firestore Error] Failed to create user profile for ${user.uid}:`, error);
+        return { success: false, isOffline: false, error };
+    }
+}
+
+
+/**
+ * Saves or updates a user's profile data. It merges the new data with existing data.
+ * @param user The Firebase Auth user object.
+ * @param profileData The partial profile data to save.
+ * @returns A result object indicating success and any error.
+ */
+export async function saveUserProfile(user: User, profileData: UserProfileData): Promise<SaveProfileResult> {
+    const docRef = doc(db, 'users', user.uid);
+    try {
+        // Use setDoc with merge: true to create or update the document.
+        await setDoc(docRef, profileData, { merge: true });
+        return { success: true, isOffline: false };
+    } catch (error) {
+        if (error instanceof FirestoreError && error.code === 'unavailable') {
+            console.warn(`[Offline] Could not save profile for user ${user.uid}. It will be synced later.`);
+            // When offline, Firestore handles the write locally, so we can consider it a success.
+            return { success: true, isOffline: true };
+        }
+        console.error(`[Firestore Error] Failed to save user profile for ${user.uid}:`, error);
         return { success: false, isOffline: false, error };
     }
 }
