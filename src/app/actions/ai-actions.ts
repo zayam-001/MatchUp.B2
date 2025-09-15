@@ -23,35 +23,18 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
             throw new Error("User profile not found.");
         }
 
-        const matchId = await runTransaction(db, async (transaction) => {
-            // 1. Create the main match document
-            const newMatchRef = doc(collection(db, "matches"));
-            const newMatchData: Omit<Match, 'id'> = {
-                ...matchData,
-                creatorId: uid,
-                status: 'upcoming',
-                createdAt: serverTimestamp(),
-                participants: [uid], // Add creator to the participants list
-            };
-            transaction.set(newMatchRef, newMatchData);
-
-            // 2. Create the participant document for the creator in the subcollection
-            const participantRef = doc(db, "matches", newMatchRef.id, "participants", uid);
-            const participantData = {
-                userId: uid,
-                displayName: userProfile.name || 'Match Creator',
-                joinedAt: serverTimestamp(),
-                attendanceStatus: 'pending',
-                status: 'confirmed',
-                paymentStatus: 'paid', // Creator is considered paid
-                protectionPaid: matchData.pmsEnabled, // Creator's protection is implicitly paid
-            };
-            transaction.set(participantRef, participantData);
-            
-            return newMatchRef.id;
-        });
-
-        return { matchId };
+        const newMatchRef = doc(collection(db, "matches"));
+        const newMatchData: Omit<Match, 'id'> = {
+            ...matchData,
+            creatorId: uid,
+            status: 'open',
+            createdAt: serverTimestamp(),
+            participants: [uid], // Add creator to the participants list
+        };
+        
+        await setDoc(newMatchRef, newMatchData);
+        
+        return { matchId: newMatchRef.id };
 
     } catch (error) {
         console.error("Transaction failed: ", error);

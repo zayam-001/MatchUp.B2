@@ -23,14 +23,13 @@ export interface Match {
   duration: number;
   maxParticipants: number;
   matchType: 'public' | 'private';
-  pmsEnabled: boolean;
   skillLevel: string;
-  bankDetails?: string;
+  status: 'open' | 'in-progress' | 'completed' | 'cancelled';
+  scoringType: 'individual' | 'team';
   totalCost?: number;
-  status: 'upcoming' | 'full' | 'in-progress' | 'completed' | 'cancelled';
+  bankDetails?: string;
   createdAt?: any; // serverTimestamp
   participants: string[]; // Array of user UIDs
-  isPublicAndUpcoming?: boolean; // For Firestore queries
 }
 
 export interface JoinRequest {
@@ -45,12 +44,9 @@ export interface Participant {
   userId: string; 
   displayName: string;
   joinedAt: any; // serverTimestamp
-  attendanceStatus: 'present' | 'absent' | 'pending';
+  attendance: 'present' | 'absent' | 'pending';
   score?: number;
   team?: 'A' | 'B' | null; 
-  status: 'confirmed' | 'waitlisted';
-  paymentStatus: 'paid' | 'unpaid' | 'waived';
-  protectionPaid: boolean;
 }
 
 export interface ChatMessage {
@@ -58,7 +54,7 @@ export interface ChatMessage {
   senderId: string;
   senderName: string;
   message: string;
-  timestamp: any; // serverTimestamp
+  createdAt: any; // serverTimestamp
 }
 
 export interface User {
