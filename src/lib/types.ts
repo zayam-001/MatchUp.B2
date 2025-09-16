@@ -24,12 +24,14 @@ export interface Match {
   maxParticipants: number;
   matchType: 'public' | 'private';
   skillLevel: string;
-  status: 'open' | 'in-progress' | 'completed' | 'cancelled';
+  status: 'upcoming' | 'in-progress' | 'completed' | 'cancelled' | 'full';
   scoringType: 'individual' | 'team';
   totalCost?: number;
   bankDetails?: string;
   createdAt?: any; // serverTimestamp
   participants: string[]; // Array of user UIDs
+  pmsEnabled?: boolean;
+  isPublicAndUpcoming?: boolean;
 }
 
 export interface JoinRequest {
@@ -47,6 +49,10 @@ export interface Participant {
   attendance: 'present' | 'absent' | 'pending';
   score?: number;
   team?: 'A' | 'B' | null; 
+  paymentStatus?: 'paid' | 'unpaid';
+  protectionPaid?: boolean;
+  attendanceStatus?: 'pending' | 'attended';
+  status?: 'confirmed' | 'pending';
 }
 
 export interface ChatMessage {

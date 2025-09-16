@@ -44,7 +44,7 @@ if (isFirebaseConfigured) {
     googleProvider = new GoogleAuthProvider();
   } catch (error: any) {
     console.error("Firebase initialization failed:", error);
-    firebaseInitializationError = error;
+    firebaseInitializationError = new Error("Firebase initialization failed. Please check your credentials in the .env file and ensure your Firebase project is set up correctly.");
     // Assign dummy objects to prevent crashes downstream
     app = {} as FirebaseApp;
     auth = {} as Auth;
@@ -54,6 +54,8 @@ if (isFirebaseConfigured) {
     googleProvider = {} as GoogleAuthProvider;
   }
 } else {
+  console.warn("Firebase is not configured. Please add your project credentials to the environment variables.");
+  firebaseInitializationError = new Error("Firebase is not configured. Please provide your project credentials.");
   // If not configured, we cannot initialize.
   app = {} as FirebaseApp;
   auth = {} as Auth;

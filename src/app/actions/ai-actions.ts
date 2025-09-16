@@ -6,7 +6,7 @@ import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
 import { venues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
-import { collection, doc, runTransaction, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, doc, runTransaction, serverTimestamp, writeBatch, setDoc } from "firebase/firestore";
 import { matches as dummyMatches } from "@/lib/placeholder-data";
 
 // Match data coming from the form, omitting fields that will be generated
@@ -27,7 +27,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
         const newMatchData: Omit<Match, 'id'> = {
             ...matchData,
             creatorId: uid,
-            status: 'open',
+            status: 'upcoming',
             createdAt: serverTimestamp(),
             participants: [uid], // Add creator to the participants list
         };
