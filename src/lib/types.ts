@@ -48,9 +48,11 @@ export interface Match {
 
 export interface JoinRequest {
   id: string; // Document ID
-  playerId: string;
-  status: 'pending' | 'approved' | 'rejected';
-  createdAt: any; // serverTimestamp
+  matchId: string;
+  requestedBy: string;
+  displayName: string;
+  status: 'pending' | 'accepted' | 'declined' | 'expired';
+  requestedAt: any; // serverTimestamp
   expiresAt: any; // serverTimestamp
 }
 
