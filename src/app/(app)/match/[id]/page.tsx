@@ -11,7 +11,7 @@ import { leaveMatch } from '@/app/actions/match-actions';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send, LogIn, LogOut, QrCode, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send, LogIn, LogOut, CheckCircle } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -20,7 +20,6 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import QRCode from 'qrcode.react';
 
 type MatchWithParticipants = Match & { participants: Participant[] };
 
@@ -35,15 +34,10 @@ export default function MatchDetailsPage() {
   const [loadingChat, setLoadingChat] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [qrCodeUrl, setQrCodeUrl] = useState('');
 
   const matchId = params.id as string;
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-        setQrCodeUrl(window.location.href);
-    }
-
     if (!matchId) {
       setLoading(false);
       return;
@@ -257,7 +251,7 @@ export default function MatchDetailsPage() {
        </div>
 
       <div className="grid md:grid-cols-3 gap-6">
-        <div className="md:col-span-3 lg:col-span-2 space-y-6">
+        <div className="md:col-span-2 space-y-6">
           <Card>
             <CardHeader>
                 <CardTitle className="flex items-center justify-between">
@@ -335,7 +329,7 @@ export default function MatchDetailsPage() {
                 </CardContent>
             </Card>
         </div>
-        <div className="md:col-span-3 lg:col-span-1 space-y-6">
+        <div className="md:col-span-1">
             <Card>
                 <CardHeader>
                     <CardTitle>Participants ({match.participants.length})</CardTitle>
@@ -382,21 +376,6 @@ export default function MatchDetailsPage() {
                     ))}
                 </CardContent>
             </Card>
-             <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><QrCode/> Attendance QR Code</CardTitle>
-                    <CardDescription>Players can scan this code to mark their attendance.</CardDescription>
-                </CardHeader>
-                <CardContent className="flex items-center justify-center p-4">
-                    {qrCodeUrl ? (
-                         <div className="p-2 bg-white rounded-md">
-                            <QRCode value={qrCodeUrl} size={128} />
-                        </div>
-                    ) : (
-                        <Skeleton className="h-[144px] w-[144px]" />
-                    )}
-                </CardContent>
-             </Card>
         </div>
       </div>
     </div>

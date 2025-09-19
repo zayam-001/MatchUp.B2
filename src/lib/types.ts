@@ -1,3 +1,4 @@
+
 export interface UserProfile {
   name: string;
   email: string;
@@ -9,6 +10,17 @@ export interface UserProfile {
   losses: number;
   leaderboardPoints: number;
   profileComplete: boolean;
+  displayName?: string;
+  gender?: string;
+  sportsPlayed?: { name: string; level: string; durationYears: number; frequencyMonthly: number }[];
+  skillLevel?: string;
+  dob?: string;
+  phoneNumber?: string;
+  isPhoneVerified?: boolean;
+  cnic?: string;
+  city?: string;
+  address?: string;
+  locationCaptured?: boolean;
 }
 
 export interface Match {
@@ -59,7 +71,7 @@ export interface ChatMessage {
   senderId: string;
   senderName: string;
   message: string;
-  createdAt: any; // serverTimestamp
+  timestamp: any; // serverTimestamp
 }
 
 export interface User {
