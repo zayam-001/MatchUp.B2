@@ -113,7 +113,7 @@ export function CreateMatchForm() {
             navigator.geolocation.getCurrentPosition(
                 async (position) => {
                     toast({ title: "Location Captured", description: "Your current location has been recorded." });
-                    form.setValue("address", `Lat: ${position.coords.latitude.toFixed(4)}, Lon: ${position.coords.longitude.toFixed(4)}`, { shouldValidate: true });
+                    form.setValue("address", `https://www.google.com/maps?q=${position.coords.latitude},${position.coords.longitude}`, { shouldValidate: true });
                 },
                 () => {
                     toast({ variant: "destructive", title: "Permission Denied", description: "Unable to retrieve your location." });
@@ -301,10 +301,10 @@ export function CreateMatchForm() {
                     name="address"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Address</FormLabel>
+                        <FormLabel>Google Location URL</FormLabel>
                         <div className="flex gap-2">
                              <FormControl>
-                                <Input placeholder="Venue's full address" {...field} disabled={loading || (venueSelection !== 'Other' && !!venueSelection)} />
+                                <Input placeholder="Paste Google Maps URL" {...field} disabled={loading || (venueSelection !== 'Other' && !!venueSelection)} />
                             </FormControl>
                             <Button type="button" variant="outline" size="icon" onClick={handleGetLocation} disabled={loading}>
                                 <MapPin className="h-4 w-4" />
