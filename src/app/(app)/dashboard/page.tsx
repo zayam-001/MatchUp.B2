@@ -2,17 +2,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Users, Loader2, Database, Wand2, ArrowRight } from 'lucide-react';
+import { PlusCircle, Users, Loader2, Database, Wand2, ArrowRight, Bell, MessageSquare, UserPlus } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { runSmartMatchRecommendations } from '@/app/actions/ai-actions';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/context/auth-provider';
+import { collection, query, where, onSnapshot, collectionGroup, Timestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { Match, JoinRequest, ChatMessage } from '@/lib/types';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { formatDistanceToNow } from 'date-fns';
 
 type RecommendedMatch = {
   sport: string;
@@ -22,49 +27,104 @@ type RecommendedMatch = {
   suggestedVenues: string[];
 }
 
+type NotificationJoinRequest = JoinRequest & { matchSport?: string };
+type NotificationChatMessage = ChatMessage & { matchId: string, matchSport?: string };
+
 export default function DashboardPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+
   const [recommendations, setRecommendations] = useState<RecommendedMatch[]>([]);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Placeholder data for the new sections
-  const adBanners = [
-    { 
-      id: 1, 
-      title: 'Grand Padel Tournament', 
-      description: 'The biggest tournament of the year. Compete for glory and amazing prizes!', 
-      imageUrl: 'https://i.ibb.co/B2dP9rWk/images-1.jpg', 
-      imageHint: 'padel tournament',
-      cta: 'Register Now'
-    },
-    { 
-      id: 2, 
-      title: '70% Off Padel Rackets', 
-      description: 'Limited time offer! Gear up with top-quality rackets.', 
-      imageUrl: 'https://i.ibb.co/m56RH95L/images.jpg', 
-      imageHint: 'padel rackets sale',
-      cta: 'Shop Now'
-    },
-    {
-      id: 3,
-      title: 'Book Prime Slots at Legends Arena',
-      description: 'The best turf in the city. Book your prime time football slot before they are all gone!',
-      imageUrl: 'https://i.ibb.co/B26Mbsqc/02-definizione-evento-f-to-orizzontale-soggetto-1.jpg',
-      imageHint: 'football stadium night',
-      cta: 'Book a Slot'
+  const [joinRequests, setJoinRequests] = useState<NotificationJoinRequest[]>([]);
+  const [chatMessages, setChatMessages] = useState<NotificationChatMessage[]>([]);
+  const [userMatches, setUserMatches] = useState<Map<string, Match>>(new Map());
+
+
+  useEffect(() => {
+    if (!user) return;
+
+    // Listener for all matches the user is involved in (creator or participant)
+    const matchesQuery = query(collection(db, 'matches'), where('participants', 'array-contains', user.uid));
+    const unsubscribeMatches = onSnapshot(matchesQuery, (snapshot) => {
+      const newMatches = new Map<string, Match>();
+      snapshot.docs.forEach(doc => {
+        newMatches.set(doc.id, { id: doc.id, ...doc.data() } as Match);
+      });
+      setUserMatches(newMatches);
+    });
+
+    return () => unsubscribeMatches();
+  }, [user]);
+  
+  
+  useEffect(() => {
+    if (!user || userMatches.size === 0) {
+      setJoinRequests([]);
+      setChatMessages([]);
+      return;
+    };
+
+    const createdMatchIds = Array.from(userMatches.entries())
+      .filter(([_, match]) => match.creatorId === user.uid)
+      .map(([id, _]) => id);
+
+    const joinedMatchIds = Array.from(userMatches.keys());
+
+    // Listener for Join Requests on created matches
+    let unsubRequests = () => {};
+    if (createdMatchIds.length > 0) {
+      const requestsQuery = query(collectionGroup(db, 'joinRequests'), where('matchId', 'in', createdMatchIds), where('status', '==', 'pending'));
+      unsubRequests = onSnapshot(requestsQuery, (snapshot) => {
+        const requests = snapshot.docs.map(doc => {
+          const data = doc.data() as JoinRequest;
+          return {
+            ...data,
+            id: doc.id,
+            matchSport: userMatches.get(data.matchId)?.sport || 'a match'
+          }
+        });
+        setJoinRequests(requests);
+      });
+    } else {
+      setJoinRequests([]);
     }
-  ];
-  const tournaments = [
-    { id: 1, name: 'City Open Badminton Championship', date: 'October 15, 2024' },
-    { id: 2, name: 'Futsal Super League', date: 'October 22, 2024' },
-  ];
-  const discountedSlots = [
-    { id: 1, venue: 'The Arena', sport: 'Football', discount: '30% off', time: 'Today, 2-4 PM' },
-    { id: 2, venue: 'Karachi Padel Club', sport: 'Padel', discount: '50% off', time: 'Tomorrow, 10-11 AM' },
-    { id: 3, venue: 'Lahore Gymkhana', sport: 'Tennis', discount: '25% off', time: 'Today, 5-6 PM' },
-  ];
+
+    // Listener for Chat Messages in joined matches
+    let unsubMessages = () => {};
+    if (joinedMatchIds.length > 0) {
+      const messagesQuery = query(collectionGroup(db, 'chatMessages'), where('matchId', 'in', joinedMatchIds));
+       unsubMessages = onSnapshot(messagesQuery, (snapshot) => {
+        const messages = snapshot.docs
+          .map(doc => {
+            const data = doc.data() as ChatMessage;
+            return {
+              ...data,
+              id: doc.id,
+              matchId: doc.ref.parent.parent!.id,
+              matchSport: userMatches.get(doc.ref.parent.parent!.id)?.sport || 'a match'
+            }
+          })
+          .filter(msg => msg.senderId !== user.uid) // Filter out user's own messages
+          .sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis()) // Sort by most recent
+          .slice(0, 10); // Limit to 10 most recent messages
+        setChatMessages(messages);
+      });
+    } else {
+       setChatMessages([]);
+    }
+
+
+    return () => {
+      unsubRequests();
+      unsubMessages();
+    };
+
+  }, [user, userMatches]);
+
 
   const handleGetRecommendations = async () => {
     setLoadingRecommendations(true);
@@ -89,7 +149,6 @@ export default function DashboardPage() {
     const params = new URLSearchParams();
     params.append('sport', sport);
     params.append('city', city);
-    // Add other default or placeholder values needed by select-venue and subsequent pages
     params.append('date', new Date().toISOString());
     params.append('time', '18:00');
     params.append('duration', '90');
@@ -99,6 +158,8 @@ export default function DashboardPage() {
     setIsDialogOpen(false);
     router.push(`/create-match/select-venue?${params.toString()}`);
   }
+  
+  const totalNotifications = joinRequests.length + chatMessages.length;
 
   return (
     <div className="space-y-8">
@@ -123,6 +184,68 @@ export default function DashboardPage() {
         </div>
       </div>
       
+       {/* Notifications Section */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Bell className="h-6 w-6 text-primary" />
+              <CardTitle className="font-headline">Notifications</CardTitle>
+            </div>
+            {totalNotifications > 0 && <Badge>{totalNotifications} New</Badge>}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {totalNotifications > 0 ? (
+            <Tabs defaultValue="requests" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="requests">Join Requests ({joinRequests.length})</TabsTrigger>
+                <TabsTrigger value="messages">New Messages ({chatMessages.length})</TabsTrigger>
+              </TabsList>
+              <TabsContent value="requests" className="mt-4 space-y-3 max-h-60 overflow-y-auto">
+                {joinRequests.length > 0 ? joinRequests.map(req => (
+                  <Link href={`/match/${req.matchId}`} key={req.id} className="block hover:bg-secondary p-3 rounded-lg transition-colors">
+                    <div className="flex items-center gap-3">
+                       <Avatar className="h-9 w-9 border"><AvatarFallback><UserPlus /></AvatarFallback></Avatar>
+                       <div>
+                          <p className="text-sm font-medium">
+                            <span className="font-bold">{req.displayName}</span> wants to join your <span className="font-bold">{req.matchSport}</span> match.
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {req.requestedAt ? formatDistanceToNow((req.requestedAt as Timestamp).toDate(), { addSuffix: true }) : ''}
+                          </p>
+                       </div>
+                    </div>
+                  </Link>
+                )) : <p className="text-center text-sm text-muted-foreground py-4">No new join requests.</p>}
+              </TabsContent>
+              <TabsContent value="messages" className="mt-4 space-y-3 max-h-60 overflow-y-auto">
+                 {chatMessages.length > 0 ? chatMessages.map(msg => (
+                  <Link href={`/match/${msg.matchId}`} key={msg.id} className="block hover:bg-secondary p-3 rounded-lg transition-colors">
+                    <div className="flex items-center gap-3">
+                       <Avatar className="h-9 w-9 border"><AvatarFallback>{msg.senderName.charAt(0)}</AvatarFallback></Avatar>
+                       <div>
+                           <p className="text-sm font-medium">
+                              <span className="font-bold">{msg.senderName}</span> sent a message in <span className="font-bold">{msg.matchSport}</span>.
+                           </p>
+                           <p className="text-xs text-muted-foreground truncate max-w-xs sm:max-w-md">"{msg.message}"</p>
+                       </div>
+                    </div>
+                  </Link>
+                )) : <p className="text-center text-sm text-muted-foreground py-4">No new messages.</p>}
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <div className="text-center py-8">
+              <Bell className="mx-auto h-12 w-12 text-muted-foreground/50" />
+              <p className="mt-4 text-muted-foreground">You're all caught up!</p>
+              <p className="text-sm text-muted-foreground/80">New join requests and messages will appear here.</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+
       <Card className="bg-card">
         <CardHeader>
           <div className="flex items-center gap-4">
@@ -187,86 +310,6 @@ export default function DashboardPage() {
               </DialogFooter>
           </DialogContent>
       </Dialog>
-
-
-      {/* Ad Banners Section */}
-      <Carousel
-        opts={{
-          align: "start",
-          loop: true,
-        }}
-        className="w-full"
-      >
-        <CarouselContent>
-          {adBanners.map((banner) => (
-            <CarouselItem key={banner.id}>
-              <div className="p-1">
-                <Card className="overflow-hidden border-2 border-primary/20">
-                  <div className="relative aspect-[16/9] sm:aspect-[24/9] w-full bg-black/10">
-                    <Image 
-                      src={banner.imageUrl} 
-                      alt={banner.title} 
-                      fill 
-                      className="object-cover"
-                      data-ai-hint={banner.imageHint}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                    <div className="absolute bottom-0 left-0 p-4 md:p-6 text-white">
-                        <h3 className="text-xl sm:text-3xl font-bold font-headline">{banner.title}</h3>
-                        <p className="mt-1 sm:mt-2 max-w-lg text-xs sm:text-base">{banner.description}</p>
-                         <Button className="mt-2 sm:mt-4" size="sm" sm-size="lg">{banner.cta}</Button>
-                    </div>
-                  </div>
-                </Card>
-              </div>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-        <CarouselPrevious className="left-2 sm:left-4" />
-        <CarouselNext className="right-2 sm:right-4" />
-      </Carousel>
-      
-      {/* Upcoming Tournaments Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Upcoming Tournaments</CardTitle>
-          <CardDescription>Get ready to compete in these upcoming events.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {tournaments.map(t => (
-              <div key={t.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-lg bg-secondary gap-2">
-                <div>
-                    <p className="font-semibold">{t.name}</p>
-                    <p className="text-sm text-muted-foreground">{t.date}</p>
-                </div>
-                <Button variant="ghost" size="sm" className="self-end sm:self-center">View Details</Button>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-      
-      {/* Discounted Slots Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Hot Deals: Discounted Slots</CardTitle>
-          <CardDescription>Grab these limited-time offers before they're gone.</CardDescription>
-        </CardHeader>
-        <CardContent>
-           <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-            {discountedSlots.map(s => (
-                <div key={s.id} className="border p-4 rounded-lg bg-background">
-                    <p className="font-bold text-primary">{s.discount}</p>
-                    <p className="font-semibold">{s.venue} ({s.sport})</p>
-                    <p className="text-sm text-muted-foreground">{s.time}</p>
-                    <Button size="sm" className="w-full mt-3">Book Now</Button>
-                </div>
-            ))}
-           </div>
-        </CardContent>
-      </Card>
-
     </div>
   );
 }
