@@ -46,13 +46,12 @@ export interface Participant {
   userId: string; 
   displayName: string;
   joinedAt: any; // serverTimestamp
-  attendance: 'present' | 'absent' | 'pending';
+  paymentStatus: 'paid' | 'unpaid';
+  protectionPaid: boolean;
+  attendanceStatus: 'pending' | 'attended';
+  status: 'confirmed' | 'pending';
   score?: number;
   team?: 'A' | 'B' | null; 
-  paymentStatus?: 'paid' | 'unpaid';
-  protectionPaid?: boolean;
-  attendanceStatus?: 'pending' | 'attended';
-  status?: 'confirmed' | 'pending';
 }
 
 export interface ChatMessage {
