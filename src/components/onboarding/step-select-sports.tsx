@@ -66,17 +66,19 @@ export function StepSelectSports({ formData, onUpdate }: StepSelectSportsProps) 
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {SPORTS_LIST.map(sport => (
-                    <div key={sport.name} className="flex items-center space-x-2 rounded-md border p-3 hover:bg-accent/50 has-[[data-state=checked]]:bg-accent/80 transition-colors has-[[data-state=checked]]:text-accent-foreground">
+                    <Label
+                        key={sport.name}
+                        htmlFor={sport.name}
+                        className="flex items-center space-x-3 rounded-md border p-3 hover:bg-accent/50 has-[:checked]:bg-accent/80 transition-colors has-[:checked]:text-accent-foreground cursor-pointer"
+                    >
                         <Checkbox
                             id={sport.name}
                             checked={formData.selectedSportsNames.includes(sport.name)}
                             onCheckedChange={() => handleSportSelection(sport.name)}
                         />
-                        <Label htmlFor={sport.name} className="w-full cursor-pointer flex items-center gap-2">
-                            <sport.icon className="h-4 w-4" />
-                            {sport.name}
-                        </Label>
-                    </div>
+                        <sport.icon className="h-4 w-4" />
+                        <span className="text-sm font-medium">{sport.name}</span>
+                    </Label>
                 ))}
             </div>
         </div>
