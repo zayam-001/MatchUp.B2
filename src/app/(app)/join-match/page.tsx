@@ -31,7 +31,7 @@ export default function JoinMatchPage() {
     const [selectedSkillLevel, setSelectedSkillLevel] = useState('All Levels');
     const [showProtectedOnly, setShowProtectedOnly] = useState(false);
 
-    const sportsList = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
+    const sportsList = ["Padel", "Football", "Badminton", "Cricket", "Tennis", "Table Tennis", "Squash", "Pickleball", "Snooker", "Volleyball", "Basketball", "Golf"];
 
     
     useEffect(() => {
@@ -103,7 +103,7 @@ export default function JoinMatchPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="All">All Sports</SelectItem>
-                            {sportsList.map(sport => (
+                            {sportsList.sort().map(sport => (
                                 <SelectItem key={sport} value={sport}>{sport}</SelectItem>
                             ))}
                         </SelectContent>
