@@ -1,7 +1,8 @@
+
 import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, serverTimestamp, FirestoreError, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, FirestoreError, collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, Match } from '@/lib/types';
 
 export type UserProfileData = Partial<UserProfile>;
 
@@ -27,6 +28,31 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
         throw error;
     }
 }
+
+/**
+ * Retrieves all matches a user has participated in.
+ * @param uid The user's unique ID.
+ * @returns An array of Match objects.
+ */
+export async function getUserMatches(uid: string): Promise<Match[]> {
+    if (!uid) return [];
+    const matchesRef = collection(db, 'matches');
+    const q = query(
+        matchesRef, 
+        where('participants', 'array-contains', uid),
+        orderBy('date', 'desc') // Order by date to easily find the latest
+    );
+    try {
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Match));
+    } catch (error) {
+        console.error(`[Firestore Error] Failed to get matches for user ${uid}:`, error);
+        // This might fail if the required index doesn't exist. For now, we'll return empty.
+        // The console will show the error and link to create the index.
+        return [];
+    }
+}
+
 
 /**
  * Creates a new user profile in Firestore. This is typically called only on sign-up.

@@ -8,8 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Loader2 } from "lucide-react";
-import { getUserProfile, type UserProfileData } from '@/services/user-service';
+import { ArrowLeft, History, Trophy, ShieldX } from "lucide-react";
+import { getUserProfile, getUserMatches, type UserProfileData } from '@/services/user-service';
+import type { Match } from '@/lib/types';
+import { format } from 'date-fns';
+import Link from 'next/link';
 
 function ProfileSkeleton() {
     return (
@@ -40,6 +43,14 @@ function ProfileSkeleton() {
                              <Skeleton className="h-10 w-full" />
                         </CardContent>
                     </Card>
+                    <Card>
+                        <CardHeader>
+                            <Skeleton className="h-6 w-40" />
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                             <Skeleton className="h-12 w-full" />
+                        </CardContent>
+                    </Card>
                 </div>
             </div>
         </div>
@@ -53,23 +64,33 @@ export default function PublicProfilePage() {
     const userId = params.id as string;
 
     const [profile, setProfile] = React.useState<UserProfileData | null>(null);
+    const [lastMatch, setLastMatch] = React.useState<Match | null>(null);
     const [loading, setLoading] = React.useState(true);
 
     React.useEffect(() => {
         if (userId) {
-            getUserProfile(userId)
-                .then(userProfile => {
+            const fetchData = async () => {
+                try {
+                    const userProfile = await getUserProfile(userId);
                     if (userProfile) {
                         setProfile(userProfile);
+                        const matches = await getUserMatches(userId);
+                        if (matches.length > 0) {
+                            // Find the most recent match that is 'completed'
+                            const completedMatches = matches.filter(m => m.status === 'completed').sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+                            setLastMatch(completedMatches[0] || matches[0]); // Fallback to most recent of any status
+                        }
                     } else {
                         toast({ variant: 'destructive', title: 'User not found' });
                     }
-                })
-                .catch(error => {
-                    console.error("Error fetching profile:", error);
-                    toast({ variant: 'destructive', title: 'Error', description: 'Could not load user profile.' });
-                })
-                .finally(() => setLoading(false));
+                } catch (error) {
+                     console.error("Error fetching profile data:", error);
+                     toast({ variant: 'destructive', title: 'Error', description: 'Could not load user data.' });
+                } finally {
+                    setLoading(false);
+                }
+            };
+            fetchData();
         }
     }, [userId, toast]);
 
@@ -133,6 +154,35 @@ export default function PublicProfilePage() {
                                 ))
                             ) : (
                                 <p className="text-sm text-muted-foreground">This player hasn't specified any sports yet.</p>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="font-headline flex items-center gap-2">
+                                <History className="h-5 w-5" />
+                                Recent Activity
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {lastMatch ? (
+                                <div className="border p-4 rounded-md bg-secondary/50 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                                    <div>
+                                        <p className="font-bold">{lastMatch.sport} Match</p>
+                                        <p className="text-sm text-muted-foreground">{format(new Date(lastMatch.date), 'PP')} at {lastMatch.venue}</p>
+                                        <div className="flex items-center gap-2 mt-2">
+                                            {/* Future: Add logic for win/loss */}
+                                            <Trophy className="h-4 w-4 text-amber-500"/>
+                                            <span className="text-sm font-semibold">Score/Result: TBD</span>
+                                        </div>
+                                    </div>
+                                    <Button asChild variant="outline" size="sm">
+                                        <Link href={`/match/${lastMatch.id}`}>View Match</Link>
+                                    </Button>
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">This player has not played any matches yet.</p>
                             )}
                         </CardContent>
                     </Card>
