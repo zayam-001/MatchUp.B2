@@ -220,19 +220,21 @@ export default function DashboardPage() {
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-3 max-h-60 overflow-y-auto">
                 {joinRequests.length > 0 ? joinRequests.map(req => (
-                  <Link href={`/match/${req.matchId}`} key={req.id} className="block hover:bg-secondary p-3 rounded-lg transition-colors">
+                  <div key={req.id} className="block hover:bg-secondary p-3 rounded-lg transition-colors">
                     <div className="flex items-center gap-3">
                        <Avatar className="h-9 w-9 border"><AvatarFallback><UserPlus /></AvatarFallback></Avatar>
                        <div>
                           <p className="text-sm font-medium">
-                            <span className="font-bold">{req.displayName}</span> wants to join your <span className="font-bold">{req.matchSport}</span> match.
+                            <Link href={`/profile/${req.requestedBy}`} className="font-bold hover:underline" onClick={(e) => e.stopPropagation()}>{req.displayName}</Link>
+                            {' '}wants to join your{' '}
+                            <Link href={`/match/${req.matchId}`} className="font-bold hover:underline" onClick={(e) => e.stopPropagation()}>{req.matchSport}</Link> match.
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {req.requestedAt ? formatDistanceToNow((req.requestedAt as Timestamp).toDate(), { addSuffix: true }) : ''}
                           </p>
                        </div>
                     </div>
-                  </Link>
+                  </div>
                 )) : <p className="text-center text-sm text-muted-foreground py-4">No new join requests.</p>}
               </TabsContent>
               <TabsContent value="messages" className="mt-4 space-y-3 max-h-60 overflow-y-auto">
