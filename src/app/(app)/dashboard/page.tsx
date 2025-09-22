@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Users, Loader2, Database, Wand2, ArrowRight, Bell, MessageSquare, UserPlus } from 'lucide-react';
+import { PlusCircle, Users, Loader2, Database, Wand2, ArrowRight, Bell, MessageSquare, UserPlus, CheckCircle, XCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -29,6 +29,7 @@ type RecommendedMatch = {
 
 type NotificationJoinRequest = JoinRequest & { matchSport?: string };
 type NotificationChatMessage = ChatMessage & { matchId: string, matchSport?: string };
+type NotificationJoinRequestUpdate = JoinRequest & { matchSport?: string };
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export default function DashboardPage() {
 
   const [joinRequests, setJoinRequests] = useState<NotificationJoinRequest[]>([]);
   const [chatMessages, setChatMessages] = useState<NotificationChatMessage[]>([]);
+  const [requestUpdates, setRequestUpdates] = useState<NotificationJoinRequestUpdate[]>([]);
   const [userMatches, setUserMatches] = useState<Map<string, Match>>(new Map());
 
 
@@ -60,8 +62,43 @@ export default function DashboardPage() {
       });
       setUserMatches(newMatches);
     });
+    
+    // Listener for the user's own join requests to see updates
+    const userRequestsQuery = query(collection(db, 'joinRequests'), where('requestedBy', '==', user.uid));
+    const unsubscribeUserRequests = onSnapshot(userRequestsQuery, async (snapshot) => {
+        const updates: NotificationJoinRequestUpdate[] = [];
+        const matchIds = new Set<string>();
+        snapshot.docs.forEach(doc => {
+            const data = doc.data() as JoinRequest;
+            if (data.status === 'accepted' || data.status === 'declined') {
+                updates.push({ ...data, id: doc.id });
+                matchIds.add(data.matchId);
+            }
+        });
 
-    return () => unsubscribeMatches();
+        // Fetch match details for sport name
+        if (matchIds.size > 0) {
+            const matchesInfoQuery = query(collection(db, 'matches'), where('__name__', 'in', Array.from(matchIds)));
+            onSnapshot(matchesInfoQuery, (matchesSnapshot) => {
+                const sportsMap = new Map<string, string>();
+                matchesSnapshot.forEach(doc => {
+                    sportsMap.set(doc.id, (doc.data() as Match).sport || 'a match');
+                });
+                const finalUpdates = updates.map(upd => ({
+                    ...upd,
+                    matchSport: sportsMap.get(upd.matchId)
+                }));
+                 setRequestUpdates(finalUpdates);
+            });
+        } else {
+            setRequestUpdates([]);
+        }
+    });
+
+    return () => {
+        unsubscribeMatches();
+        unsubscribeUserRequests();
+    };
   }, [user]);
   
   
@@ -175,7 +212,7 @@ export default function DashboardPage() {
     router.push(`/create-match/select-venue?${params.toString()}`);
   }
   
-  const totalNotifications = joinRequests.length + chatMessages.length;
+  const totalNotifications = joinRequests.length + chatMessages.length + requestUpdates.length;
 
   return (
     <div className="space-y-8">
@@ -214,9 +251,10 @@ export default function DashboardPage() {
         <CardContent>
           {totalNotifications > 0 ? (
             <Tabs defaultValue="requests" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="requests">Join Requests ({joinRequests.length})</TabsTrigger>
                 <TabsTrigger value="messages">New Messages ({chatMessages.length})</TabsTrigger>
+                <TabsTrigger value="updates">My Request Updates ({requestUpdates.length})</TabsTrigger>
               </TabsList>
               <TabsContent value="requests" className="mt-4 space-y-3 max-h-60 overflow-y-auto">
                 {joinRequests.length > 0 ? joinRequests.map(req => (
@@ -255,6 +293,21 @@ export default function DashboardPage() {
                     </div>
                   </Link>
                 )) : <p className="text-center text-sm text-muted-foreground py-4">No new messages.</p>}
+              </TabsContent>
+               <TabsContent value="updates" className="mt-4 space-y-3 max-h-60 overflow-y-auto">
+                {requestUpdates.length > 0 ? requestUpdates.map(upd => (
+                  <Link href={`/match/${upd.matchId}`} key={upd.id} className="block hover:bg-secondary p-3 rounded-lg transition-colors">
+                    <div className="flex items-center gap-3">
+                        {upd.status === 'accepted' ? <CheckCircle className="h-5 w-5 text-green-500" /> : <XCircle className="h-5 w-5 text-destructive" />}
+                       <div>
+                           <p className="text-sm">
+                                Your request to join the <span className="font-bold">{upd.matchSport}</span> match was{' '}
+                                <span className={`font-bold ${upd.status === 'accepted' ? 'text-green-600' : 'text-destructive'}`}>{upd.status}</span>.
+                           </p>
+                       </div>
+                    </div>
+                  </Link>
+                )) : <p className="text-center text-sm text-muted-foreground py-4">No updates on your requests.</p>}
               </TabsContent>
             </Tabs>
           ) : (
