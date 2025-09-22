@@ -5,12 +5,10 @@ import { db } from "@/lib/firebase";
 import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
 import { venues } from "@/lib/venue-data";
-import type { Venue, Match } from "@/lib/types";
+import type { Venue, Match, MatchCreationData } from "@/lib/types";
 import { collection, doc, runTransaction, serverTimestamp, writeBatch, setDoc } from "firebase/firestore";
 import { matches as dummyMatches } from "@/lib/placeholder-data";
 
-// Match data coming from the form, omitting fields that will be generated
-type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt'>;
 
 export async function createMatch(matchData: MatchCreationData, uid: string) {
     if (!uid) {
@@ -30,6 +28,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
             status: 'upcoming',
             createdAt: serverTimestamp(),
             participants: [uid], // Add creator to the participants list
+            isPublicAndUpcoming: matchData.matchType === 'public', // Set the crucial field
         };
         
         await setDoc(newMatchRef, newMatchData);

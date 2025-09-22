@@ -46,6 +46,10 @@ export interface Match {
   isPublicAndUpcoming?: boolean;
 }
 
+// Match data coming from the form, omitting fields that will be generated server-side
+export type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'isPublicAndUpcoming'>;
+
+
 export interface JoinRequest {
   id: string; // Document ID
   matchId: string;
