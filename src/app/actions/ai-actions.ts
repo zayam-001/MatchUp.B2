@@ -5,7 +5,7 @@ import { db } from "@/lib/firebase";
 import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
 import { venues } from "@/lib/venue-data";
-import type { Venue, Match, MatchCreationData } from "@/lib/types";
+import type { Venue, Match, MatchCreationData, Participant } from "@/lib/types";
 import { collection, doc, runTransaction, serverTimestamp, writeBatch, setDoc } from "firebase/firestore";
 import { matches as dummyMatches } from "@/lib/placeholder-data";
 
@@ -22,16 +22,31 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
         }
 
         const newMatchRef = doc(collection(db, "matches"));
+        const participantRef = doc(db, `matches/${newMatchRef.id}/participants`, uid);
+
         const newMatchData: Omit<Match, 'id'> = {
             ...matchData,
             creatorId: uid,
             status: 'upcoming',
             createdAt: serverTimestamp(),
-            participants: [uid], // Add creator to the participants list
-            isPublicAndUpcoming: matchData.matchType === 'public', // Set the crucial field
+            participants: [uid],
+            isPublicAndUpcoming: matchData.matchType === 'public',
         };
-        
-        await setDoc(newMatchRef, newMatchData);
+
+        const creatorParticipantData: Participant = {
+            userId: uid,
+            displayName: userProfile.displayName || userProfile.name || "Creator",
+            joinedAt: serverTimestamp(),
+            paymentStatus: 'paid', // Creator doesn't need to pay
+            protectionPaid: false,
+            attendanceStatus: 'pending',
+            status: 'confirmed',
+        };
+
+        await runTransaction(db, async (transaction) => {
+            transaction.set(newMatchRef, newMatchData);
+            transaction.set(participantRef, creatorParticipantData);
+        });
         
         return { matchId: newMatchRef.id };
 

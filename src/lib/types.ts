@@ -30,7 +30,7 @@ export interface Match {
   sport: string;
   venue: string;
   city: string;
-  address: string;
+  address?: string;
   date: any; 
   time: string;
   duration: number;
