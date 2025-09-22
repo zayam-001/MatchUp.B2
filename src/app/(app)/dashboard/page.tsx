@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { runSmartMatchRecommendations } from '@/app/actions/ai-actions';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/auth-provider';
-import { collection, query, where, onSnapshot, collectionGroup, Timestamp } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, collectionGroup, Timestamp, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Match, JoinRequest, ChatMessage } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -48,7 +48,11 @@ export default function DashboardPage() {
     if (!user) return;
 
     // Listener for all matches the user is involved in (creator or participant)
-    const matchesQuery = query(collection(db, 'matches'), where('participants', 'array-contains', user.uid));
+    const matchesQuery = query(
+        collection(db, 'matches'), 
+        where('participants', 'array-contains', user.uid)
+    );
+
     const unsubscribeMatches = onSnapshot(matchesQuery, (snapshot) => {
       const newMatches = new Map<string, Match>();
       snapshot.docs.forEach(doc => {
@@ -74,53 +78,65 @@ export default function DashboardPage() {
 
     const joinedMatchIds = Array.from(userMatches.keys());
 
-    // Listener for Join Requests on created matches
-    let unsubRequests = () => {};
+    const unsubscribers: (() => void)[] = [];
+
+    // Set up listeners for join requests on each created match
     if (createdMatchIds.length > 0) {
-      const requestsQuery = query(collectionGroup(db, 'joinRequests'), where('matchId', 'in', createdMatchIds));
-      unsubRequests = onSnapshot(requestsQuery, (snapshot) => {
-        const requests = snapshot.docs.map(doc => {
-          const data = doc.data() as JoinRequest;
-          return {
-            ...data,
-            id: doc.id,
-            matchSport: userMatches.get(data.matchId)?.sport || 'a match'
-          }
-        }).filter(req => req.status === 'pending'); // Filter for pending requests client-side
-        setJoinRequests(requests);
-      });
+        createdMatchIds.forEach(matchId => {
+            const requestsQuery = query(collection(db, `matches/${matchId}/joinRequests`));
+            const unsub = onSnapshot(requestsQuery, (snapshot) => {
+                const requests = snapshot.docs.map(doc => {
+                    const data = doc.data() as JoinRequest;
+                    return {
+                        ...data,
+                        id: doc.id,
+                        matchSport: userMatches.get(data.matchId)?.sport || 'a match'
+                    }
+                }).filter(req => req.status === 'pending');
+                
+                setJoinRequests(prev => {
+                    const otherMatchRequests = prev.filter(r => r.matchId !== matchId);
+                    return [...otherMatchRequests, ...requests];
+                });
+            });
+            unsubscribers.push(unsub);
+        });
     } else {
-      setJoinRequests([]);
+        setJoinRequests([]);
     }
 
-    // Listener for Chat Messages in joined matches
-    let unsubMessages = () => {};
+    // Set up listeners for chat messages on each joined match
     if (joinedMatchIds.length > 0) {
-      const messagesQuery = query(collectionGroup(db, 'chatMessages'), where('matchId', 'in', joinedMatchIds));
-       unsubMessages = onSnapshot(messagesQuery, (snapshot) => {
-        const messages = snapshot.docs
-          .map(doc => {
-            const data = doc.data() as ChatMessage;
-            return {
-              ...data,
-              id: doc.id,
-              matchId: doc.ref.parent.parent!.id,
-              matchSport: userMatches.get(doc.ref.parent.parent!.id)?.sport || 'a match'
-            }
-          })
-          .filter(msg => msg.senderId !== user.uid) // Filter out user's own messages
-          .sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis()) // Sort by most recent
-          .slice(0, 10); // Limit to 10 most recent messages
-        setChatMessages(messages);
-      });
-    } else {
-       setChatMessages([]);
-    }
+        const allMessages: Map<string, NotificationChatMessage> = new Map();
+        
+        joinedMatchIds.forEach(matchId => {
+            const messagesQuery = query(collection(db, `matches/${matchId}/chatMessages`));
+            const unsub = onSnapshot(messagesQuery, (snapshot) => {
+                 snapshot.docs.forEach(doc => {
+                    const data = doc.data() as ChatMessage;
+                     if (data.senderId !== user.uid) { // Filter out user's own messages
+                        allMessages.set(doc.id, {
+                             ...data,
+                             id: doc.id,
+                             matchId: matchId,
+                             matchSport: userMatches.get(matchId)?.sport || 'a match'
+                        });
+                    }
+                 });
 
+                 const sortedMessages = Array.from(allMessages.values())
+                    .sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis())
+                    .slice(0, 10);
+                 setChatMessages(sortedMessages);
+            });
+            unsubscribers.push(unsub);
+        });
+    } else {
+        setChatMessages([]);
+    }
 
     return () => {
-      unsubRequests();
-      unsubMessages();
+      unsubscribers.forEach(unsub => unsub());
     };
 
   }, [user, userMatches]);
