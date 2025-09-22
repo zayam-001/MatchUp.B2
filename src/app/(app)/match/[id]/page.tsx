@@ -6,7 +6,7 @@ import { notFound, useRouter, useParams } from 'next/navigation';
 import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query, where, documentId } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-provider';
-import type { Match, Participant, JoinRequest } from '@/lib/types';
+import type { Match, Participant, JoinRequest, ChatMessage } from '@/lib/types';
 import { leaveMatch, requestToJoinMatch, acceptJoinRequest, declineJoinRequest, cancelJoinRequest } from '@/app/actions/match-actions';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -21,8 +21,8 @@ import { format } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 
-type MatchWithParticipants = Match & { 
-  participants: Participant[],
+type MatchWithDetails = Match & { 
+  participantsList: Participant[],
   joinRequests: JoinRequest[]
 };
 
@@ -31,9 +31,9 @@ export default function MatchDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const [match, setMatch] = useState<MatchWithParticipants | null>(null);
+  const [match, setMatch] = useState<MatchWithDetails | null>(null);
   const [loading, setLoading] = useState(true);
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingChat, setLoadingChat] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,7 +62,7 @@ export default function MatchDetailsPage() {
           const unsubRequests = onSnapshot(requestsColRef, (requestsSnap) => {
             const requestsData = requestsSnap.docs.map(rDoc => ({ id: rDoc.id, ...rDoc.data() })) as JoinRequest[];
 
-            setMatch(prev => ({ ...(prev || matchData), participants: participantsData, joinRequests: requestsData }));
+            setMatch({ ...matchData, participantsList: participantsData, joinRequests: requestsData });
             setLoading(false);
           });
           
@@ -73,7 +73,7 @@ export default function MatchDetailsPage() {
         const chatRef = collection(db, `matches/${matchId}/chatMessages`);
         const q = query(chatRef);
         const unsubChat = onSnapshot(q, (snapshot) => {
-            const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.timestamp?.toDate() - b.timestamp?.toDate());
+            const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as ChatMessage).sort((a, b) => a.timestamp?.toDate() - b.timestamp?.toDate());
             setMessages(msgs);
             setLoadingChat(false);
         });
@@ -148,17 +148,25 @@ export default function MatchDetailsPage() {
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() || !user || !match) return;
-    const participant = match.participants.find(p => p.userId === user.uid);
-    if (!participant) return;
+    const participant = match.participantsList.find(p => p.userId === user.uid);
+    if (!participant) {
+        toast({ variant: 'destructive', title: 'Not a Participant', description: 'You cannot send messages in a match you have not joined.' });
+        return;
+    }
 
     const chatRef = collection(db, `matches/${matchId}/chatMessages`);
-    await addDoc(chatRef, { 
-        senderId: user.uid, 
-        senderName: participant.displayName || 'User', 
-        message: newMessage, 
-        timestamp: serverTimestamp() 
-    });
-    setNewMessage('');
+    try {
+        await addDoc(chatRef, { 
+            senderId: user.uid, 
+            senderName: userProfile?.displayName || user.email || 'A Player', 
+            message: newMessage, 
+            timestamp: serverTimestamp() 
+        });
+        setNewMessage('');
+    } catch (error) {
+        console.error("Error sending message:", error);
+        toast({ variant: 'destructive', title: 'Send Error', description: 'Could not send your message.' });
+    }
   };
 
   const handleRemovePlayer = async (participantId: string) => {
@@ -177,7 +185,7 @@ export default function MatchDetailsPage() {
   if (!match) return notFound();
   
   const isCreator = user?.uid === match.creatorId;
-  const isParticipant = user ? match.participants.some(p => p.userId === user.uid) : false;
+  const isParticipant = user ? match.participants.includes(user.uid) : false;
   const isFull = match.participants.length >= match.maxParticipants;
   const existingRequest = user ? match.joinRequests.find(r => r.requestedBy === user.uid) : undefined;
   
@@ -279,9 +287,9 @@ export default function MatchDetailsPage() {
         </div>
         <div className="md:col-span-1">
             <Card>
-                <CardHeader><CardTitle>Participants ({match.participants.length})</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Participants ({match.participantsList.length})</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                    {match.participants.map(p => (<div key={p.userId} className="flex items-center justify-between"><div className="flex items-center gap-3"><Avatar className="h-9 w-9"><AvatarFallback>{p.displayName ? p.displayName.charAt(0).toUpperCase() : 'U'}</AvatarFallback></Avatar><span className="text-sm font-medium">{p.displayName || 'A player'}</span></div><div className='flex items-center gap-1'>{isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (<Button variant="outline" size="sm" onClick={() => handleMarkAttended(p.userId)}><CheckCircle className="h-4 w-4 mr-1" />Attended</Button>)}{isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (<AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive"><Trash2 className="h-4 w-4"/></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove Player?</AlertDialogTitle><AlertDialogDescription>This will remove the player and open their slot. This action may have payment implications.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleRemovePlayer(p.userId)}>Yes, Remove</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>)}</div></div>))}
+                    {match.participantsList.map(p => (<div key={p.userId} className="flex items-center justify-between"><div className="flex items-center gap-3"><Avatar className="h-9 w-9"><AvatarFallback>{p.displayName ? p.displayName.charAt(0).toUpperCase() : 'U'}</AvatarFallback></Avatar><span className="text-sm font-medium">{p.displayName || 'A player'}</span></div><div className='flex items-center gap-1'>{isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (<Button variant="outline" size="sm" onClick={() => handleMarkAttended(p.userId)}><CheckCircle className="h-4 w-4 mr-1" />Attended</Button>)}{isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (<AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive/70 hover:text-destructive"><Trash2 className="h-4 w-4"/></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove Player?</AlertDialogTitle><AlertDialogDescription>This will remove the player and open their slot. This action may have payment implications.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleRemovePlayer(p.userId)}>Yes, Remove</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>)}</div></div>))}
                 </CardContent>
             </Card>
         </div>
@@ -289,3 +297,5 @@ export default function MatchDetailsPage() {
     </div>
   );
 }
+
+    

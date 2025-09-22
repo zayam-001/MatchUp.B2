@@ -1,4 +1,5 @@
 
+
 export interface UserProfile {
   name: string;
   email: string;
@@ -110,3 +111,5 @@ export interface Venue {
     imageUrl: string;
     imageHint: string;
 }
+
+    
