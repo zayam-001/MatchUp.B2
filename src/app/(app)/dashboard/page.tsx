@@ -77,7 +77,7 @@ export default function DashboardPage() {
     // Listener for Join Requests on created matches
     let unsubRequests = () => {};
     if (createdMatchIds.length > 0) {
-      const requestsQuery = query(collectionGroup(db, 'joinRequests'), where('matchId', 'in', createdMatchIds), where('status', '==', 'pending'));
+      const requestsQuery = query(collectionGroup(db, 'joinRequests'), where('matchId', 'in', createdMatchIds));
       unsubRequests = onSnapshot(requestsQuery, (snapshot) => {
         const requests = snapshot.docs.map(doc => {
           const data = doc.data() as JoinRequest;
@@ -86,7 +86,7 @@ export default function DashboardPage() {
             id: doc.id,
             matchSport: userMatches.get(data.matchId)?.sport || 'a match'
           }
-        });
+        }).filter(req => req.status === 'pending'); // Filter for pending requests client-side
         setJoinRequests(requests);
       });
     } else {
