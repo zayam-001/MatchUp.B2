@@ -14,7 +14,8 @@ const SUPPRESSED_ERRORS = ['ResizeObserver loop limit exceeded', 'MetaMask'];
 if (typeof window !== 'undefined') {
   const originalError = console.error;
   console.error = (...args) => {
-    if (SUPPRESSED_ERRORS.some((err) => args[0].includes(err))) {
+    const message = args.join(' ');
+    if (SUPPRESSED_ERRORS.some((err) => message.includes(err))) {
       return;
     }
     originalError(...args);
