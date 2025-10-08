@@ -1,7 +1,7 @@
 
 'use client';
 
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { Home, User, Award, ClipboardList } from "lucide-react";
 import Link from "next/link";
@@ -10,6 +10,24 @@ import { AuthProvider } from "@/context/auth-provider";
 import { SidebarUserProfile } from "@/components/sidebar-user-profile";
 
 function AppContent({ children }: { children: ReactNode }) {
+
+  useEffect(() => {
+    const SUPPRESSED_ERRORS = ['ResizeObserver loop limit exceeded', 'MetaMask'];
+    const originalError = console.error;
+
+    console.error = (...args) => {
+      const message = args.join(' ');
+      if (SUPPRESSED_ERRORS.some((err) => message.includes(err))) {
+        return;
+      }
+      originalError(...args);
+    };
+
+    return () => {
+      console.error = originalError;
+    };
+  }, []);
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen">
