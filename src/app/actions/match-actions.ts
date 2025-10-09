@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch, collection, addDoc, deleteDoc, updateDoc } from 'firestore';
+import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch, collection, addDoc, deleteDoc, updateDoc } from 'firebase/firestore';
 import type { Match, Participant, JoinRequest } from '@/lib/types';
 import { getUserProfile } from '@/services/user-service';
 import { revalidatePath } from 'next/cache';
