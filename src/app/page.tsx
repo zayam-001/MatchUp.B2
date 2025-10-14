@@ -1,7 +1,6 @@
 
 'use client';
 
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, CheckCircle, BarChart2, MessageSquare, Users, Shield, Zap, Bot } from 'lucide-react';
 import { MatchUpLogo } from '@/components/matchup-logo';
@@ -9,7 +8,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { useAuth } from '@/context/auth-provider';
+import { Badge } from '@/components/ui/badge';
 
 // This is the new, revamped landing page component.
 function LandingPage() {
@@ -189,27 +188,5 @@ function StatCard({ value, label }: { value: string, label: string }) {
 
 // The main page component that decides what to render.
 export default function AppRootPage() {
-    const { user, loading } = useAuth();
-    const router = useRouter();
-
-    if (loading) {
-        return (
-             <div className="flex h-screen w-screen items-center justify-center bg-background">
-                <MatchUpLogo />
-            </div>
-        );
-    }
-
-    if (user) {
-        // If user is logged in, AuthProvider will handle redirecting to /dashboard.
-        // We render a loading state here to prevent flicker.
-        return (
-             <div className="flex h-screen w-screen items-center justify-center bg-background">
-                <MatchUpLogo />
-            </div>
-        );
-    }
-    
-    // If no user and not loading, show the new landing page.
     return <LandingPage />;
 }

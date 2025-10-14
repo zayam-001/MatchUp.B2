@@ -9,7 +9,6 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import type { UserProfileData } from '@/services/user-service';
 import { FirebaseError } from 'firebase/app';
 import { MatchUpLogo } from '@/components/matchup-logo';
-import AppLayout from '@/app/(app)/layout';
 
 interface AuthContextType {
     user: User | null;
@@ -61,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
                     if (profileData && !profileData.profileComplete && !isOnboarding) {
                         router.push('/onboarding');
-                    } else if (profileData?.profileComplete && (isAuthenticating || isOnboarding)) {
+                    } else if (profileData?.profileComplete && (isAuthenticating || isOnboarding || isPublicPage(pathname))) {
                         router.push('/dashboard');
                     }
                     setLoading(false);
@@ -86,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => unsubscribe();
     }, [pathname, router]);
 
-    if (loading) {
+    if (loading && !isPublicPage(pathname)) {
         return (
             <div className="flex h-screen w-screen items-center justify-center bg-background">
                 <MatchUpLogo />
@@ -94,11 +93,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         )
     }
 
-    const isAppPage = !isPublicPage(pathname) && !isAuthPage(pathname);
-
     return (
         <AuthContext.Provider value={{ user, userProfile, loading }}>
-            {isAppPage ? <AppLayout>{children}</AppLayout> : children}
+            {children}
         </AuthContext.Provider>
     );
 }
