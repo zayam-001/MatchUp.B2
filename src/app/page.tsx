@@ -75,21 +75,21 @@ function LandingPage() {
                             <div className="relative">
                                 <Card className="p-4 bg-background/80 backdrop-blur-md shadow-2xl rounded-2xl">
                                     <div className="flex justify-between items-center mb-3 px-2">
-                                        <h3 className="font-headline text-lg">AI Assistant</h3>
+                                        <h3 className="font-headline text-lg">ZENIX AI</h3>
                                         <Badge variant="outline">Preview</Badge>
                                     </div>
                                     <div className="bg-muted/50 p-4 rounded-lg space-y-4 h-80 overflow-y-auto">
                                         <div className="p-3 rounded-lg bg-card border max-w-xs shadow-sm self-start animate-fade-in-up">
-                                            <p className="font-bold text-xs text-primary flex items-center gap-1"><Bot className="h-4 w-4"/> AI Assistant</p>
-                                            <p className="text-sm">Hi Amina 👋 — I found 3 matches tomorrow around your area. Want me to hold a slot for you?</p>
+                                            <p className="font-bold text-xs text-primary flex items-center gap-1"><Bot className="h-4 w-4"/> ZENIX</p>
+                                            <p className="text-sm">Hi Amina 👋 — I found 3 evening padel matches near you. Want to join one?</p>
                                         </div>
                                         <div className="p-3 rounded-lg bg-primary text-primary-foreground max-w-xs shadow-sm self-end ml-auto animate-fade-in-up animation-delay-300">
                                             <p className="font-bold text-xs">You</p>
-                                            <p className="text-sm">Yes — book the best one at 6pm and remind me 30 minutes before.</p>
+                                            <p className="text-sm">Yes, book the 6pm match and remind me 30 minutes before.</p>
                                         </div>
                                          <div className="p-3 rounded-lg bg-card border max-w-xs shadow-sm self-start animate-fade-in-up animation-delay-600">
-                                            <p className="font-bold text-xs text-primary flex items-center gap-1"><Bot className="h-4 w-4"/> AI Assistant</p>
-                                            <p className="text-sm">Done. Also, your attendance rate improved by 8% this month — keep it up! 🌿</p>
+                                            <p className="font-bold text-xs text-primary flex items-center gap-1"><Bot className="h-4 w-4"/> ZENIX</p>
+                                            <p className="text-sm">Done. You're 2 matches away from your 5-match streak! Keep it up. 🌿</p>
                                         </div>
                                     </div>
                                 </Card>
@@ -109,9 +109,9 @@ function LandingPage() {
                             <FeatureCard icon={Zap} title="Create & Join Matches" description="Schedule matches in seconds. Invite friends or open a slot to your community—built for reliability with request approval & QR check-in." />
                             <FeatureCard icon={Shield} title="Smart Booking System" description="Venue-aware listings and slot optimization reduce cancellations and increase revenue for partners." />
                             <FeatureCard icon={BarChart2} title="Performance & Leaderboards" description="Track attendance, wins, and consistency. Earn recognition and access to rewards, coaching, and sponsorships." />
-                            <FeatureCard icon={MessageSquare} title="Chat-first AI Assistant" description="Conversational booking, reminders, and simple coaching—perfect for users who prefer WhatsApp-like experiences." />
+                            <FeatureCard icon={MessageSquare} title="ZENIX: Your AI Sports Assistant" description="Conversational booking, reminders, and wellness nudges—perfect for users who prefer a chat-first experience." />
                             <FeatureCard icon={Users} title="Community & Wellness" description="Beyond sport: discover mindfulness classes, workshops, and local wellness experiences that complement your activity." />
-                            <FeatureCard icon={Bot} title="Future: Video & AI Coaching" description="Upload short clips for automated form analysis and personalized drills—turning play into measurable improvement." />
+                            <FeatureCard icon={Bot} title="Future: Coach & Master Zenix" description="Evolve your AI from an assistant to a manager and mentor, unlocking deep performance analytics and personalized training." />
                         </div>
                     </div>
                 </section>
