@@ -12,11 +12,14 @@ import { SidebarUserProfile } from "@/components/sidebar-user-profile";
 function AppContent({ children }: { children: ReactNode }) {
 
   useEffect(() => {
-    const SUPPRESSED_ERRORS = ['ResizeObserver loop limit exceeded', 'MetaMask'];
     const originalError = console.error;
+    const SUPPRESSED_ERRORS = [
+      'ResizeObserver loop limit exceeded', 
+      'MetaMask'
+    ];
 
     console.error = (...args) => {
-      const message = args.join(' ');
+      const message = args.map(String).join(' ');
       if (SUPPRESSED_ERRORS.some((err) => message.includes(err))) {
         return;
       }
