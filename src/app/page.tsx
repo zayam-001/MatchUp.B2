@@ -65,7 +65,8 @@ function LandingPage() {
                                     </Button>
                                 </div>
                                 <div className="mt-6 text-sm text-muted-foreground">
-                                    <div className="flex justify-center lg:justify-start items-center gap-4">
+                                    <div className="flex justify-center lg:justify-start items-center gap-4 flex-wrap">
+                                        <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Match Making</div>
                                         <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Smart Bookings</div>
                                         <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>QR Attendance</div>
                                         <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>AI Assistant</div>
@@ -131,7 +132,7 @@ function LandingPage() {
                                 </div>
                             </div>
                             <div className="relative h-80 rounded-2xl overflow-hidden shadow-xl">
-                                <Image src="https://picsum.photos/seed/happycommunity/800/600" alt="A vibrant community enjoying a healthy, active lifestyle" fill objectFit="cover" data-ai-hint="active people" />
+                                <Image src="https://picsum.photos/seed/happy-people/800/600" alt="A vibrant community enjoying a healthy, active lifestyle" fill objectFit="cover" data-ai-hint="active people community" />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
                                 <h3 className="absolute bottom-6 left-6 text-2xl font-bold text-white font-headline">Building Healthier Communities</h3>
                             </div>
@@ -190,3 +191,5 @@ function StatCard({ value, label }: { value: string, label: string }) {
 export default function AppRootPage() {
     return <LandingPage />;
 }
+
+    
