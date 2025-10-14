@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { type ReactNode, useEffect } from "react";
@@ -6,10 +7,9 @@ import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, S
 import { Home, User, Award, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { MatchUpLogo } from "@/components/matchup-logo";
-import { AuthProvider } from "@/context/auth-provider";
 import { SidebarUserProfile } from "@/components/sidebar-user-profile";
 
-function AppContent({ children }: { children: ReactNode }) {
+export default function AppLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const originalError = console.error;
@@ -83,15 +83,4 @@ function AppContent({ children }: { children: ReactNode }) {
       </div>
     </SidebarProvider>
   )
-}
-
-
-export default function AppLayout({ children }: { children: ReactNode }) {
-  return (
-    <AuthProvider>
-      <AppContent>
-        {children}
-      </AppContent>
-    </AuthProvider>
-  );
 }

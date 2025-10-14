@@ -9,6 +9,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import type { UserProfileData } from '@/services/user-service';
 import { FirebaseError } from 'firebase/app';
 import { MatchUpLogo } from '@/components/matchup-logo';
+import AppLayout from '@/app/(app)/layout';
 
 interface AuthContextType {
     user: User | null;
@@ -27,9 +28,9 @@ export function useAuth() {
 }
 
 const AUTH_PAGES = ['/login', '/signup'];
-const PUBLIC_PAGES = ['/']; // Add other public pages if any
+const PUBLIC_PAGES = ['/'];
 const isAuthPage = (pathname: string) => AUTH_PAGES.includes(pathname);
-const isPublicPage = (pathname: string) => PUBLIC_PAGES.includes(pathname) || isAuthPage(pathname);
+const isPublicPage = (pathname: string) => PUBLIC_PAGES.includes(pathname);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = React.useState<User | null>(null);
@@ -40,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     React.useEffect(() => {
         if (!isFirebaseConfigured) {
-            if (!isPublicPage(pathname)) {
+            if (!isPublicPage(pathname) && !isAuthPage(pathname)) {
                 router.push('/login');
             }
             setLoading(false);
@@ -50,7 +51,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const unsubscribe = onAuthStateChanged(auth, (authUser) => {
             setUser(authUser);
             if (authUser) {
-                // User is signed in, listen to profile changes
                 const profileDocRef = doc(db, 'users', authUser.uid);
                 const unsubProfile = onSnapshot(profileDocRef, (doc) => {
                     const profileData = doc.data() as UserProfileData;
@@ -67,19 +67,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     setLoading(false);
                 }, (error) => {
                     if (error instanceof FirebaseError && error.code === 'unavailable') {
-                         console.log("Could not fetch user profile: client is offline. App will continue with cached/no data.");
+                         console.log("Could not fetch user profile: client is offline.");
                     } else {
                         console.error("Error fetching user profile:", error);
                     }
-                    // In case of error (including offline), don't block the app.
-                    // The UI will handle the null userProfile state.
                     setLoading(false);
                 });
                 return unsubProfile;
             } else {
-                // No user is signed in
                 setUserProfile(null);
-                if (!isPublicPage(pathname)) {
+                if (!isPublicPage(pathname) && !isAuthPage(pathname)) {
                     router.push('/');
                 }
                 setLoading(false);
@@ -97,9 +94,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         )
     }
 
+    const isAppPage = !isPublicPage(pathname) && !isAuthPage(pathname);
+
     return (
         <AuthContext.Provider value={{ user, userProfile, loading }}>
-            {children}
+            {isAppPage ? <AppLayout>{children}</AppLayout> : children}
         </AuthContext.Provider>
     );
 }

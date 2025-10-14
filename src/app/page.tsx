@@ -39,7 +39,7 @@ const LandingPage = ({ onFindMatchClick }: { onFindMatchClick: () => void }) => 
 };
 
 
-export default function HomePage() {
+export default function AppRootPage() {
     const { user, loading } = useAuth();
     const router = useRouter();
 
@@ -50,7 +50,7 @@ export default function HomePage() {
     }, [user, loading, router]);
 
     if (loading || user) {
-        return null;
+        return null; // Or a loading spinner
     }
 
     return <LandingPage onFindMatchClick={() => router.push('/login')} />;
