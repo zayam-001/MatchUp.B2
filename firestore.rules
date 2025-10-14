@@ -1,35 +1,107 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // User profile
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // =================================
+    // Users Collection
+    // =================================
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      // Any signed-in user can view a public profile.
+      allow read: if isSignedIn();
+
+      // Only the user themselves can create or update their own profile.
+      allow create, update: if isUser(userId);
+
+      // Nobody can delete a user profile document.
+      allow delete: if false;
+    }
+
+    // =================================
+    // Matches Collection
+    // =================================
+    match /matches/{matchId} {
+      // Anyone can list public, upcoming matches (used in join-match page)
+      // Anyone can read the details of a single match.
+      allow read: if isSignedIn();
+
+      // Any signed-in user can create a new match document.
+      allow create: if isSignedIn();
+
+      // Only the creator of the match can update its details (e.g., cancel it).
+      allow update: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+      
+      // Nobody can delete a match document directly; status should be set to 'cancelled'.
+      allow delete: if false;
+
+      // --- Subcollections for a Match ---
+
+      // Participants Subcollection
+      match /participants/{userId} {
+        // Only participants of the match or the match creator can see who is playing.
+        allow read: if isSignedIn() && (
+          exists(/databases/$(database)/documents/matches/$(matchId)/participants/$(request.auth.uid)) || 
+          get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid
+        );
+
+        // A user can add themselves (by accepting an invite/joining), or the creator can add them.
+        allow create: if isUser(userId) || (isSignedIn() && get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid);
+        
+        // A user can remove themselves (leave match), or the creator can remove them.
+        allow delete: if isUser(userId) || (isSignedIn() && get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid);
+
+        // Only the creator can update a participant's status (e.g., attendance).
+        allow update: if isSignedIn() && get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid;
+      }
+
+      // Join Requests Subcollection (within a match)
+      match /joinRequests/{requestId} {
+        // Only the match creator can read the join requests for their match.
+        allow read: if isSignedIn() && get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid;
+
+        // A user can create a request to join, or the creator can manage requests.
+        allow create, update, delete: if isSignedIn();
+      }
+
+      // Chat Messages Subcollection
+      match /chatMessages/{messageId} {
+        // Only confirmed participants of the match can read chat messages.
+        allow read: if isSignedIn() && exists(/databases/$(database)/documents/matches/$(matchId)/participants/$(request.auth.uid));
+
+        // Only confirmed participants can create (send) messages.
+        allow create: if isSignedIn() && exists(/databases/$(database)/documents/matches/$(matchId)/participants/$(request.auth.uid));
+        
+        // No one can update or delete messages.
+        allow update, delete: if false;
+      }
     }
     
-    // Matches
-    match /matches/{matchId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.creatorId;
+    // =================================
+    // Global JoinRequests Collection
+    // =================================
+    // This collection allows users to query for their own requests across all matches.
+    match /joinRequests/{requestId} {
+        // A user can read a request if they are the one who made it.
+        allow read: if isSignedIn() && resource.data.requestedBy == request.auth.uid;
+
+        // A user can create a request for themselves.
+        allow create: if isSignedIn() && request.resource.data.requestedBy == request.auth.uid;
       
-      // Requests
-      match /requests/{requestId} {
-        allow read, create: if request.auth != null;
-        allow update: if request.auth != null && get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid;
-      }
-      
-      // Participants
-      match /participants/{participantId} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && (request.auth.uid == participantId || get(/databases/$(database)/documents/matches/$(matchId)).data.creatorId == request.auth.uid);
-      }
-      
-      // Chat
-      match /chat/{messageId} {
-        allow read, create: if request.auth != null;
-      }
+        // The user who made the request can cancel (delete) it.
+        // The match creator can also implicitly delete it by accepting/declining, which is a write to the subcollection, not here.
+        allow delete: if isSignedIn() && resource.data.requestedBy == request.auth.uid;
+        
+        // Only the creator of the associated match can update the status (accepted/declined).
+        allow update: if isSignedIn() && get(/databases/$(database)/documents/matches/$(resource.data.matchId)).data.creatorId == request.auth.uid;
     }
   }
 }
