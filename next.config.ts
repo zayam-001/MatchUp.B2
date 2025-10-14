@@ -22,6 +22,17 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+       {
+        protocol: 'https',
+        hostname: 'picsum.photos',
+        port: '',
+        pathname: '/**',
+      }
+    ],
+  },
+   devIndicators: {
+    allowedDevOrigins: [
+      'https://6000-firebase-matchu-b2c-sl-1757454027725.cluster-ys234awlzbhwoxmkkse6qo3fz6.cloudworkstations.dev',
     ],
   },
 };
