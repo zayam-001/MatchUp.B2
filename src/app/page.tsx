@@ -132,7 +132,7 @@ function LandingPage() {
                                 </div>
                             </div>
                             <div className="relative h-80 rounded-2xl overflow-hidden shadow-xl">
-                                <Image src="https://picsum.photos/seed/sports-wellness/800/600" alt="A vibrant community enjoying a healthy, active lifestyle" fill objectFit="cover" data-ai-hint="sports wellness" />
+                                <Image src="https://picsum.photos/seed/community-wellness/800/600" alt="A vibrant community enjoying a healthy, active lifestyle" fill objectFit="cover" data-ai-hint="community wellness" />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
                                 <h3 className="absolute bottom-6 left-6 text-2xl font-bold text-white font-headline">Building Healthier Communities</h3>
                             </div>
