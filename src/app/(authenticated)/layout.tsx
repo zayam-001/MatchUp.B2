@@ -1,0 +1,66 @@
+
+
+'use client';
+
+import { type ReactNode } from "react";
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
+import { Home, User, Award, ClipboardList } from "lucide-react";
+import Link from "next/link";
+import { MatchUpLogo } from "@/components/matchup-logo";
+import { SidebarUserProfile } from "@/components/sidebar-user-profile";
+
+export default function AppLayout({ children }: { children: ReactNode }) {
+
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen">
+        <Sidebar>
+          <SidebarHeader>
+            <div className="mt-2 mb-4">
+              <MatchUpLogo />
+            </div>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/dashboard">
+                    <Home />
+                    <span>Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/my-matches">
+                    <ClipboardList />
+                    <span>My Matches</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/profile">
+                    <User />
+                    <span>Profile</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarContent>
+          <SidebarFooter>
+            <SidebarUserProfile />
+          </SidebarFooter>
+        </Sidebar>
+        <SidebarInset>
+          <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 py-4">
+            <SidebarTrigger className="md:hidden" />
+          </header>
+          <div className="flex-1 p-4 sm:px-6 relative">
+            {children}
+          </div>
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
+  )
+}
