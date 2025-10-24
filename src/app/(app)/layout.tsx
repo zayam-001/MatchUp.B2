@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { ReactNode } from 'react';
@@ -16,6 +17,8 @@ function AppContent({ children }: { children: ReactNode }) {
   
   const navItems = [
     { href: '/dashboard', label: 'Dashboard' },
+    { href: '/find-teammate', label: 'Find a Teammate' },
+    { href: '/find-team', label: 'Find a Team' },
     { href: '/my-matches', label: 'My Matches' },
   ];
 
@@ -25,13 +28,7 @@ function AppContent({ children }: { children: ReactNode }) {
     <div className="frame">
       <aside className="sidebar">
         <div className="brand">
-          <div className="logo">
-             <Wand2 className="h-6 w-6 text-white" />
-          </div>
-          <div>
-            <h2>Match-Up</h2>
-            <div className="muted small">Wellness through play</div>
-          </div>
+          <MatchUpLogo />
         </div>
         <nav className="nav">
             {navItems.map((item) => (
@@ -41,6 +38,7 @@ function AppContent({ children }: { children: ReactNode }) {
                     </a>
                 </Link>
             ))}
+             <button className="nav-button">ZENIX Assistant</button>
         </nav>
         <hr style={{ margin: '16px 0', border: 'none', borderTop: '1px solid var(--border)' }} />
         {user && (
