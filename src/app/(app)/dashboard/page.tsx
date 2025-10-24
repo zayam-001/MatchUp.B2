@@ -10,8 +10,8 @@ export default function DashboardPage() {
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                <h3 className="text-xl font-semibold">Welcome back, {user?.displayName || 'player'} — build your wellness through play</h3>
-                <div className="small text-muted-foreground whitespace-nowrap">{userProfile?.city || 'Your City'} • 37,500+ hrs/mo</div>
+                <h1 className="text-3xl font-bold font-headline">Welcome back, {user?.displayName || 'player'}!</h1>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">{userProfile?.city || 'Your City'} • 37,500+ wellness hours</div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
