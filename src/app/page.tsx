@@ -4,37 +4,39 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-provider';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { MatchUpLogo } from '@/components/matchup-logo';
+import { ArrowRight } from 'lucide-react';
 
 const LandingPage = ({ onFindMatchClick }: { onFindMatchClick: () => void }) => {
   return (
-    <header id="hero" className="relative bg-background text-foreground min-h-screen flex items-center justify-center pt-20 pb-10">
-      <div className="container mx-auto flex flex-col items-center justify-center px-4 py-12">
-        <div className="text-center max-w-2xl">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold font-headline leading-tight mb-6 text-primary">
-            Play Real. Match Real.
-          </h1>
-          <p className="text-lg sm:text-xl text-muted-foreground mb-8">
-            Your ultimate AI-powered sports matchmaking and venue aggregation platform. Connect with players, grow your game, and optimize your facility.
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
-            <Button
-              onClick={onFindMatchClick}
-              size="lg"
-              className="bg-accent hover:bg-accent/90"
-            >
-              Find a Match
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={onFindMatchClick}
-            >
-              List Your Venue
-            </Button>
-          </div>
+    <div className="dark bg-background text-foreground min-h-screen flex flex-col">
+      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-14 items-center">
+            <MatchUpLogo />
         </div>
-      </div>
-    </header>
+      </header>
+      <main className="flex-1">
+        <section className="w-full py-20 md:py-32 lg:py-40 xl:py-48">
+          <div className="container px-4 md:px-6">
+            <div className="flex flex-col items-center space-y-4 text-center">
+              <div className="space-y-2">
+                <h1 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl lg:text-6xl/none font-headline">
+                  Connect. Compete. Conquer.
+                </h1>
+                <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
+                  MatchUp is your ultimate platform for finding sports matches, joining teams, and tracking your progress. Find your game.
+                </p>
+              </div>
+              <div className="space-x-4">
+                <Button size="lg" onClick={onFindMatchClick}>
+                  Get Started <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   );
 };
 
@@ -50,6 +52,7 @@ export default function HomePage() {
     }, [user, loading, router]);
 
     if (loading || user) {
+        // You can return a loading spinner here if you want
         return null;
     }
 
