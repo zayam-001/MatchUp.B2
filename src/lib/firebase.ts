@@ -5,15 +5,15 @@ import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
-// Your web app's Firebase configuration pulled from environment variables
+// Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+  apiKey: "AIzaSyBvpHEMyqjenLc6RHO9EBged8MJqOibX0o",
+  authDomain: "matchu-b2c-sl-35155662-db55e.firebaseapp.com",
+  projectId: "matchu-b2c-sl-35155662-db55e",
+  storageBucket: "matchu-b2c-sl-35155662-db55e.appspot.com",
+  messagingSenderId: "15041391252",
+  appId: "1:15041391252:web:6c64ca70670ad96b582281",
+  measurementId: "G-7B77WHXK5M"
 };
 
 // A flag to easily check if Firebase is configured.
