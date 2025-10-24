@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { type ReactNode } from "react";
@@ -35,30 +34,6 @@ function AppContent({ children }: { children: ReactNode }) {
                   <Link href="/my-matches">
                     <ClipboardList />
                     <span>My Matches</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-               <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/video-analysis">
-                    <Clapperboard />
-                    <span>Video Analysis</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/ecommerce">
-                    <ShoppingCart />
-                    <span>Store</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild>
-                  <Link href="/leaderboard">
-                    <Award />
-                    <span>Leaderboard</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
