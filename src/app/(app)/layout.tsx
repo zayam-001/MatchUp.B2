@@ -32,10 +32,12 @@ function AppContent({ children }: { children: ReactNode }) {
         </div>
         <nav className="nav">
             {navItems.map((item) => (
-                <Link href={item.href} key={item.href} legacyBehavior>
-                    <a className={cn("nav-button", pathname === item.href && "active")}>
-                        {item.label}
-                    </a>
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn("nav-button", pathname === item.href && "active")}
+                >
+                  {item.label}
                 </Link>
             ))}
              <button className="nav-button">ZENIX Assistant</button>
