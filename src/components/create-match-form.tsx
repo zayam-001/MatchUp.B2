@@ -1,13 +1,14 @@
+
 "use client";
 
 import * as React from "react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, Loader2, Globe, Lock, Link as LinkIcon, ShieldCheck } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2, Plus, Minus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -31,84 +31,89 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { CITIES, AREAS } from "@/lib/location-data";
-import { skillLevels } from "@/lib/onboarding-data";
 
-const allSkillLevels = ["All Levels", ...skillLevels] as const;
+const playerRoleSchema = z.object({
+  name: z.string().min(1, "Role name is required"),
+  count: z.number().min(1, "At least one player is needed for a role"),
+});
 
-// Define the schema with conditional validation for skill level
 const formSchema = z.object({
   sport: z.string({ required_error: "Please select a sport." }),
   city: z.enum(CITIES, { required_error: "Please select a city." }),
-  venue: z.string().min(2, { message: "Please select an area." }),
-  date: z.date({
-    required_error: "A date for the match is required.",
-  }),
-  time: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, { message: "Invalid time format. Use HH:MM." }),
-  duration: z.string({ required_error: "Please select a duration." }),
-  maxParticipants: z.coerce.number().int().min(2, { message: "Must have at least 2 participants." }),
-  matchType: z.enum(["public", "private"]).default("public"),
-  skillLevel: z.enum(allSkillLevels),
-  pmsEnabled: z.boolean().default(false),
-}).superRefine((data, ctx) => {
-  if (data.matchType === 'public' && !data.skillLevel) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["skillLevel"],
-      message: "Skill level is required for public matches.",
-    });
-  }
+  playerRoles: z.array(playerRoleSchema).min(1, "At least one player role must be defined."),
+  venue: z.string().optional(),
+  court: z.string().optional(),
+  dateTime: z.date({ required_error: "Please select a date and time." }),
+  venueCost: z.coerce.number().min(0).default(0),
+  isPrivate: z.boolean().default(false),
 });
 
+const sportsWithPositions: Record<string, string[]> = {
+    "Football": ["Goalkeeper", "Defender", "Midfielder", "Forward"],
+    "Cricket": ["Batsman", "Bowler", "All-rounder", "Wicketkeeper"],
+    "Basketball": ["Point Guard", "Shooting Guard", "Small Forward", "Power Forward", "Center"],
+    "Padel": ["Player"],
+    "Tennis": ["Player"],
+    "Badminton": ["Player"],
+    "Table Tennis": ["Player"],
+    "Pickleball": ["Player"],
+    "Snooker": ["Player"],
+};
 
 export function CreateMatchForm() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const sports = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
-
-
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      sport: "",
-      city: undefined,
-      venue: "",
-      time: "18:00",
-      duration: "90",
-      maxParticipants: 4,
-      matchType: "public",
-      skillLevel: "All Levels",
-      pmsEnabled: false,
+      sport: "Padel",
+      city: "Karachi",
+      playerRoles: [{ name: "Player", count: 2 }],
+      dateTime: new Date(),
+      venueCost: 0,
+      isPrivate: false,
     },
   });
 
-  const selectedCity = form.watch("city");
-  const matchType = form.watch("matchType");
-  const availableAreas = selectedCity ? AREAS[selectedCity] : [];
+  const { fields, append, remove, update } = useFieldArray({
+    control: form.control,
+    name: "playerRoles",
+  });
+
+  const selectedSport = form.watch("sport");
 
   React.useEffect(() => {
-    form.resetField("venue", { defaultValue: "" });
-  }, [selectedCity, form]);
+    const defaultRoles = sportsWithPositions[selectedSport] || ["Player"];
+    // Reset roles when sport changes
+    remove(); // remove all existing roles
+    if (selectedSport === 'Football' || selectedSport === 'Cricket' || selectedSport === 'Basketball') {
+         append({ name: defaultRoles[0], count: 1 });
+    } else {
+        append({ name: "Player", count: 2 });
+    }
+  }, [selectedSport, append, remove]);
 
+
+  const totalPlayers = fields.reduce((acc, role) => acc + role.count, 0);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     
-    // Serialize form data into a query string
     const params = new URLSearchParams();
-    Object.entries(values).forEach(([key, value]) => {
-        if (key === 'date' && value instanceof Date) {
-            params.append(key, value.toISOString());
-        } else if (value !== undefined && value !== null) {
-            params.append(key, String(value));
-        }
-    });
+    params.append("sport", values.sport);
+    params.append("city", values.city);
+    params.append("date", format(values.dateTime, "yyyy-MM-dd"));
+    params.append("time", format(values.dateTime, "HH:mm"));
+    params.append("maxParticipants", String(totalPlayers));
+    params.append("matchType", values.isPrivate ? "private" : "public");
 
-    // Navigate to the venue selection page
+    // Hardcoded duration for now as it's not in the new form
+    params.append("duration", "90"); 
+
     router.push(`/create-match/select-venue?${params.toString()}`);
   }
 
@@ -117,48 +122,21 @@ export function CreateMatchForm() {
       <CardContent className="pt-6">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <FormField
-              control={form.control}
-              name="matchType"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-base flex items-center">
-                      {field.value === 'public' ? <Globe className="mr-2 h-5 w-5 text-primary" /> : <Lock className="mr-2 h-5 w-5 text-muted-foreground" />}
-                      {field.value === 'public' ? 'Public Match' : 'Private Match'}
-                    </FormLabel>
-                    <FormDescription>
-                      {field.value === 'public' 
-                        ? "Visible to everyone on MatchUp." 
-                        : "Only people with the invite link can join."}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value === 'public'}
-                      onCheckedChange={(checked) => field.onChange(checked ? 'public' : 'private')}
-                      disabled={loading}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            
-            <div className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-6">
                 <FormField
                   control={form.control}
                   name="sport"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Sport</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
+                      <Select onValueChange={field.onChange} value={field.value} disabled={loading}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select a sport" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {sports.map((sport) => (
+                          {Object.keys(sportsWithPositions).map((sport) => (
                             <SelectItem key={sport} value={sport}>
                               {sport}
                             </SelectItem>
@@ -169,221 +147,178 @@ export function CreateMatchForm() {
                     </FormItem>
                   )}
                 />
-                <div className="grid md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="city"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>City</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select a city" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {CITIES.map((city) => (
-                                <SelectItem key={city} value={city}>
-                                  {city}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="venue"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Near-by Location</FormLabel>
-                           <Select onValueChange={field.onChange} value={field.value || ''} disabled={loading || !selectedCity}>
-                              <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder={!selectedCity ? "Select a city first" : "Select an area/zone"} />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {availableAreas.map((area) => (
-                                  <SelectItem key={area} value={area}>{area}</SelectItem>
-                                ))}
-                              </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-6">
-                    <FormField
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                        <FormLabel>Preferred Date</FormLabel>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                            <FormControl>
-                                <Button
-                                variant={"outline"}
-                                className={cn(
-                                    "pl-3 text-left font-normal",
-                                    !field.value && "text-muted-foreground"
-                                )}
-                                disabled={loading}
-                                >
-                                {field.value ? (
-                                    format(field.value, "PPP")
-                                ) : (
-                                    <span>Pick a date</span>
-                                )}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                            </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                                mode="single"
-                                selected={field.value}
-                                onSelect={field.onChange}
-                                disabled={(date) =>
-                                date < new Date(new Date().setHours(0,0,0,0))
-                                }
-                                initialFocus
-                            />
-                            </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="time"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Preferred Start Time</FormLabel>
-                            <FormControl>
-                                <Input type="time" {...field} disabled={loading}/>
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
-
-                 <div className="grid md:grid-cols-2 gap-6">
-                     <FormField
-                        control={form.control}
-                        name="duration"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Duration</FormLabel>
-                             <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
-                                <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select match duration" />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    <SelectItem value="60">60 minutes</SelectItem>
-                                    <SelectItem value="90">90 minutes</SelectItem>
-                                    <SelectItem value="120">120 minutes</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="maxParticipants"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Number of Players</FormLabel>
-                            <FormControl>
-                                <Input type="number" placeholder="e.g., 4 for 2v2" {...field} disabled={loading}/>
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
-
-                {matchType === 'public' && (
-                    <FormField
-                        control={form.control}
-                        name="skillLevel"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Required Skill Level</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a minimum skill level" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    <SelectItem value="All Levels">All Levels</SelectItem>
-                                    {skillLevels.map(level => (
-                                      <SelectItem key={level} value={level}>{level}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                )}
-
-                {matchType === 'private' && (
-                  <div className="p-4 bg-secondary rounded-lg border">
-                    <div className="flex items-start gap-3">
-                        <LinkIcon className="h-5 w-5 text-muted-foreground mt-1"/>
-                        <div>
-                            <h4 className="font-semibold">Invite via Shareable Link</h4>
-                            <p className="text-sm text-muted-foreground">
-                                After creating the match, you'll get a unique link to share with your friends. Only players with this link can join.
-                            </p>
-                        </div>
+                <FormField
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>City</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value} disabled={loading}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a city" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {CITIES.map((city) => (
+                            <SelectItem key={city} value={city}>
+                              {city}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+            </div>
+            
+            <div>
+              <FormLabel>Players</FormLabel>
+              <div className="space-y-2 pt-2">
+                {fields.map((field, index) => (
+                  <div key={field.id} className="flex items-center justify-between p-3 rounded-lg border bg-secondary/30">
+                    <span className="font-medium">{field.name}</span>
+                    <div className="flex items-center gap-2">
+                        <Button type="button" variant="outline" size="icon" className="h-7 w-7" onClick={() => update(index, { name: field.name, count: Math.max(1, field.count - 1) })}>
+                            <Minus className="h-4 w-4"/>
+                        </Button>
+                        <span className="w-6 text-center font-bold">{field.count}</span>
+                        <Button type="button" variant="outline" size="icon" className="h-7 w-7" onClick={() => update(index, { name: field.name, count: field.count + 1 })}>
+                            <Plus className="h-4 w-4"/>
+                        </Button>
+                        <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(index)}>
+                            <X className="h-4 w-4 text-destructive"/>
+                        </Button>
                     </div>
                   </div>
+                ))}
+                {(selectedSport === 'Football' || selectedSport === 'Cricket' || selectedSport === 'Basketball') && (
+                     <Select onValueChange={(value) => append({ name: value, count: 1 })}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Add another position..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {sportsWithPositions[selectedSport]
+                                .filter(pos => !fields.some(f => f.name === pos))
+                                .map(pos => <SelectItem key={pos} value={pos}>{pos}</SelectItem>)
+                            }
+                        </SelectContent>
+                    </Select>
                 )}
+              </div>
+              <p className="text-right text-sm font-medium text-muted-foreground mt-2">Total Players: {totalPlayers}</p>
             </div>
 
-             <FormField
-                control={form.control}
-                name="pmsEnabled"
-                render={({ field }) => (
-                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                    <FormControl>
-                        <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        disabled={loading}
-                        />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                        <Label className="flex items-center">
-                            <ShieldCheck className="mr-2 h-4 w-4 text-primary"/>
-                            Enable Protected Match Status (PMS)
-                        </Label>
-                        <FormDescription>
-                            No-shows forfeit their fee, which gets paid out to attendees. A 2% service fee applies.
-                        </FormDescription>
-                    </div>
+
+            <div className="space-y-6">
+                <FormField control={form.control} name="venue" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Venue</FormLabel>
+                        <FormControl><Input placeholder="e.g., City Sports Complex" {...field} disabled={loading}/></FormControl>
+                        <FormMessage />
                     </FormItem>
-                )}
-            />
-            
-            <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Find a Venue & Continue
-            </Button>
+                )}/>
+                 <FormField control={form.control} name="court" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Court/Field (Optional)</FormLabel>
+                        <FormControl><Input placeholder="e.g., Court 1, Field A" {...field} disabled={loading}/></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}/>
+                <div className="grid md:grid-cols-2 gap-6">
+                     <FormField
+                        control={form.control}
+                        name="dateTime"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                            <FormLabel>Date & Time</FormLabel>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                <FormControl>
+                                    <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "pl-3 text-left font-normal",
+                                        !field.value && "text-muted-foreground"
+                                    )}
+                                    disabled={loading}
+                                    >
+                                    {field.value ? (
+                                        format(field.value, "PPp")
+                                    ) : (
+                                        <span>Pick a date</span>
+                                    )}
+                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                    </Button>
+                                </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                    mode="single"
+                                    selected={field.value}
+                                    onSelect={field.onChange}
+                                    disabled={(date) => date < new Date(new Date().setHours(0,0,0,0)) }
+                                    initialFocus
+                                />
+                                <div className="p-3 border-t border-border">
+                                    <Input 
+                                        type="time" 
+                                        value={format(field.value, "HH:mm")}
+                                        onChange={(e) => {
+                                            const [hours, minutes] = e.target.value.split(':');
+                                            const newDate = new Date(field.value);
+                                            newDate.setHours(parseInt(hours), parseInt(minutes));
+                                            field.onChange(newDate);
+                                        }}
+                                    />
+                                </div>
+                                </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    <FormField control={form.control} name="venueCost" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Venue Cost (PKR)</FormLabel>
+                            <FormControl><Input type="number" {...field} disabled={loading}/></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}/>
+                </div>
+
+                 <FormField
+                    control={form.control}
+                    name="isPrivate"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                        <FormControl>
+                            <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            disabled={loading}
+                            />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                            <FormLabel>
+                                Make this a private match (invite only)
+                            </FormLabel>
+                        </div>
+                        </FormItem>
+                    )}
+                />
+
+                <div className="flex justify-end gap-2 pt-4">
+                     <Button type="button" variant="ghost" onClick={() => router.back()} disabled={loading}>
+                        Cancel
+                    </Button>
+                    <Button type="submit" disabled={loading}>
+                        {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Publish Match
+                    </Button>
+                </div>
+            </div>
           </form>
         </Form>
       </CardContent>
