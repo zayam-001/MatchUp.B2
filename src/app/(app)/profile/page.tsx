@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Save, Loader2, Pencil, MapPin, Check, UserCheck, X } from "lucide-react";
+import { Save, Loader2, Pencil, MapPin, Check, UserCheck, X, Star } from "lucide-react";
 import { updateEmail } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +19,8 @@ import { CITIES } from '@/lib/location-data';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { getUserProfile, saveUserProfile, type UserProfileData } from '@/services/user-service';
 import { useRouter } from 'next/navigation';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 function ProfileSkeleton() {
     return (
@@ -95,7 +97,6 @@ export default function ProfilePage() {
     const [otp, setOtp] = useState('');
     const [profileLoading, setProfileLoading] = useState(true);
     
-    // isComplete now relies on the userProfile from context
     const isComplete = userProfile?.profileComplete === true;
 
     const fetchProfile = useCallback(async (uid: string) => {
@@ -118,11 +119,9 @@ export default function ProfilePage() {
             return;
         }
 
-        // Set email from auth
         setEmail(user.email || '');
         setOriginalEmail(user.email || '');
         
-        // Set profile data from context if available, otherwise fetch
         if (userProfile) {
             setFormData(userProfile);
             setOriginalFormData(userProfile);
@@ -137,7 +136,7 @@ export default function ProfilePage() {
         return <ProfileSkeleton />;
     }
     if (!user) {
-        return null; // or a login prompt
+        return null;
     }
 
     const handleSaveChanges = async () => {
@@ -208,7 +207,6 @@ export default function ProfilePage() {
         if (part === 'day') newDob.setDate(parseInt(value));
         if (part === 'month') newDob.setMonth(parseInt(value) - 1);
         if (part === 'year') newDob.setFullYear(parseInt(value));
-        // Handle cases like switching from a 31-day month to a 30-day month
         if (part === 'month' && newDob.getMonth() !== (parseInt(value) - 1)) { newDob.setDate(0); }
         setFormData(p => ({...p, dob: newDob.toISOString()}));
     };
@@ -220,6 +218,15 @@ export default function ProfilePage() {
     };
 
     const fallbackLetter = formData.displayName ? formData.displayName.charAt(0).toUpperCase() : (email ? email.charAt(0).toUpperCase() : 'U');
+
+    // Placeholder data for rating and tags
+    const overallRating = 4.5; 
+    const sportsWithTags = userProfile?.sportsPlayed?.map(sport => ({
+        name: sport.name,
+        // This logic will be more complex with real data
+        tags: ['Team Player', 'Punctual', 'Good Attitude'].slice(0, Math.floor(Math.random() * 3) + 1)
+    })) || [];
+
 
     return (
         <div className="space-y-8">
@@ -238,12 +245,38 @@ export default function ProfilePage() {
                             <CardDescription className="text-muted-foreground">
                                 {email}
                             </CardDescription>
+                             <div className="flex items-center gap-1 pt-2">
+                                {[...Array(5)].map((_, i) => (
+                                    <Star key={i} className={`h-5 w-5 ${i < Math.round(overallRating) ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground/30'}`} />
+                                ))}
+                                <span className="text-sm font-bold ml-1">({overallRating.toFixed(1)})</span>
+                            </div>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
                             <p><span className="font-semibold text-muted-foreground">Gender:</span> {formData.gender || 'Not Set'}</p>
                             <p><span className="font-semibold text-muted-foreground">Skill:</span> {formData.skillLevel || 'Not Set'}</p>
                         </CardContent>
                     </Card>
+                    
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="font-headline text-lg">Skill Tags</CardTitle>
+                            <CardDescription>Top tags from community reviews.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                           {sportsWithTags.length > 0 ? sportsWithTags.map(sport => (
+                               <div key={sport.name}>
+                                   <h4 className="font-semibold">{sport.name}</h4>
+                                   <div className="flex flex-wrap gap-1 mt-1">
+                                       {sport.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                                   </div>
+                               </div>
+                           )) : (
+                               <p className="text-sm text-muted-foreground">No reviews yet.</p>
+                           )}
+                        </CardContent>
+                    </Card>
+
                 </div>
                 <div className={`md:col-span-2 space-y-8 ${!isComplete ? 'filter blur-sm pointer-events-none' : ''}`}>
                     <Card>

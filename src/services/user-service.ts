@@ -10,6 +10,14 @@ export interface SportDetail {
     frequencyMonthly: number;
 }
 
+export interface Review {
+    reviewerId: string;
+    matchId: string;
+    rating: number;
+    tags: string[];
+    createdAt: any; // serverTimestamp
+}
+
 export interface UserProfileData {
     // Fields from initial profile setup
     skillLevel: string;
@@ -30,6 +38,9 @@ export interface UserProfileData {
 
     // Optional email from auth
     email?: string | null;
+
+    // Reviews data
+    reviews?: Review[];
 
     // Timestamps
     createdAt?: any;
@@ -110,6 +121,7 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
                 locationCaptured: false,
                 sportsPlayed: [],
                 profileComplete: false,
+                reviews: [],
             };
 
             const dataToSet = {

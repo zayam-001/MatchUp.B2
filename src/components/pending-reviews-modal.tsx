@@ -1,21 +1,21 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from './ui/button';
 import { Star, ArrowLeft } from 'lucide-react';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { Badge } from './ui/badge';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface PendingReviewsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-// Placeholder data
-const pendingReviewsData = [
+const initialPendingReviews = [
     { matchId: '1', matchName: 'Padel at The Arena', sport: 'Padel', players: ['Ali Khan', 'Zain Ahmed'] },
     { matchId: '2', matchName: 'Cricket at United Sports', sport: 'Cricket', players: ['Sara Ahmed', 'Kamran Ali', 'Faisal Khan'] },
 ];
@@ -27,12 +27,19 @@ const sportSkillTags: Record<string, string[]> = {
 };
 
 export function PendingReviewsModal({ isOpen, onClose }: PendingReviewsModalProps) {
-  const [selectedMatch, setSelectedMatch] = useState<typeof pendingReviewsData[0] | null>(null);
+  const [pendingReviews, setPendingReviews] = useState(initialPendingReviews);
+  const [selectedMatch, setSelectedMatch] = useState<typeof initialPendingReviews[0] | null>(null);
   const [ratings, setRatings] = useState<Record<string, { rating: number; tags: string[] }>>({});
+  const { toast } = useToast();
 
-  const handleReviewMatchClick = (match: typeof pendingReviewsData[0]) => {
+  useEffect(() => {
+    if (isOpen) {
+        setPendingReviews(initialPendingReviews);
+    }
+  }, [isOpen]);
+
+  const handleReviewMatchClick = (match: typeof initialPendingReviews[0]) => {
     setSelectedMatch(match);
-    // Initialize ratings state for the players in this match
     const initialRatings: Record<string, { rating: number; tags: string[] }> = {};
     match.players.forEach(player => {
         initialRatings[player] = { rating: 0, tags: [] };
@@ -58,6 +65,27 @@ export function PendingReviewsModal({ isOpen, onClose }: PendingReviewsModalProp
     });
   };
 
+  const handleSubmitReviews = () => {
+    if (!selectedMatch) return;
+    
+    // In a real app, this is where you would send the `ratings` object to your backend.
+    console.log('Submitting reviews:', { matchId: selectedMatch.matchId, ratings });
+
+    toast({
+        title: "Reviews Submitted!",
+        description: `Your feedback for the ${selectedMatch.matchName} match has been recorded.`,
+    });
+
+    // Remove the reviewed match from the list and go back
+    setPendingReviews(prev => prev.filter(match => match.matchId !== selectedMatch.matchId));
+    handleBackToList();
+
+    // If that was the last review, close the modal
+    if (pendingReviews.length === 1) {
+        onClose();
+    }
+  };
+
   const handleModalClose = () => {
     handleBackToList();
     onClose();
@@ -71,14 +99,19 @@ export function PendingReviewsModal({ isOpen, onClose }: PendingReviewsModalProp
             Rate players from your recent matches to build a better community.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-            {pendingReviewsData.map(review => (
+        <div className="space-y-4 py-4 min-h-[150px]">
+            {pendingReviews.length > 0 ? pendingReviews.map(review => (
                 <div key={review.matchId} className="p-3 border rounded-md">
                     <h4 className="font-semibold">{review.matchName}</h4>
                     <p className="text-sm text-muted-foreground">Players: {review.players.join(', ')}</p>
                     <Button size="sm" className="mt-2" onClick={() => handleReviewMatchClick(review)}>Review Match</Button>
                 </div>
-            ))}
+            )) : (
+                <div className="text-center text-muted-foreground py-10">
+                    <h3 className="font-semibold">All caught up!</h3>
+                    <p>You have no pending reviews.</p>
+                </div>
+            )}
         </div>
     </>
   );
@@ -140,7 +173,7 @@ export function PendingReviewsModal({ isOpen, onClose }: PendingReviewsModalProp
                 ))}
             </div>
              <div className="flex justify-end">
-                <Button onClick={handleBackToList}>Submit Reviews</Button>
+                <Button onClick={handleSubmitReviews}>Submit Reviews</Button>
             </div>
         </>
     );
