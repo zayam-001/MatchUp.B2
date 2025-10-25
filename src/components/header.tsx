@@ -19,9 +19,12 @@ import {
   Calendar,
   User,
   LogOut,
+  Star,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { PendingReviewsModal } from './pending-reviews-modal';
+import { SmartSuggestionsModal } from './smart-suggestions-modal';
 
 const NavLink = ({ href, children, onNavigate }: { href: string, children: React.ReactNode, onNavigate: () => void }) => {
     const pathname = usePathname();
@@ -45,9 +48,12 @@ export function Header() {
   const router = useRouter();
   const { toast } = useToast();
   const [isSheetOpen, setSheetOpen] = React.useState(false);
+  const [isReviewsModalOpen, setReviewsModalOpen] = React.useState(false);
+  const [isSuggestionsModalOpen, setSuggestionsModalOpen] = React.useState(false);
   
   // Placeholder for pending reviews logic
   const hasPendingReviews = true; 
+  const pendingReviewCount = 2; // Example count
 
   const handleLogout = async () => {
     try {
@@ -61,15 +67,13 @@ export function Header() {
 
   const closeSheet = () => setSheetOpen(false);
 
-  const handleNewMatchClick = (e: React.MouseEvent) => {
-    if (hasPendingReviews) {
-      e.preventDefault();
-      toast({
-          variant: "destructive",
-          title: "Action Disabled",
-          description: "Please complete your pending reviews to create a new match.",
-      });
-    }
+  const handleDisabledAction = (e: React.MouseEvent) => {
+    e.preventDefault();
+    toast({
+        variant: "destructive",
+        title: "Action Disabled",
+        description: "Please complete your pending reviews to create a new match.",
+    });
   };
 
   const menuItems = [
@@ -80,69 +84,84 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur-sm">
-      <div className="container flex h-16 items-center justify-between">
-        <div className="flex items-center gap-4">
-          <MatchUpLogo />
+    <>
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur-sm">
+        <div className="container flex h-16 items-center justify-between">
+          <div className="flex items-center gap-4">
+            <MatchUpLogo />
+          </div>
+
+          <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" onClick={() => setSuggestionsModalOpen(true)}>
+                  <Wand2 className="h-5 w-5" />
+                  <span className="sr-only">Get AI Suggestions</span>
+              </Button>
+              <Button variant="ghost" size="icon" className="relative" onClick={() => setReviewsModalOpen(true)}>
+                  <Star className="h-5 w-5" />
+                  {hasPendingReviews && pendingReviewCount > 0 && (
+                      <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground">{pendingReviewCount}</span>
+                  )}
+                  <span className="sr-only">Pending Reviews</span>
+              </Button>
+              <Link href="/create-match" passHref legacyBehavior>
+                  <a onClick={hasPendingReviews ? handleDisabledAction : undefined}>
+                    <Button className="rounded-full border-2" variant="outline" disabled={hasPendingReviews}>New Match</Button>
+                  </a>
+              </Link>
+
+              <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
+                  <SheetTrigger asChild>
+                      <Button variant="ghost" size="icon">
+                          <Menu className="h-6 w-6" />
+                          <span className="sr-only">Open menu</span>
+                      </Button>
+                  </SheetTrigger>
+                  <SheetContent side="right" className="w-[300px] sm:w-[340px]">
+                      <SheetHeader className="p-6">
+                          <SheetTitle className="text-lg font-semibold">Menu</SheetTitle>
+                      </SheetHeader>
+                      <Separator />
+                      <nav className="flex flex-col p-4 space-y-2">
+                          {menuItems.map((item) => (
+                              <NavLink key={item.href} href={item.href} onNavigate={closeSheet}>
+                                  {item.icon}
+                                  <span>{item.label}</span>
+                              </NavLink>
+                          ))}
+                      </nav>
+
+                      <div className="absolute bottom-0 left-0 right-0 p-4 border-t">
+                          {user ? (
+                              <>
+                                  <div className="text-sm text-muted-foreground mb-2">Signed in as</div>
+                                  <p className="font-semibold truncate mb-4">{user.email}</p>
+                                  <NavLink href="/profile" onNavigate={closeSheet}>
+                                      <User />
+                                      <span>Profile</span>
+                                  </NavLink>
+                                  <Button
+                                      variant='ghost'
+                                      className="w-full justify-start text-base text-destructive hover:text-destructive"
+                                      onClick={handleLogout}
+                                  >
+                                      <LogOut />
+                                      <span>Sign Out</span>
+                                  </Button>
+                              </>
+                          ) : (
+                              <NavLink href="/login" onNavigate={closeSheet}>
+                                  <LogOut className='rotate-180'/>
+                                  <span>Sign In</span>
+                              </NavLink>
+                          )}
+                      </div>
+                  </SheetContent>
+              </Sheet>
+          </div>
         </div>
-
-        <div className="flex items-center gap-2">
-            <Link href="/create-match" passHref legacyBehavior>
-                <a onClick={handleNewMatchClick}>
-                  <Button variant="outline" className="rounded-full border-2" disabled={hasPendingReviews}>New Match</Button>
-                </a>
-            </Link>
-
-            <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
-                <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon">
-                        <Menu className="h-6 w-6" />
-                        <span className="sr-only">Open menu</span>
-                    </Button>
-                </SheetTrigger>
-                <SheetContent side="right" className="w-[300px] sm:w-[340px]">
-                    <SheetHeader className="p-6">
-                        <SheetTitle className="text-lg font-semibold">Menu</SheetTitle>
-                    </SheetHeader>
-                    <Separator />
-                    <nav className="flex flex-col p-4 space-y-2">
-                        {menuItems.map((item) => (
-                             <NavLink key={item.href} href={item.href} onNavigate={closeSheet}>
-                                {item.icon}
-                                <span>{item.label}</span>
-                            </NavLink>
-                        ))}
-                    </nav>
-
-                    <div className="absolute bottom-0 left-0 right-0 p-4 border-t">
-                        {user ? (
-                            <>
-                                <div className="text-sm text-muted-foreground mb-2">Signed in as</div>
-                                <p className="font-semibold truncate mb-4">{user.email}</p>
-                                <NavLink href="/profile" onNavigate={closeSheet}>
-                                    <User />
-                                    <span>Profile</span>
-                                </NavLink>
-                                 <Button
-                                    variant='ghost'
-                                    className="w-full justify-start text-base text-destructive hover:text-destructive"
-                                    onClick={handleLogout}
-                                >
-                                    <LogOut />
-                                    <span>Sign Out</span>
-                                </Button>
-                            </>
-                        ) : (
-                            <NavLink href="/login" onNavigate={closeSheet}>
-                                <LogOut className='rotate-180'/>
-                                <span>Sign In</span>
-                            </NavLink>
-                        )}
-                    </div>
-                </SheetContent>
-            </Sheet>
-        </div>
-      </div>
-    </header>
+      </header>
+      <PendingReviewsModal isOpen={isReviewsModalOpen} onClose={() => setReviewsModalOpen(false)} />
+      <SmartSuggestionsModal isOpen={isSuggestionsModalOpen} onClose={() => setSuggestionsModalOpen(false)} />
+    </>
   );
 }
