@@ -37,6 +37,7 @@ const zenixChatFlow = ai.defineFlow(
     outputSchema: ZenixChatOutputSchema,
   },
   async (query) => {
+    // We pass the raw string query as the `prompt` field in the object.
     const { output } = await prompt(query);
     return output!;
   }
