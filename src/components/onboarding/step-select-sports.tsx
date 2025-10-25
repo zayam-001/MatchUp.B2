@@ -15,25 +15,25 @@ import { TennisIcon } from '@/components/icons/tennis-icon';
 import { HandPlatter } from '@/components/icons/hand-platter-icon';
 
 const SPORTS_LIST = [
+    { name: 'Badminton', icon: BadmintonIcon },
+    { name: 'Basketball', icon: BasketballIcon },
+    { name: 'Beach Tennis', icon: TennisIcon },
     { name: 'BMX', icon: Bike },
     { name: 'Climbing', icon: Mountain },
+    { name: 'Cycling', icon: Bike },
+    { name: 'Football', icon: Disc },
+    { name: 'Golf', icon: GolfIcon },
+    { name: 'Gym', icon: Dumbbell },
+    { name: 'Padel', icon: PadelIcon },
+    { name: 'Parasports', icon: ParasportsIcon },
+    { name: 'Pilates', icon: HeartPulse },
+    { name: 'Running', icon: Footprints },
+    { name: 'Squash', icon: Disc },
     { name: 'Swimming', icon: Waves },
     { name: 'Table Tennis', icon: TableTennisIcon },
-    { name: 'Parasports', icon: ParasportsIcon },
-    { name: 'Badminton', icon: BadmintonIcon },
-    { name: 'Gym', icon: Dumbbell },
-    { name: 'Pilates', icon: HeartPulse },
-    { name: 'Yoga', icon: HandPlatter },
-    { name: 'Beach Tennis', icon: TennisIcon },
-    { name: 'Running', icon: Footprints },
-    { name: 'Cycling', icon: Bike },
-    { name: 'Squash', icon: Disc },
-    { name: 'Football', icon: Disc },
-    { name: 'Volleyball', icon: Volleyball },
-    { name: 'Golf', icon: GolfIcon },
-    { name: 'Padel', icon: PadelIcon },
     { name: 'Tennis', icon: TennisIcon },
-    { name: 'Basketball', icon: BasketballIcon }
+    { name: 'Volleyball', icon: Volleyball },
+    { name: 'Yoga', icon: HandPlatter },
 ];
 
 
