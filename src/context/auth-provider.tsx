@@ -8,7 +8,6 @@ import { useRouter, usePathname } from 'next/navigation';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { UserProfileData } from '@/services/user-service';
 import { FirebaseError } from 'firebase/app';
-import { MatchUpLogo } from '@/components/matchup-logo';
 
 interface AuthContextType {
     user: User | null;
@@ -92,7 +91,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (loading) {
         return (
             <div className="flex h-screen w-screen items-center justify-center bg-background">
-                <MatchUpLogo />
+                <video
+                    src="https://streamable.com/e/mjivq6?autoplay=1&nocontrols=1"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="h-48 w-48"
+                />
             </div>
         )
     }
