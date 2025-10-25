@@ -4,19 +4,19 @@
 import type { ReactNode } from 'react';
 import { AuthProvider } from '@/context/auth-provider';
 import { Header } from '@/components/header';
-import { SmartSuggestionsModal } from '@/components/smart-suggestions-modal';
+import { ZenixChatModal } from '@/components/zenix-chat-modal';
 import React from 'react';
 
 function AppContent({ children }: { children: ReactNode }) {
-  const [isSuggestionsModalOpen, setSuggestionsModalOpen] = React.useState(false);
+  const [isZenixModalOpen, setZenixModalOpen] = React.useState(false);
 
   return (
     <div className="flex flex-col min-h-screen">
-        <Header onOpenSuggestions={() => setSuggestionsModalOpen(true)} />
+        <Header onOpenZenix={() => setZenixModalOpen(true)} />
         <main className="flex-1 container mx-auto py-6 px-4 sm:px-6 lg:px-8">
-            {React.cloneElement(children as React.ReactElement, { onOpenSuggestions: () => setSuggestionsModalOpen(true) })}
+            {React.cloneElement(children as React.ReactElement, { onOpenZenix: () => setZenixModalOpen(true) })}
         </main>
-        <SmartSuggestionsModal isOpen={isSuggestionsModalOpen} onClose={() => setSuggestionsModalOpen(false)} />
+        <ZenixChatModal isOpen={isZenixModalOpen} onClose={() => setZenixModalOpen(false)} />
     </div>
   );
 }

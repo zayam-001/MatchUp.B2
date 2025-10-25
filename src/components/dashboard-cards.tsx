@@ -102,10 +102,10 @@ export function NotificationsCard() {
 }
 
 interface ZenixCardProps {
-    onOpenSuggestions?: () => void;
+    onOpenZenix?: () => void;
 }
 
-export function ZenixCard({ onOpenSuggestions }: ZenixCardProps) {
+export function ZenixCard({ onOpenZenix }: ZenixCardProps) {
     const { toast } = useToast();
 
     const handleWaitlistClick = () => {
@@ -127,7 +127,7 @@ export function ZenixCard({ onOpenSuggestions }: ZenixCardProps) {
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col sm:flex-row gap-2">
-                <Button className="flex-1" onClick={onOpenSuggestions}>
+                <Button className="flex-1" onClick={onOpenZenix}>
                     <Sparkles className="mr-2 h-4 w-4" />
                     Try ZENIX Beta
                 </Button>

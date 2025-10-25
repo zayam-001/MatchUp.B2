@@ -6,10 +6,10 @@ import { UpcomingMatchesCard, LeaderboardSnapshotCard, NotificationsCard, ZenixC
 import CompleteProfileCard from '@/components/complete-profile-card';
 
 interface DashboardPageProps {
-  onOpenSuggestions?: () => void;
+  onOpenZenix?: () => void;
 }
 
-export default function DashboardPage({ onOpenSuggestions }: DashboardPageProps) {
+export default function DashboardPage({ onOpenZenix }: DashboardPageProps) {
     const { user, userProfile } = useAuth();
     
     // Don't render dashboard content if profile is incomplete
@@ -36,7 +36,7 @@ export default function DashboardPage({ onOpenSuggestions }: DashboardPageProps)
                 {/* Right column */}
                 <div className="space-y-6">
                     <LeaderboardSnapshotCard />
-                    <ZenixCard onOpenSuggestions={onOpenSuggestions} />
+                    <ZenixCard onOpenZenix={onOpenZenix} />
                 </div>
             </div>
         </div>

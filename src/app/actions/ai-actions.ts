@@ -4,6 +4,7 @@
 import { db } from "@/lib/firebase";
 import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
+import { zenixChat } from "@/ai/flows/zenix-chat";
 import { venues as defaultVenues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
 import { collection, doc, runTransaction, serverTimestamp, writeBatch, addDoc } from "firebase/firestore";
@@ -100,4 +101,9 @@ export async function runSuggestVenues(sport: string, city: string): Promise<Ven
     (venue) => venue.city === city && venue.sports.includes(sport)
   );
   return suggested.slice(0, 3);
+}
+
+export async function runZenixChat(query: string): Promise<string> {
+    const result = await zenixChat(query);
+    return result;
 }

@@ -43,10 +43,10 @@ const NavLink = ({ href, children, onNavigate }: { href: string, children: React
 };
 
 interface HeaderProps {
-    onOpenSuggestions: () => void;
+    onOpenZenix: () => void;
 }
 
-export function Header({ onOpenSuggestions }: HeaderProps) {
+export function Header({ onOpenZenix }: HeaderProps) {
   const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -100,7 +100,7 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
           </div>
 
           <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={onOpenSuggestions}>
+              <Button variant="ghost" size="icon" onClick={onOpenZenix}>
                   <Wand2 className="h-5 w-5" />
                   <span className="sr-only">Get AI Suggestions</span>
               </Button>
