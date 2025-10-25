@@ -7,13 +7,13 @@ import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyCV_c71t-rL0z9x8-1v2w3X4y5Z6a7b8c",
-  authDomain: "matchup-mvp-c4bd9.firebaseapp.com",
-  projectId: "matchup-mvp-c4bd9",
-  storageBucket: "matchup-mvp-c4bd9.appspot.com",
-  messagingSenderId: "383921549495",
-  appId: "1:383921549495:web:86f6c99c8abf4897f1f0a8",
-  measurementId: "G-9XG99V6MQ3"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
 // A flag to easily check if Firebase is configured.
@@ -68,5 +68,6 @@ if (isFirebaseConfigured) {
 }
 
 export { app, auth, db, storage, analytics, googleProvider, facebookProvider, signInWithPopup, signOut };
+
 
 
