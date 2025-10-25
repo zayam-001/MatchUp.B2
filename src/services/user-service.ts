@@ -8,6 +8,7 @@ export interface SportDetail {
     level: string;
     durationYears: number;
     frequencyMonthly: number;
+    tags?: string[];
 }
 
 export interface Review {

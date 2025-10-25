@@ -3,7 +3,8 @@
 
 import { useState } from 'react';
 import { Label } from '@/components/ui/label';
-import { skillLevels, skillLevelDefinitions } from '@/lib/onboarding-data';
+import { Badge } from '@/components/ui/badge';
+import { skillLevels, skillLevelDefinitions, sportSkillTags } from '@/lib/onboarding-data';
 import { cn } from '@/lib/utils';
 
 interface StepSportDetailsProps {
@@ -12,6 +13,7 @@ interface StepSportDetailsProps {
         level: string;
         durationYears: number;
         frequencyMonthly: number;
+        tags: string[];
     };
     onUpdate: (sportName: string, field: string, value: any) => void;
 }
@@ -20,11 +22,21 @@ export function StepSportDetails({ sportName, sportData, onUpdate }: StepSportDe
   const [hoveredLevel, setHoveredLevel] = useState<string | null>(null);
   const selectedLevelIndex = skillLevels.indexOf(sportData.level);
 
+  const tagsForSport = sportSkillTags[sportName] || sportSkillTags['Default'];
+
+  const handleTagToggle = (tag: string) => {
+    const currentTags = sportData.tags || [];
+    const newTags = currentTags.includes(tag)
+        ? currentTags.filter(t => t !== tag)
+        : [...currentTags, tag];
+    onUpdate(sportName, 'tags', newTags);
+  };
+
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-300">
+    <div className="space-y-8 animate-in fade-in-50 duration-300">
       <div>
         <h3 className="text-xl font-semibold font-headline">Rate Your <span className="text-primary">{sportName}</span> Skill</h3>
-        <p className="text-muted-foreground text-sm">Select a level on the scale below.</p>
+        <p className="text-muted-foreground text-sm">Select a level on the scale below and choose your skill tags.</p>
       </div>
       <div className="flex flex-col items-center">
         <div className="w-full max-w-md">
@@ -65,6 +77,23 @@ export function StepSportDetails({ sportName, sportData, onUpdate }: StepSportDe
             <p>{skillLevelDefinitions[hoveredLevel || sportData.level] || 'Hover over or select a dot to see the skill level definition.'}</p>
         </div>
       </div>
+      
+      <div className="space-y-3">
+        <Label>Select your skill tags for {sportName}</Label>
+        <div className="flex flex-wrap gap-2">
+            {tagsForSport.map(tag => (
+                <Badge
+                    key={tag}
+                    variant={(sportData.tags || []).includes(tag) ? 'default' : 'secondary'}
+                    onClick={() => handleTagToggle(tag)}
+                    className="cursor-pointer text-sm"
+                >
+                    {tag}
+                </Badge>
+            ))}
+        </div>
+      </div>
+
     </div>
   );
 }

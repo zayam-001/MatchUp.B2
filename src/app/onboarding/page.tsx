@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -66,7 +67,7 @@ export default function OnboardingPage() {
        // Initialize sportsPlayed array
        const initialSportsDetails = formData.selectedSportsNames.map(sportName => {
         const existingDetail = formData.sportsPlayed.find(s => s.name === sportName);
-        return existingDetail || { name: sportName, level: 'Beginner', durationYears: 0, frequencyMonthly: 0 };
+        return existingDetail || { name: sportName, level: 'Beginner', durationYears: 0, frequencyMonthly: 0, tags: [] };
       });
       setFormData(prev => ({ ...prev, sportsPlayed: initialSportsDetails }));
     }
@@ -133,6 +134,8 @@ export default function OnboardingPage() {
   }
 
   const progressValue = (currentStep / totalSteps) * 100;
+  const secondaryProgressValue = ((currentStep + 1) / totalSteps) * 100;
+
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
@@ -140,7 +143,7 @@ export default function OnboardingPage() {
         <CardHeader>
           <CardTitle className="font-headline text-2xl">Complete Your Profile</CardTitle>
           <CardDescription>Let's get you set up to find your next match.</CardDescription>
-          <Progress value={progressValue} className="mt-4 h-2" />
+          <Progress value={progressValue} secondaryValue={secondaryProgressValue} className="mt-4 h-2" />
         </CardHeader>
         <CardContent>
           {error && (
