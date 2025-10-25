@@ -88,7 +88,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => unsubscribe();
     }, [pathname, router]);
 
-    if (loading) {
+    // By delaying the render of the loader until the client has mounted, we avoid hydration errors.
+    const [isMounted, setIsMounted] = React.useState(false);
+    React.useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    if (loading && isMounted) {
         return (
             <div className="flex h-screen w-screen items-center justify-center bg-background">
                 <video
@@ -101,6 +107,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 />
             </div>
         )
+    }
+
+    // While loading on the server, or before the client has mounted, render nothing to prevent mismatch.
+    if(loading && !isMounted) {
+        return null;
     }
 
     return (
