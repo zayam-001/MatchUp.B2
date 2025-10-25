@@ -3,11 +3,12 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ThumbsUp, Star, Bell } from "lucide-react";
+import { ArrowRight, ThumbsUp, Star, Bell, Check, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "./ui/avatar";
 
 export function UpcomingMatchesCard() {
     return (
@@ -55,8 +56,8 @@ export function LeaderboardSnapshotCard() {
 export function NotificationsCard() {
     // Placeholder data
     const notifications = {
-        joinRequests: 0,
-        newMessages: 0,
+        joinRequests: 1,
+        newMessages: 2,
         requestUpdates: 1,
     };
     const totalNew = notifications.joinRequests + notifications.newMessages + notifications.requestUpdates;
@@ -77,21 +78,47 @@ export function NotificationsCard() {
                     <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="join-requests">Join Requests ({notifications.joinRequests})</TabsTrigger>
                         <TabsTrigger value="new-messages">New Messages ({notifications.newMessages})</TabsTrigger>
-                        <TabsTrigger value="request-updates">My Request Updates ({notifications.requestUpdates})</TabsTrigger>
+                        <TabsTrigger value="request-updates">My Requests ({notifications.requestUpdates})</TabsTrigger>
                     </TabsList>
                     <TabsContent value="join-requests">
-                        <div className="text-center text-muted-foreground p-8">
-                            No new join requests.
+                        <div className="p-4 space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <Avatar><AvatarFallback>A</AvatarFallback></Avatar>
+                                    <div>
+                                        <p className="text-sm font-semibold">Ali wants to join your 'Padel Match'.</p>
+                                        <p className="text-xs text-muted-foreground">2 hours ago</p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button variant="outline" size="icon"><Check className="h-4 w-4"/></Button>
+                                    <Button variant="destructive" size="icon"><X className="h-4 w-4"/></Button>
+                                </div>
+                            </div>
                         </div>
                     </TabsContent>
                     <TabsContent value="new-messages">
-                        <div className="text-center text-muted-foreground p-8">
-                            You have no new messages.
+                         <div className="p-4 space-y-3">
+                            <div className="flex items-center gap-3">
+                                <Avatar><AvatarFallback>S</AvatarFallback></Avatar>
+                                <div>
+                                    <p className="text-sm"><span className="font-semibold">Sara</span> sent a message in 'Cricket Nets'.</p>
+                                    <p className="text-xs text-muted-foreground">15 minutes ago</p>
+                                </div>
+                            </div>
+                             <div className="flex items-center gap-3">
+                                <Avatar><AvatarFallback>Z</AvatarFallback></Avatar>
+                                <div>
+                                    <p className="text-sm"><span className="font-semibold">Zain</span> replied in 'Padel Match'.</p>
+                                    <p className="text-xs text-muted-foreground">1 hour ago</p>
+                                </div>
+                            </div>
                         </div>
                     </TabsContent>
                     <TabsContent value="request-updates">
-                         <div className="text-center text-muted-foreground p-8">
-                            Your request to join "Padel Night" was accepted.
+                         <div className="p-4">
+                            <p className="text-sm">Your request to join "Padel Night" was accepted.</p>
+                             <p className="text-xs text-muted-foreground">30 minutes ago</p>
                         </div>
                     </TabsContent>
                 </Tabs>
