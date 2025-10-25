@@ -8,6 +8,24 @@ import { MatchUpLogo } from '@/components/matchup-logo';
 import { ArrowRight } from 'lucide-react';
 
 const LandingPage = ({ onFindMatchClick }: { onFindMatchClick: () => void }) => {
+  const howItWorksSteps = [
+    {
+      step: 1,
+      title: 'Create or Join',
+      description: 'Post a match to find teammates or join an existing one.'
+    },
+    {
+      step: 2,
+      title: 'Play Together',
+      description: 'Meet skilled players and enjoy the game.'
+    },
+    {
+      step: 3,
+      title: 'Rate & Review',
+      description: 'Build your reputation through community feedback.'
+    }
+  ];
+  
   return (
     <div className="dark bg-background text-foreground min-h-screen flex flex-col">
       <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -35,6 +53,30 @@ const LandingPage = ({ onFindMatchClick }: { onFindMatchClick: () => void }) => 
             </div>
           </div>
         </section>
+
+        <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/20">
+          <div className="container px-4 md:px-6">
+            <div className="mx-auto max-w-3xl">
+              <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-xl p-8 md:p-12">
+                <h2 className="text-2xl font-bold font-headline mb-8 text-center sm:text-left">How It Works</h2>
+                <div className="space-y-8">
+                  {howItWorksSteps.map(({ step, title, description }) => (
+                    <div key={step} className="flex items-start gap-4">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-lg">
+                        {step}
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold font-headline">{title}</h3>
+                        <p className="text-muted-foreground">{description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   );
