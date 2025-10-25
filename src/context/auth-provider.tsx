@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return (
             <div className="flex h-screen w-screen items-center justify-center bg-background">
                 <video
-                    src="https://streamable.com/e/mjivq6?autoplay=1&nocontrols=1"
+                    src="https://cdn-icons-mp4.flaticon.com/512/15114/15114995.mp4"
                     autoPlay
                     loop
                     muted
