@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -141,7 +140,7 @@ export default function OnboardingPage() {
         <CardHeader>
           <CardTitle className="font-headline text-2xl">Complete Your Profile</CardTitle>
           <CardDescription>Let's get you set up to find your next match.</CardDescription>
-          <Progress value={progressValue} className="mt-4" />
+          <Progress value={progressValue} className="mt-4 h-2" />
         </CardHeader>
         <CardContent>
           {error && (
