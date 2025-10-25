@@ -2,15 +2,12 @@
 'use client';
 
 import { useAuth } from '@/context/auth-provider';
-import { UpcomingMatchesCard, LeaderboardSnapshotCard, QuickActionsCard } from '@/components/dashboard-cards';
+import { UpcomingMatchesCard, LeaderboardSnapshotCard, NotificationsCard } from '@/components/dashboard-cards';
 import CompleteProfileCard from '@/components/complete-profile-card';
 
 export default function DashboardPage() {
     const { user, userProfile } = useAuth();
     
-    // Placeholder for pending reviews logic - This will now be handled in the header
-    const hasPendingReviews = true; 
-
     // Don't render dashboard content if profile is incomplete
     if (userProfile && !userProfile.profileComplete) {
         return <CompleteProfileCard />;
@@ -28,8 +25,8 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Main column */}
                 <div className="md:col-span-2 space-y-6">
+                    <NotificationsCard />
                     <UpcomingMatchesCard />
-                    <QuickActionsCard hasPendingReviews={hasPendingReviews} />
                 </div>
 
                 {/* Right column */}
