@@ -69,7 +69,7 @@ export function ZenixSnapshotCard() {
                 <CardTitle>ZENIX Snapshot</CardTitle>
                 <CardDescription>Try chat-mode for personalized match suggestions and wellness tips.</CardDescription>
             </CardHeader>
-            <CardContent className="flex gap-2">
+            <CardContent className="flex flex-col sm:flex-row gap-2">
                 <Button className="w-full">Open ZENIX</Button>
                 <Button variant="outline" className="w-full">Join ZENIX Waitlist</Button>
             </CardContent>
