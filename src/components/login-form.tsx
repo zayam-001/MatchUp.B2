@@ -8,8 +8,8 @@ import * as z from "zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signInWithEmailAndPassword, type User } from "firebase/auth";
-import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup } from "@/lib/firebase";
-import { Loader2 } from "lucide-react";
+import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup, facebookProvider } from "@/lib/firebase";
+import { Loader2, Phone } from "lucide-react";
 import { getUserProfile, saveUserProfile } from "@/services/user-service";
 
 import { Button } from "@/components/ui/button";
@@ -42,12 +42,21 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
     )
 }
 
+function FacebookIcon(props: React.SVGProps<SVGSVGElement>) {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" {...props}>
+            <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v7.989C18.343 21.128 22 16.991 22 12z" />
+        </svg>
+    )
+}
+
 export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [emailLoading, setEmailLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const loading = emailLoading || googleLoading;
+  const [facebookLoading, setFacebookLoading] = useState(false);
+  const loading = emailLoading || googleLoading || facebookLoading;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -71,28 +80,32 @@ export function LoginForm() {
     }
   }
 
-  const handleGoogleSignIn = async () => {
-    setGoogleLoading(true);
+  const handleSocialSignIn = async (provider: 'google' | 'facebook') => {
+    const setLoading = provider === 'google' ? setGoogleLoading : setFacebookLoading;
+    const authProvider = provider === 'google' ? googleProvider : facebookProvider;
+    const providerName = provider.charAt(0).toUpperCase() + provider.slice(1);
+
+    setLoading(true);
      if (!isFirebaseConfigured || firebaseInitializationError) {
         toast({ variant: "destructive", title: "Setup Required", description: "Firebase is not configured." });
-        setGoogleLoading(false);
+        setLoading(false);
         return;
     }
     try {
-        const result = await signInWithPopup(auth, googleProvider);
+        const result = await signInWithPopup(auth, authProvider);
         await handleSignInSuccess(result.user);
     } catch(error: any) {
         let description = "An unexpected error occurred. Please try again.";
         switch(error.code) {
-            case 'auth/popup-closed-by-user': description = "The sign-in popup was closed before completing."; break;
+            case 'auth/popup-closed-by-user': description = `The ${providerName} sign-in popup was closed before completing.`; break;
             case "auth/account-exists-with-different-credential": description = "An account already exists with this email. Please sign in using the method you originally used."; break;
-            case "auth/operation-not-allowed": description = "Google Sign-In is not enabled in your Firebase console."; break;
+            case "auth/operation-not-allowed": description = `${providerName} Sign-In is not enabled in your Firebase console.`; break;
             case 'auth/unauthorized-domain': description = `This domain is not authorized.`; break;
             default: description = error.message;
         }
-        toast({ variant: "destructive", title: "Google Sign-In Failed", description });
+        toast({ variant: "destructive", title: `${providerName} Sign-In Failed`, description });
     } finally {
-        setGoogleLoading(false);
+        setLoading(false);
     }
   }
 
@@ -179,10 +192,20 @@ export function LoginForm() {
                 </span>
             </div>
         </div>
-        <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={loading}>
-            {googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
-            Log In with Google
-        </Button>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('google')} disabled={loading}>
+                {googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
+                Google
+            </Button>
+             <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('facebook')} disabled={loading}>
+                {facebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FacebookIcon className="mr-2 h-4 w-4" />}
+                Facebook
+            </Button>
+             <Button variant="outline" className="w-full" onClick={() => toast({title: "Coming Soon!", description: "Phone sign-in will be available soon."})} disabled={loading}>
+                <Phone className="mr-2 h-4 w-4" />
+                Phone
+            </Button>
+        </div>
         <div className="mt-4 text-center text-sm">
           Don't have an account?{" "}
           <Link href="/signup" className="underline text-primary">

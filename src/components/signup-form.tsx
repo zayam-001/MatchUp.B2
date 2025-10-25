@@ -8,8 +8,8 @@ import * as z from "zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createUserWithEmailAndPassword, updateProfile, type User } from "firebase/auth";
-import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup } from "@/lib/firebase";
-import { Loader2 } from "lucide-react";
+import { auth, googleProvider, isFirebaseConfigured, firebaseInitializationError, signInWithPopup, facebookProvider } from "@/lib/firebase";
+import { Loader2, Phone } from "lucide-react";
 import { saveUserProfile } from "@/services/user-service";
 
 import { Button } from "@/components/ui/button";
@@ -24,12 +24,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { Checkbox } from "./ui/checkbox";
+import { sportsList } from "@/lib/onboarding-data";
+
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }),
-  password: z.string()
-    .min(6, { message: "Password must be at least 6 characters." }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+  sports: z.array(z.string()).refine(value => value.some(item => item), {
+      message: "You have to select at least one sport.",
+  }),
 });
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -44,12 +49,22 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
     )
 }
 
+function FacebookIcon(props: React.SVGProps<SVGSVGElement>) {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" {...props}>
+            <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v7.989C18.343 21.128 22 16.991 22 12z" />
+        </svg>
+    )
+}
+
 export function SignupForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [emailLoading, setEmailLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const loading = emailLoading || googleLoading;
+  const [facebookLoading, setFacebookLoading] = useState(false);
+
+  const loading = emailLoading || googleLoading || facebookLoading;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -57,12 +72,24 @@ export function SignupForm() {
       name: "",
       email: "",
       password: "",
+      sports: [],
     },
   });
   
-  const handleSignUpSuccess = async (user: User) => {
-    // This will create a profile if it doesn't exist.
-    await saveUserProfile(user, { displayName: user.displayName, email: user.email });
+  const handleSignUpSuccess = async (user: User, additionalData?: Partial<z.infer<typeof formSchema>>) => {
+    const sportsPlayed = additionalData?.sports?.map(sportName => ({
+        name: sportName,
+        level: 'Beginner', // Default value
+        durationYears: 0,
+        frequencyMonthly: 0
+    })) || [];
+
+    await saveUserProfile(user, { 
+        displayName: user.displayName, 
+        email: user.email,
+        sportsPlayed: sportsPlayed,
+        // profile is not complete yet
+    });
     toast({
         title: "Sign Up Successful",
         description: "Let's complete your profile...",
@@ -71,8 +98,12 @@ export function SignupForm() {
   }
 
 
-  const handleGoogleSignIn = async () => {
-    setGoogleLoading(true);
+  const handleSocialSignIn = async (provider: 'google' | 'facebook') => {
+    const setLoading = provider === 'google' ? setGoogleLoading : setFacebookLoading;
+    const authProvider = provider === 'google' ? googleProvider : facebookProvider;
+    const providerName = provider.charAt(0).toUpperCase() + provider.slice(1);
+
+    setLoading(true);
     if (!isFirebaseConfigured || firebaseInitializationError) {
         toast({
             variant: "destructive",
@@ -81,23 +112,23 @@ export function SignupForm() {
                 ? "Your Firebase configuration is invalid. Please check your .env file and console."
                 : "Firebase is not configured. Please add your credentials to the .env file.",
         });
-        setGoogleLoading(false);
+        setLoading(false);
         return;
     }
     try {
-        const result = await signInWithPopup(auth, googleProvider);
+        const result = await signInWithPopup(auth, authProvider);
         await handleSignUpSuccess(result.user);
     } catch(error: any) {
         let description = "An unexpected error occurred. Please try again.";
         switch(error.code) {
             case 'auth/popup-closed-by-user':
-                description = "The sign-up popup was closed before completing. Please try again.";
+                description = `The ${providerName} sign-up popup was closed before completing. Please try again.`;
                 break;
             case "auth/account-exists-with-different-credential":
                 description = "An account already exists with this email address. Please sign in using the method you originally used.";
                 break;
             case "auth/operation-not-allowed":
-                description = "Google Sign-In is not enabled. Please enable it in the Firebase console's Authentication section.";
+                description = `${providerName} Sign-In is not enabled. Please enable it in the Firebase console's Authentication section.`;
                 break;
             case 'auth/unauthorized-domain':
                 description = `This domain (${window.location.hostname}) is not authorized. Please add it to your Firebase project's authorized domains list.`;
@@ -107,11 +138,11 @@ export function SignupForm() {
         }
         toast({
             variant: "destructive",
-            title: "Google Sign-Up Failed",
+            title: `${providerName} Sign-Up Failed`,
             description: description,
         });
     } finally {
-        setGoogleLoading(false);
+        setLoading(false);
     }
   }
 
@@ -138,8 +169,7 @@ export function SignupForm() {
             await updateProfile(userCredential.user, {
                 displayName: values.name
             });
-            // Important: We need to pass the updated user object to the success handler
-            await handleSignUpSuccess(userCredential.user);
+            await handleSignUpSuccess(userCredential.user, values);
           } catch (profileError) {
               console.error("Failed to update profile:", profileError);
               toast({
@@ -147,7 +177,6 @@ export function SignupForm() {
                   title: "Profile Update Failed",
                   description: "Your account was created, but we couldn't set your name. You can update it in your profile later.",
               });
-              // Still proceed to onboarding
               router.push("/onboarding");
           }
       } else {
@@ -190,6 +219,30 @@ export function SignupForm() {
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('google')} disabled={loading}>
+                    {googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
+                    Google
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('facebook')} disabled={loading}>
+                    {facebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FacebookIcon className="mr-2 h-4 w-4" />}
+                    Facebook
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => toast({title: "Coming Soon!", description: "Phone sign-up will be available soon."})} disabled={loading}>
+                    <Phone className="mr-2 h-4 w-4" />
+                    Phone
+                </Button>
+            </div>
+            <div className="relative my-4">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-card px-2 text-muted-foreground">
+                        Or sign up with email
+                    </span>
+                </div>
+            </div>
             <FormField
               control={form.control}
               name="name"
@@ -229,26 +282,64 @@ export function SignupForm() {
                 </FormItem>
               )}
             />
+             <FormField
+                control={form.control}
+                name="sports"
+                render={() => (
+                    <FormItem>
+                    <div className="mb-4">
+                        <FormLabel className="text-base">Select Your Sports</FormLabel>
+                        <FormDescription>
+                            Choose the sports you're interested in playing.
+                        </FormDescription>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                        {sportsList.slice(0, 4).map((item) => (
+                            <FormField
+                                key={item.name}
+                                control={form.control}
+                                name="sports"
+                                render={({ field }) => {
+                                return (
+                                    <FormItem
+                                        key={item.name}
+                                        className="flex flex-row items-start space-x-3 space-y-0"
+                                    >
+                                        <FormControl>
+                                            <Checkbox
+                                                checked={field.value?.includes(item.name)}
+                                                onCheckedChange={(checked) => {
+                                                return checked
+                                                    ? field.onChange([...(field.value || []), item.name])
+                                                    : field.onChange(
+                                                        field.value?.filter(
+                                                            (value) => value !== item.name
+                                                        )
+                                                    )
+                                                }}
+                                            />
+                                        </FormControl>
+                                        <FormLabel className="font-normal flex items-center gap-2">
+                                            <item.icon className="h-4 w-4 text-muted-foreground" />
+                                            {item.name}
+                                        </FormLabel>
+                                    </FormItem>
+                                )
+                                }}
+                            />
+                        ))}
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
             <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={loading}>
               {emailLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Sign Up
             </Button>
           </form>
         </Form>
-        <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                    Or continue with
-                </span>
-            </div>
-        </div>
-        <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={loading}>
-            {googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
-            Sign Up with Google
-        </Button>
+        
         <div className="mt-4 text-center text-sm">
           Already have an account?{" "}
           <Link href="/login" className="underline text-primary">
