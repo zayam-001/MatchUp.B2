@@ -60,9 +60,9 @@ export function StepSportDetails({ sportName, sportData, onUpdate }: StepSportDe
                   type="button"
                   onClick={() => onUpdate(sportName, 'level', level)}
                   className={cn(
-                    "h-6 w-6 rounded-full border-2 bg-background flex items-center justify-center transition-all duration-200",
+                    "h-6 w-6 rounded-full border-2 bg-background flex items-center justify-center transition-all duration-200 hover:scale-110",
                     selectedLevelIndex >= index ? 'border-primary' : 'border-muted-foreground',
-                    sportData.level === level ? 'bg-primary ring-4 ring-primary/30' : 'hover:scale-110'
+                    sportData.level === level ? 'bg-primary ring-4 ring-primary/30' : ''
                   )}
                 >
                   {sportData.level === level && <div className="h-2 w-2 rounded-full bg-primary-foreground"/>}
