@@ -3,7 +3,7 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ThumbsUp, Star, Bell, Check, X } from "lucide-react";
+import { ArrowRight, ThumbsUp, Star, Bell, Check, X, Bot, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -100,4 +100,38 @@ export function NotificationsCard() {
             </CardContent>
         </Card>
     );
+}
+
+export function ZenixCard() {
+    const { toast } = useToast();
+
+    const handleWaitlistClick = () => {
+        toast({
+            title: "You're on the list!",
+            description: "We'll notify you when ZENIX Coaching is available.",
+        });
+    };
+    
+    return (
+        <Card>
+            <CardHeader>
+                <div className="flex items-center gap-2">
+                    <Bot className="h-6 w-6 text-primary" />
+                    <CardTitle className="font-headline text-xl">ZENIX AI</CardTitle>
+                </div>
+                <CardDescription>
+                    Your AI assistant for personalized match suggestions, wellness tips, and more.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col sm:flex-row gap-2">
+                <Button className="flex-1">
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Try ZENIX Beta
+                </Button>
+                <Button variant="outline" className="flex-1" onClick={handleWaitlistClick}>
+                    Get Coaching Updates
+                </Button>
+            </CardContent>
+        </Card>
+    )
 }

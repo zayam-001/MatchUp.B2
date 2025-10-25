@@ -2,7 +2,7 @@
 'use client';
 
 import { useAuth } from '@/context/auth-provider';
-import { UpcomingMatchesCard, LeaderboardSnapshotCard, NotificationsCard } from '@/components/dashboard-cards';
+import { UpcomingMatchesCard, LeaderboardSnapshotCard, NotificationsCard, ZenixCard } from '@/components/dashboard-cards';
 import CompleteProfileCard from '@/components/complete-profile-card';
 
 export default function DashboardPage() {
@@ -32,6 +32,7 @@ export default function DashboardPage() {
                 {/* Right column */}
                 <div className="space-y-6">
                     <LeaderboardSnapshotCard />
+                    <ZenixCard />
                 </div>
             </div>
         </div>
