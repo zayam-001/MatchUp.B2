@@ -52,7 +52,9 @@ export const sportSkillTags: Record<string, string[]> = {
     'Cricket': ['Pace Bowler', 'Spin Bowler', 'Aggressive Batsman', 'Defensive Batsman', 'Agile Fielder', 'Good Wicketkeeper'],
     'Football': ['Clinical Finisher', 'Playmaker', 'Solid Defender', 'Speedy Winger', 'Workhorse Midfielder', 'Goalkeeping Expert'],
     'Basketball': ['3-Point Shooter', 'Strong Rebounder', 'Playmaker Guard', 'Lockdown Defender', 'Post-up Player'],
+    'Badminton': ['Clear', 'Drop Shot', 'Smash', 'Drive', 'Serve', 'Footwork', 'Net Play'],
     'Default': ['Good Attitude', 'Punctual', 'Team Player', 'Skilled', 'Competitive', 'Friendly'],
 };
+
 
 
