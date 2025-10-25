@@ -126,7 +126,7 @@ export function ZenixCard({ onOpenZenix }: ZenixCardProps) {
                     Your AI assistant for personalized match suggestions, wellness tips, and more.
                 </CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col sm:flex-row gap-2">
+            <CardContent className="flex flex-col gap-2">
                 <Button variant="outline" className="flex-1" onClick={onOpenZenix}>
                     <Sparkles className="mr-2 h-4 w-4" />
                     Try ZENIX Beta
