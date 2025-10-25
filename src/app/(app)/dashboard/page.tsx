@@ -2,11 +2,14 @@
 'use client';
 
 import { useAuth } from '@/context/auth-provider';
-import { UpcomingMatchesCard, LeaderboardSnapshotCard, QuickActionsCard, ZenixSnapshotCard } from '@/components/dashboard-cards';
+import { UpcomingMatchesCard, LeaderboardSnapshotCard, QuickActionsCard, SmartSuggestionsCard, PendingReviewsCard } from '@/components/dashboard-cards';
 
 export default function DashboardPage() {
     const { user, userProfile } = useAuth();
     
+    // Placeholder for pending reviews logic
+    const hasPendingReviews = true; 
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
@@ -19,14 +22,15 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Main column */}
                 <div className="md:col-span-2 space-y-6">
+                    {hasPendingReviews && <PendingReviewsCard />}
                     <UpcomingMatchesCard />
-                    <QuickActionsCard />
+                    <QuickActionsCard hasPendingReviews={hasPendingReviews} />
                 </div>
 
                 {/* Right column */}
                 <div className="space-y-6">
+                    <SmartSuggestionsCard />
                     <LeaderboardSnapshotCard />
-                    <ZenixSnapshotCard />
                 </div>
             </div>
         </div>

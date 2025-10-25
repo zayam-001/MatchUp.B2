@@ -45,6 +45,9 @@ export function Header() {
   const router = useRouter();
   const { toast } = useToast();
   const [isSheetOpen, setSheetOpen] = React.useState(false);
+  
+  // Placeholder for pending reviews logic
+  const hasPendingReviews = true; 
 
   const handleLogout = async () => {
     try {
@@ -57,6 +60,17 @@ export function Header() {
   };
 
   const closeSheet = () => setSheetOpen(false);
+
+  const handleNewMatchClick = (e: React.MouseEvent) => {
+    if (hasPendingReviews) {
+      e.preventDefault();
+      toast({
+          variant: "destructive",
+          title: "Action Disabled",
+          description: "Please complete your pending reviews to create a new match.",
+      });
+    }
+  };
 
   const menuItems = [
     { href: '/dashboard', label: 'Home', icon: <Home /> },
@@ -73,8 +87,10 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2">
-            <Link href="/create-match" passHref>
-                <Button variant="outline" className="rounded-full border-2">New Match</Button>
+            <Link href="/create-match" passHref legacyBehavior>
+                <a onClick={handleNewMatchClick}>
+                  <Button variant="outline" className="rounded-full border-2" disabled={hasPendingReviews}>New Match</Button>
+                </a>
             </Link>
 
             <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
