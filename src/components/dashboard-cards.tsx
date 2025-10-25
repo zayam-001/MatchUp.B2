@@ -54,13 +54,20 @@ export function LeaderboardSnapshotCard() {
 }
 
 export function NotificationsCard() {
-    // Placeholder data
+    // Placeholder data has been removed.
+    // In a real implementation, you would fetch this data.
     const notifications = {
-        joinRequests: 1,
-        newMessages: 2,
-        requestUpdates: 1,
+        joinRequests: 0,
+        newMessages: 0,
+        requestUpdates: 0,
     };
     const totalNew = notifications.joinRequests + notifications.newMessages + notifications.requestUpdates;
+
+    const renderEmptyState = (message: string) => (
+        <div className="text-center text-muted-foreground p-8">
+            {message}
+        </div>
+    );
 
     return (
         <Card>
@@ -81,45 +88,13 @@ export function NotificationsCard() {
                         <TabsTrigger value="request-updates">My Requests ({notifications.requestUpdates})</TabsTrigger>
                     </TabsList>
                     <TabsContent value="join-requests">
-                        <div className="p-4 space-y-3">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <Avatar><AvatarFallback>A</AvatarFallback></Avatar>
-                                    <div>
-                                        <p className="text-sm font-semibold">Ali wants to join your 'Padel Match'.</p>
-                                        <p className="text-xs text-muted-foreground">2 hours ago</p>
-                                    </div>
-                                </div>
-                                <div className="flex gap-2">
-                                    <Button variant="outline" size="icon"><Check className="h-4 w-4"/></Button>
-                                    <Button variant="destructive" size="icon"><X className="h-4 w-4"/></Button>
-                                </div>
-                            </div>
-                        </div>
+                        {renderEmptyState("No new join requests.")}
                     </TabsContent>
                     <TabsContent value="new-messages">
-                         <div className="p-4 space-y-3">
-                            <div className="flex items-center gap-3">
-                                <Avatar><AvatarFallback>S</AvatarFallback></Avatar>
-                                <div>
-                                    <p className="text-sm"><span className="font-semibold">Sara</span> sent a message in 'Cricket Nets'.</p>
-                                    <p className="text-xs text-muted-foreground">15 minutes ago</p>
-                                </div>
-                            </div>
-                             <div className="flex items-center gap-3">
-                                <Avatar><AvatarFallback>Z</AvatarFallback></Avatar>
-                                <div>
-                                    <p className="text-sm"><span className="font-semibold">Zain</span> replied in 'Padel Match'.</p>
-                                    <p className="text-xs text-muted-foreground">1 hour ago</p>
-                                </div>
-                            </div>
-                        </div>
+                        {renderEmptyState("You have no new messages.")}
                     </TabsContent>
                     <TabsContent value="request-updates">
-                         <div className="p-4">
-                            <p className="text-sm">Your request to join "Padel Night" was accepted.</p>
-                             <p className="text-xs text-muted-foreground">30 minutes ago</p>
-                        </div>
+                        {renderEmptyState("No updates on your requests.")}
                     </TabsContent>
                 </Tabs>
             </CardContent>
