@@ -54,7 +54,6 @@ export function LeaderboardSnapshotCard() {
 }
 
 export function NotificationsCard() {
-    // Placeholder data has been removed.
     // In a real implementation, you would fetch this data.
     const notifications = {
         joinRequests: 0,
