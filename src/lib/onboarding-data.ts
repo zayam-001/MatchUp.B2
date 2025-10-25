@@ -54,3 +54,4 @@ export const sportSkillTags: Record<string, string[]> = {
     'Basketball': ['3-Point Shooter', 'Strong Rebounder', 'Playmaker Guard', 'Lockdown Defender', 'Post-up Player'],
     'Default': ['Good Attitude', 'Punctual', 'Team Player', 'Skilled', 'Competitive', 'Friendly'],
 };
+
