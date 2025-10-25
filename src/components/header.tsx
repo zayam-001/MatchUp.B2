@@ -8,7 +8,7 @@ import { useAuth } from '@/context/auth-provider';
 import { signOut } from '@/lib/firebase';
 import { MatchUpLogo } from '@/components/matchup-logo';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
 import {
   Menu,
@@ -85,9 +85,9 @@ export function Header() {
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-[300px] sm:w-[340px]">
-                    <div className="p-6">
-                        <h2 className="text-lg font-semibold">Menu</h2>
-                    </div>
+                    <SheetHeader className="p-6">
+                        <SheetTitle className="text-lg font-semibold">Menu</SheetTitle>
+                    </SheetHeader>
                     <Separator />
                     <nav className="flex flex-col p-4 space-y-2">
                         {menuItems.map((item) => (
