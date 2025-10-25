@@ -5,7 +5,11 @@ import { useAuth } from '@/context/auth-provider';
 import { UpcomingMatchesCard, LeaderboardSnapshotCard, NotificationsCard, ZenixCard } from '@/components/dashboard-cards';
 import CompleteProfileCard from '@/components/complete-profile-card';
 
-export default function DashboardPage() {
+interface DashboardPageProps {
+  onOpenSuggestions?: () => void;
+}
+
+export default function DashboardPage({ onOpenSuggestions }: DashboardPageProps) {
     const { user, userProfile } = useAuth();
     
     // Don't render dashboard content if profile is incomplete
@@ -32,7 +36,7 @@ export default function DashboardPage() {
                 {/* Right column */}
                 <div className="space-y-6">
                     <LeaderboardSnapshotCard />
-                    <ZenixCard />
+                    <ZenixCard onOpenSuggestions={onOpenSuggestions} />
                 </div>
             </div>
         </div>

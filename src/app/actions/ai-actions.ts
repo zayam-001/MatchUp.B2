@@ -71,7 +71,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
 export async function runSmartMatchRecommendations() {
   // This needs to be called from a client component that can provide the user
   // For now, it will not have user context
-  let userEngagementHistory = `\n`;
+  let userEngagementHistory = ``;
   
   const availableMatchesForAI = defaultVenues.flatMap(venue => 
     venue.sports.map(sport => ({
@@ -83,7 +83,7 @@ export async function runSmartMatchRecommendations() {
   );
 
   if (availableMatchesForAI.length === 0) {
-    return { recommendedMatches: [] };
+    return [];
   }
 
   const result = await getSmartMatchRecommendations({
@@ -91,7 +91,7 @@ export async function runSmartMatchRecommendations() {
     availableMatches: JSON.stringify(availableMatchesForAI, null, 2),
   });
 
-  return result.recommendedMatches.length > 0 ? result : { recommendedMatches: [] };
+  return result.recommendedMatches.length > 0 ? result.recommendedMatches : [];
 }
 
 export async function runSuggestVenues(sport: string, city: string): Promise<Venue[]> {

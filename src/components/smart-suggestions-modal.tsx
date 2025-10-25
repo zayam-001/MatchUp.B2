@@ -32,13 +32,14 @@ export function SmartSuggestionsModal({ isOpen, onClose }: SmartSuggestionsModal
                         description: 'Analyzing your profile and location to find matches...',
                     });
                     const result = await runSmartMatchRecommendations();
-                    setSuggestions(result.recommendedMatches);
-                    if (result.recommendedMatches.length === 0) {
+                    setSuggestions(result);
+                    if (result.length === 0) {
                         toast({
                             title: 'No specific recommendations found',
                             description: 'Try broadening your preferences or check back later.',
                         });
                     }
+                    setLoading(false);
                 },
                 (error) => {
                     console.error('Geolocation error:', error);
@@ -57,8 +58,7 @@ export function SmartSuggestionsModal({ isOpen, onClose }: SmartSuggestionsModal
                 title: 'Error Getting Suggestions',
                 description: 'Something went wrong. Please try again later.',
             });
-        } finally {
-            // Loading is set to false inside the geolocation callbacks
+            setLoading(false);
         }
     };
 
@@ -112,4 +112,3 @@ export function SmartSuggestionsModal({ isOpen, onClose }: SmartSuggestionsModal
         </Dialog>
     );
 }
-

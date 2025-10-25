@@ -24,7 +24,6 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { PendingReviewsModal } from './pending-reviews-modal';
-import { SmartSuggestionsModal } from './smart-suggestions-modal';
 
 const NavLink = ({ href, children, onNavigate }: { href: string, children: React.ReactNode, onNavigate: () => void }) => {
     const pathname = usePathname();
@@ -43,13 +42,16 @@ const NavLink = ({ href, children, onNavigate }: { href: string, children: React
     );
 };
 
-export function Header() {
+interface HeaderProps {
+    onOpenSuggestions: () => void;
+}
+
+export function Header({ onOpenSuggestions }: HeaderProps) {
   const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [isSheetOpen, setSheetOpen] = React.useState(false);
   const [isReviewsModalOpen, setReviewsModalOpen] = React.useState(false);
-  const [isSuggestionsModalOpen, setSuggestionsModalOpen] = React.useState(false);
   
   const [pendingReviews, setPendingReviews] = React.useState<any[]>([]);
   
@@ -98,7 +100,7 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={() => setSuggestionsModalOpen(true)}>
+              <Button variant="ghost" size="icon" onClick={onOpenSuggestions}>
                   <Wand2 className="h-5 w-5" />
                   <span className="sr-only">Get AI Suggestions</span>
               </Button>
@@ -170,7 +172,6 @@ export function Header() {
         reviews={pendingReviews}
         onReviewsSubmitted={handleReviewsSubmitted}
       />
-      <SmartSuggestionsModal isOpen={isSuggestionsModalOpen} onClose={() => setSuggestionsModalOpen(false)} />
     </>
   );
 }
