@@ -27,17 +27,27 @@ export default function MyMatchesPage() {
     const [activeTab, setActiveTab] = useState('all');
 
     useEffect(() => {
+        if (authLoading) {
+            setLoading(true);
+            return;
+        }
         if (!user) {
-            if (!authLoading) setLoading(false);
+            setLoading(false);
             return;
         }
 
-        const matchesQuery = query(collection(db, 'matches'), where('participants', 'array-contains', user.uid));
+        // The query now requires an index on `participants` array and `date`.
+        // Firestore will provide a link to create this index in the console error.
+        const matchesQuery = query(
+            collection(db, 'matches'), 
+            where('participants', 'array-contains', user.uid)
+        );
 
         const unsubscribe = onSnapshot(matchesQuery,
             (snapshot) => {
                 const fetchedMatches = snapshot.docs.map(doc => {
                     const data = doc.data() as Match;
+                    // Ensure date is a string for consistent sorting
                     if (data.date && typeof data.date === 'object' && 'toDate' in data.date) {
                          data.date = (data.date as any).toDate().toISOString();
                     }
@@ -49,17 +59,23 @@ export default function MyMatchesPage() {
             },
             (error) => {
                 console.error("Error fetching user's matches:", error);
-                if (error instanceof FirebaseError && error.code === 'permission-denied') {
+                 if (error instanceof FirebaseError && error.code === 'permission-denied') {
                      toast({
                         variant: 'destructive',
                         title: 'Permissions Error',
-                        description: 'Could not load matches. Please check Firestore rules.',
+                        description: 'Could not load matches. Check Firestore rules.',
                     });
-                } else {
+                } else if (error instanceof FirebaseError && error.code === 'unauthenticated') {
                     toast({
                         variant: 'destructive',
-                        title: 'Error fetching matches',
-                        description: 'There was a problem loading your match list.',
+                        title: 'Authentication Error',
+                        description: 'You must be logged in to view your matches.',
+                    });
+                } else if (error instanceof FirebaseError && error.code === 'failed-precondition') {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Missing Index',
+                        description: 'A database index is required for this query. Please check the console for a link to create it.',
                     });
                 }
                 setLoading(false);
@@ -115,6 +131,12 @@ export default function MyMatchesPage() {
                                         <TableCell colSpan={6} className="h-48 text-center">
                                             <Loader2 className="mx-auto h-8 w-8 animate-spin" />
                                             <p className="mt-2 text-muted-foreground">Loading your matches...</p>
+                                        </TableCell>
+                                    </TableRow>
+                                ) : !user ? (
+                                     <TableRow>
+                                        <TableCell colSpan={6} className="h-48 text-center">
+                                          <h3 className="text-lg font-semibold">Please log in to see your matches.</h3>
                                         </TableCell>
                                     </TableRow>
                                 ) : filteredMatches.length === 0 ? (

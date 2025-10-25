@@ -61,9 +61,9 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
             // Returning null is acceptable here as the UI is designed to handle it.
             return null;
         }
-        // For other errors, we re-throw to let the calling component handle it.
+        // For other errors, we log them but don't re-throw to prevent crashes.
         console.error(`[Firestore Error] Failed to get user profile for ${uid}:`, error);
-        throw error;
+        return null;
     }
 }
 
@@ -77,7 +77,7 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
     const docRef = doc(db, 'users', user.uid);
     
     try {
-        const existingProfileSnap = await getDoc(docRef).catch(error => {
+        const docSnap = await getDoc(docRef).catch(error => {
             // Handle offline error on the initial read
             if (error instanceof FirestoreError && error.code === 'unavailable') {
                 console.warn(`[Offline] Cannot read existing profile for user ${user.uid} before saving. Proceeding with optimistic write.`);
@@ -86,11 +86,9 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
             throw error; // Re-throw other read errors
         });
 
-        if (existingProfileSnap && existingProfileSnap.exists()) {
+        if (docSnap && docSnap.exists()) {
             // User profile exists, merge new data with existing data
-            const existingData = existingProfileSnap.data() as UserProfileData;
             const dataToUpdate = {
-                ...existingData,
                 ...profileData,
                 email: user.email, // Always ensure email is synced
                 updatedAt: serverTimestamp(),
@@ -98,8 +96,9 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
             await updateDoc(docRef, dataToUpdate);
         } else {
             // New user profile or could not read existing one, create with all fields by merging with defaults
-            const defaultData: UserProfileData = {
+            const defaultData: Partial<UserProfileData> = {
                 displayName: user.displayName || '',
+                email: user.email,
                 gender: '',
                 skillLevel: 'Beginner',
                 phoneNumber: '',
@@ -116,7 +115,6 @@ export async function saveUserProfile(user: User, profileData: Partial<UserProfi
             const dataToSet = {
                 ...defaultData,
                 ...profileData, // Overwrite defaults with any provided data
-                email: user.email,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             };

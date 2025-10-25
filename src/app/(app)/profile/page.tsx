@@ -94,57 +94,43 @@ export default function ProfilePage() {
     const [isOtpOpen, setIsOtpOpen] = useState(false);
     const [otp, setOtp] = useState('');
     const [profileLoading, setProfileLoading] = useState(true);
-    const [isComplete, setIsComplete] = useState(false);
-
-    const years = Array.from({ length: 100 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
-    const months = Array.from({ length: 12 }, (_, i) => ({ value: (i + 1).toString(), label: new Date(2000, i).toLocaleString('default', { month: 'long' }) }));
     
-    const dob = formData.dob ? new Date(formData.dob) : undefined;
-    const daysInMonth = dob ? new Date(dob.getFullYear(), dob.getMonth() + 1, 0).getDate() : 31;
-    const days = Array.from({ length: daysInMonth }, (_, i) => (i + 1).toString());
+    // isComplete now relies on the userProfile from context
+    const isComplete = userProfile?.profileComplete === true;
 
     const fetchProfile = useCallback(async (uid: string) => {
         setProfileLoading(true);
-        try {
-            const profile = await getUserProfile(uid);
-            
-            if (profile) {
-                setFormData(profile);
-                setOriginalFormData(profile);
-                setIsComplete(profile.profileComplete);
-            } else {
-                setIsComplete(false);
-            }
-        } catch (error) {
-            setIsComplete(false); // Assume incomplete on error
-            if (error instanceof FirebaseError && error.code === 'unavailable') {
-                 toast({
-                    variant: 'default',
-                    title: 'Offline Mode',
-                    description: 'Could not load your latest profile data. You are currently offline.',
-                });
-            } else {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Error Loading Profile',
-                    description: 'Could not load your profile data. Please try refreshing the page.'
-                });
-            }
-        } finally {
-            setProfileLoading(false);
+        const profile = await getUserProfile(uid);
+        if (profile) {
+            setFormData(profile);
+            setOriginalFormData(profile);
         }
-    }, [toast]);
+        setProfileLoading(false);
+    }, []);
 
     useEffect(() => {
-        if (user) {
-            setEmail(user.email || '');
-            setOriginalEmail(user.email || '');
+        if (authLoading) {
+            setProfileLoading(true);
+            return;
+        }
+        if (!user) {
+            router.push('/login');
+            return;
+        }
+
+        // Set email from auth
+        setEmail(user.email || '');
+        setOriginalEmail(user.email || '');
+        
+        // Set profile data from context if available, otherwise fetch
+        if (userProfile) {
+            setFormData(userProfile);
+            setOriginalFormData(userProfile);
+            setProfileLoading(false);
+        } else {
             fetchProfile(user.uid);
         }
-         if (!authLoading && !user) {
-            router.push('/login');
-        }
-    }, [user, authLoading, fetchProfile, router]);
+    }, [user, userProfile, authLoading, fetchProfile, router]);
 
 
     if (authLoading || profileLoading) {
@@ -158,23 +144,18 @@ export default function ProfilePage() {
         setIsSaving(true);
         try {
             if (email !== user.email && user.email) {
-                // This part might still fail if offline, but it's an auth operation, not Firestore.
-                // The primary goal is to save the profile data optimistically.
                 await updateEmail(user, email).catch(authError => {
                     console.warn("Could not update email in auth, will proceed with profile save.", authError);
-                    // Don't rethrow, allow profile save to continue
                 });
             }
 
             const result = await saveUserProfile(user, formData);
             
             if (result.success) {
-                if (result.isOffline) {
-                     toast({ title: 'You are offline', description: 'Your profile changes will be saved when you reconnect.' });
-                } else {
-                     toast({ title: 'Profile Updated', description: 'Your changes have been saved.' });
-                }
-                // After saving, update original state to match new state
+                toast({ 
+                    title: result.isOffline ? 'You are offline' : 'Profile Updated', 
+                    description: result.isOffline ? 'Your profile changes will be saved when you reconnect.' : 'Your changes have been saved.' 
+                });
                 setOriginalFormData(formData);
                 setOriginalEmail(email);
                 setIsEditing(false);
@@ -185,15 +166,20 @@ export default function ProfilePage() {
                 }
                 toast({ variant: 'destructive', title: 'Save Failed', description });
             }
-
         } catch (error: any) {
-            // This catch is a fallback for unexpected errors not handled by saveUserProfile
             toast({ variant: 'destructive', title: 'Save Failed', description: 'An unexpected error occurred.' });
         } finally {
             setIsSaving(false);
         }
     };
     
+    const years = Array.from({ length: 100 }, (_, i) => (new Date().getFullYear() - 18 - i).toString());
+    const months = Array.from({ length: 12 }, (_, i) => ({ value: (i + 1).toString(), label: new Date(2000, i).toLocaleString('default', { month: 'long' }) }));
+    
+    const dob = formData.dob ? new Date(formData.dob) : undefined;
+    const daysInMonth = dob ? new Date(dob.getFullYear(), dob.getMonth() + 1, 0).getDate() : 31;
+    const days = Array.from({ length: daysInMonth }, (_, i) => (i + 1).toString());
+
     const handleVerifyOtp = () => {
         if (otp.length === 6) {
             setFormData(prev => ({...prev, isPhoneVerified: true}));
@@ -228,7 +214,6 @@ export default function ProfilePage() {
     };
 
     const handleCancelEdit = () => {
-        // Revert changes to original state
         setFormData(originalFormData);
         setEmail(originalEmail);
         setIsEditing(false);
