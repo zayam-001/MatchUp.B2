@@ -20,6 +20,7 @@ export type Match = {
   venue: string;
   venueId?: string;
   courtId?: string;
+  address?: string; // For new venues
   maxParticipants: number;
   matchType?: 'public' | 'private';
   duration: number;

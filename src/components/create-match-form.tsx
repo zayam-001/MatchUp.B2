@@ -8,8 +8,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, Loader2, Plus, Minus, X } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2, Plus, Minus, X, MapPin } from "lucide-react";
+import { useAuth } from "@/context/auth-provider";
+import { useToast } from "@/hooks/use-toast";
 
+import { createMatch } from "@/app/actions/ai-actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -33,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { CITIES, AREAS } from "@/lib/location-data";
+import { CITIES } from "@/lib/location-data";
 
 const playerRoleSchema = z.object({
   name: z.string().min(1, "Role name is required"),
@@ -44,7 +47,9 @@ const formSchema = z.object({
   sport: z.string({ required_error: "Please select a sport." }),
   city: z.enum(CITIES, { required_error: "Please select a city." }),
   playerRoles: z.array(playerRoleSchema).min(1, "At least one player role must be defined."),
-  venue: z.string().optional(),
+  venue: z.string().min(1, "Venue name is required."),
+  address: z.string().min(1, "Venue address is required."),
+  locationCaptured: z.boolean().default(false),
   court: z.string().optional(),
   dateTime: z.date({ required_error: "Please select a date and time." }),
   venueCost: z.coerce.number().min(0).default(0),
@@ -65,6 +70,8 @@ const sportsWithPositions: Record<string, string[]> = {
 
 export function CreateMatchForm() {
   const router = useRouter();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   
   const form = useForm<z.infer<typeof formSchema>>({
@@ -73,6 +80,9 @@ export function CreateMatchForm() {
       sport: "Padel",
       city: "Karachi",
       playerRoles: [{ name: "Player", count: 2 }],
+      venue: "",
+      address: "",
+      locationCaptured: false,
       dateTime: new Date(),
       venueCost: 0,
       isPrivate: false,
@@ -88,8 +98,7 @@ export function CreateMatchForm() {
 
   React.useEffect(() => {
     const defaultRoles = sportsWithPositions[selectedSport] || ["Player"];
-    // Reset roles when sport changes
-    remove(); // remove all existing roles
+    remove(); 
     if (selectedSport === 'Football' || selectedSport === 'Cricket' || selectedSport === 'Basketball') {
          append({ name: defaultRoles[0], count: 1 });
     } else {
@@ -100,21 +109,65 @@ export function CreateMatchForm() {
 
   const totalPlayers = fields.reduce((acc, role) => acc + role.count, 0);
 
+  const handleGetLocation = () => {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const { latitude, longitude } = position.coords;
+                const address = `Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}`;
+                form.setValue("address", address);
+                form.setValue("locationCaptured", true);
+                toast({ title: "Location Captured", description: "Your current location has been recorded as the venue address." });
+            },
+            () => {
+                toast({ variant: "destructive", title: "Permission Denied", description: "Unable to retrieve your location. Please enter the address manually." });
+            }
+        );
+    };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
-    
-    const params = new URLSearchParams();
-    params.append("sport", values.sport);
-    params.append("city", values.city);
-    params.append("date", format(values.dateTime, "yyyy-MM-dd"));
-    params.append("time", format(values.dateTime, "HH:mm"));
-    params.append("maxParticipants", String(totalPlayers));
-    params.append("matchType", values.isPrivate ? "private" : "public");
+    if (!user) {
+      toast({ variant: "destructive", title: "Not logged in", description: "You must be logged in to create a match." });
+      setLoading(false);
+      return;
+    }
 
-    // Hardcoded duration for now as it's not in the new form
-    params.append("duration", "90"); 
+    try {
+      const matchCreationData = {
+          sport: values.sport,
+          city: values.city,
+          venue: values.venue,
+          address: values.address,
+          date: format(values.dateTime, "yyyy-MM-dd"),
+          time: format(values.dateTime, "HH:mm"),
+          duration: 90, // Hardcoded for now
+          maxParticipants: totalPlayers,
+          matchType: values.isPrivate ? 'private' : 'public',
+          pricePerHour: values.venueCost,
+          pmsEnabled: false, // Defaulting as it's not in the new form
+          skillLevel: 'All Levels' as const // Defaulting
+      };
+      
+      const { matchId } = await createMatch(matchCreationData, user.uid);
+      
+      const confirmationParams = new URLSearchParams();
+      confirmationParams.set('matchType', values.isPrivate ? 'private' : 'public');
+      confirmationParams.set('sport', values.sport);
+      confirmationParams.set('matchId', matchId);
 
-    router.push(`/create-match/select-venue?${params.toString()}`);
+      router.push(`/create-match/confirmation?${confirmationParams.toString()}`);
+
+    } catch (error) {
+        console.error("Failed to create match:", error);
+        const errorMessage = error instanceof Error ? error.message : "There was a problem saving your match. Please try again.";
+        toast({
+            variant: "destructive",
+            title: "Error creating match",
+            description: errorMessage,
+        })
+    } finally {
+        setLoading(false);
+    }
   }
 
   return (
@@ -214,8 +267,27 @@ export function CreateMatchForm() {
             <div className="space-y-6">
                 <FormField control={form.control} name="venue" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Venue</FormLabel>
+                        <FormLabel>Venue Name</FormLabel>
                         <FormControl><Input placeholder="e.g., City Sports Complex" {...field} disabled={loading}/></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}/>
+                <FormField control={form.control} name="address" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Address</FormLabel>
+                        <div className="flex gap-2">
+                            <FormControl>
+                                <Input
+                                    placeholder="Click pin to capture or enter manually"
+                                    {...field}
+                                    disabled={loading || form.getValues("locationCaptured")}
+                                    readOnly={form.getValues("locationCaptured")}
+                                />
+                            </FormControl>
+                            <Button type="button" variant="outline" size="icon" onClick={handleGetLocation} disabled={loading || form.getValues("locationCaptured")}>
+                                <MapPin className="h-4 w-4" />
+                            </Button>
+                        </div>
                         <FormMessage />
                     </FormItem>
                 )}/>
@@ -281,8 +353,9 @@ export function CreateMatchForm() {
                         />
                     <FormField control={form.control} name="venueCost" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Venue Cost (PKR)</FormLabel>
+                            <FormLabel>Total Cost (PKR)</FormLabel>
                             <FormControl><Input type="number" {...field} disabled={loading}/></FormControl>
+                            <FormDescription>The full cost for booking the venue.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )}/>
@@ -315,7 +388,7 @@ export function CreateMatchForm() {
                     </Button>
                     <Button type="submit" disabled={loading}>
                         {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                        Publish Match
+                        Create Match
                     </Button>
                 </div>
             </div>

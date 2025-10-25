@@ -4,13 +4,13 @@
 import { db } from "@/lib/firebase";
 import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
-import { venues } from "@/lib/venue-data";
+import { venues as defaultVenues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
-import { collection, doc, runTransaction, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, doc, runTransaction, serverTimestamp, writeBatch, addDoc } from "firebase/firestore";
 import { matches as dummyMatches } from "@/lib/placeholder-data";
 
 // Match data coming from the form, omitting fields that will be generated
-type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt'>;
+type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'venueId'>;
 
 export async function createMatch(matchData: MatchCreationData, uid: string) {
     if (!uid) {
@@ -18,6 +18,20 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
     }
 
     try {
+        // First, create the new venue in the 'venues' collection
+        const venuesCollectionRef = collection(db, "venues");
+        const newVenueData = {
+            name: matchData.venue,
+            city: matchData.city,
+            area: matchData.address, // Using address as area for simplicity
+            rating: 0, // Default rating
+            sports: [matchData.sport],
+            courts: [],
+            imageUrl: 'https://placehold.co/600x400.png',
+            imageHint: 'sports venue'
+        };
+        const newVenueRef = await addDoc(venuesCollectionRef, newVenueData);
+        
         const matchId = await runTransaction(db, async (transaction) => {
             // 1. Create the main match document
             const newMatchRef = doc(collection(db, "matches"));
@@ -28,6 +42,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
                 createdAt: serverTimestamp(),
                 participants: [uid], // Add creator to the participants list
                 isPublicAndUpcoming: matchData.matchType === 'public', // New field
+                venueId: newVenueRef.id, // Link to the newly created venue
             };
             transaction.set(newMatchRef, newMatchData);
 
@@ -59,7 +74,7 @@ export async function runSmartMatchRecommendations() {
   // For now, it will not have user context
   let userEngagementHistory = `New user.\n`;
   
-  const availableMatchesForAI = venues.flatMap(venue => 
+  const availableMatchesForAI = defaultVenues.flatMap(venue => 
     venue.sports.map(sport => ({
       sport,
       city: venue.city,
@@ -82,7 +97,7 @@ export async function runSmartMatchRecommendations() {
 
 export async function runSuggestVenues(sport: string, city: string): Promise<Venue[]> {
   console.log(`Searching for ${sport} venues in ${city}`);
-  const suggested = venues.filter(
+  const suggested = defaultVenues.filter(
     (venue) => venue.city === city && venue.sports.includes(sport)
   );
   return suggested.slice(0, 3);
