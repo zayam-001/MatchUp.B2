@@ -1,8 +1,13 @@
 
 'use client';
 
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from './ui/button';
+import { Star, ArrowLeft } from 'lucide-react';
+import { Avatar, AvatarFallback } from './ui/avatar';
+import { Badge } from './ui/badge';
+import { cn } from '@/lib/utils';
 
 interface PendingReviewsModalProps {
   isOpen: boolean;
@@ -10,30 +15,142 @@ interface PendingReviewsModalProps {
 }
 
 // Placeholder data
-const pendingReviews = [
-    { matchId: '1', matchName: 'Padel at The Arena', players: ['Ali Khan', 'Zain Ahmed'] },
-    { matchId: '2', matchName: 'Cricket at United Sports', players: ['Sara Ahmed', 'Kamran Ali', 'Faisal Khan'] },
+const pendingReviewsData = [
+    { matchId: '1', matchName: 'Padel at The Arena', sport: 'Padel', players: ['Ali Khan', 'Zain Ahmed'] },
+    { matchId: '2', matchName: 'Cricket at United Sports', sport: 'Cricket', players: ['Sara Ahmed', 'Kamran Ali', 'Faisal Khan'] },
 ];
 
+const sportSkillTags: Record<string, string[]> = {
+    'Padel': ['Forehand', 'Backhand', 'Serve', 'Volley', 'Teamwork'],
+    'Cricket': ['Batting', 'Bowling', 'Fielding', 'Wicketkeeping', 'Strategy'],
+    'Default': ['Good Attitude', 'Punctual', 'Team Player', 'Skilled'],
+};
+
 export function PendingReviewsModal({ isOpen, onClose }: PendingReviewsModalProps) {
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
+  const [selectedMatch, setSelectedMatch] = useState<typeof pendingReviewsData[0] | null>(null);
+  const [ratings, setRatings] = useState<Record<string, { rating: number; tags: string[] }>>({});
+
+  const handleReviewMatchClick = (match: typeof pendingReviewsData[0]) => {
+    setSelectedMatch(match);
+    // Initialize ratings state for the players in this match
+    const initialRatings: Record<string, { rating: number; tags: string[] }> = {};
+    match.players.forEach(player => {
+        initialRatings[player] = { rating: 0, tags: [] };
+    });
+    setRatings(initialRatings);
+  };
+
+  const handleBackToList = () => {
+    setSelectedMatch(null);
+  };
+  
+  const handleRating = (playerName: string, rating: number) => {
+    setRatings(prev => ({ ...prev, [playerName]: { ...prev[playerName], rating } }));
+  };
+
+  const handleTagToggle = (playerName: string, tag: string) => {
+    setRatings(prev => {
+        const currentTags = prev[playerName]?.tags || [];
+        const newTags = currentTags.includes(tag) 
+            ? currentTags.filter(t => t !== tag) 
+            : [...currentTags, tag];
+        return { ...prev, [playerName]: { ...prev[playerName], tags: newTags } };
+    });
+  };
+
+  const handleModalClose = () => {
+    handleBackToList();
+    onClose();
+  }
+
+  const renderMatchList = () => (
+    <>
         <DialogHeader>
           <DialogTitle>Pending Reviews</DialogTitle>
           <DialogDescription>
-            Rate players from your recent matches to help build a better community.
+            Rate players from your recent matches to build a better community.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
-            {pendingReviews.map(review => (
+            {pendingReviewsData.map(review => (
                 <div key={review.matchId} className="p-3 border rounded-md">
                     <h4 className="font-semibold">{review.matchName}</h4>
                     <p className="text-sm text-muted-foreground">Players: {review.players.join(', ')}</p>
-                    <Button size="sm" className="mt-2">Review Match</Button>
+                    <Button size="sm" className="mt-2" onClick={() => handleReviewMatchClick(review)}>Review Match</Button>
                 </div>
             ))}
         </div>
+    </>
+  );
+
+  const renderPlayerReview = () => {
+    if (!selectedMatch) return null;
+    
+    const tags = sportSkillTags[selectedMatch.sport] || sportSkillTags['Default'];
+
+    return (
+        <>
+            <DialogHeader>
+                <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleBackToList}>
+                        <ArrowLeft className="h-4 w-4" />
+                    </Button>
+                     <div>
+                        <DialogTitle>Review: {selectedMatch.matchName}</DialogTitle>
+                        <DialogDescription>Rate each player you played with.</DialogDescription>
+                    </div>
+                </div>
+            </DialogHeader>
+            <div className="space-y-6 py-4">
+                {selectedMatch.players.map(player => (
+                    <div key={player} className="space-y-3">
+                        <div className="flex items-center gap-3">
+                            <Avatar>
+                                <AvatarFallback>{player.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            <h4 className="font-semibold">{player}</h4>
+                        </div>
+                        {/* Star Rating */}
+                        <div className="flex items-center gap-1">
+                            {[1, 2, 3, 4, 5].map(star => (
+                                <Star
+                                    key={star}
+                                    className={cn(
+                                        "h-6 w-6 cursor-pointer transition-colors",
+                                        (ratings[player]?.rating || 0) >= star ? "text-yellow-400 fill-yellow-400" : "text-muted-foreground/50"
+                                    )}
+                                    onClick={() => handleRating(player, star)}
+                                />
+                            ))}
+                        </div>
+                        {/* Skill Tags */}
+                        <div className="flex flex-wrap gap-2">
+                            {tags.map(tag => (
+                                <Badge
+                                    key={tag}
+                                    variant={ratings[player]?.tags.includes(tag) ? 'default' : 'secondary'}
+                                    className="cursor-pointer"
+                                    onClick={() => handleTagToggle(player, tag)}
+                                >
+                                    {tag}
+                                </Badge>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </div>
+             <div className="flex justify-end">
+                <Button onClick={handleBackToList}>Submit Reviews</Button>
+            </div>
+        </>
+    );
+  };
+
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleModalClose}>
+      <DialogContent>
+        {selectedMatch ? renderPlayerReview() : renderMatchList()}
       </DialogContent>
     </Dialog>
   );
