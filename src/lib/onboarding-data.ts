@@ -55,3 +55,4 @@ export const sportSkillTags: Record<string, string[]> = {
     'Default': ['Good Attitude', 'Punctual', 'Team Player', 'Skilled', 'Competitive', 'Friendly'],
 };
 
+

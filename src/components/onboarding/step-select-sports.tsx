@@ -4,37 +4,7 @@
 import type { ComponentProps } from 'react';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Bike, Mountain, Waves, PersonStanding, Dumbbell, HeartPulse, Footprints, Volleyball, Disc, CircleDot, Target } from 'lucide-react';
-import { BadmintonIcon } from '@/components/icons/badminton-icon';
-import { BasketballIcon } from '@/components/icons/basketball-icon';
-import { GolfIcon } from '@/components/icons/golf-icon';
-import { PadelIcon } from '@/components/icons/padel-icon';
-import { ParasportsIcon } from '@/components/icons/parasports-icon';
-import { TableTennisIcon } from '@/components/icons/table-tennis-icon';
-import { TennisIcon } from '@/components/icons/tennis-icon';
-import { HandPlatter } from '@/components/icons/hand-platter-icon';
-
-const SPORTS_LIST = [
-    { name: 'Badminton', icon: BadmintonIcon },
-    { name: 'Basketball', icon: BasketballIcon },
-    { name: 'Beach Tennis', icon: TennisIcon },
-    { name: 'BMX', icon: Bike },
-    { name: 'Climbing', icon: Mountain },
-    { name: 'Cycling', icon: Bike },
-    { name: 'Football', icon: Disc },
-    { name: 'Golf', icon: GolfIcon },
-    { name: 'Gym', icon: Dumbbell },
-    { name: 'Padel', icon: PadelIcon },
-    { name: 'Parasports', icon: ParasportsIcon },
-    { name: 'Pilates', icon: HeartPulse },
-    { name: 'Running', icon: Footprints },
-    { name: 'Squash', icon: Disc },
-    { name: 'Swimming', icon: Waves },
-    { name: 'Table Tennis', icon: TableTennisIcon },
-    { name: 'Tennis', icon: TennisIcon },
-    { name: 'Volleyball', icon: Volleyball },
-    { name: 'Yoga', icon: HandPlatter },
-];
+import { sportsList } from '@/lib/onboarding-data';
 
 
 interface StepSelectSportsProps {
@@ -59,7 +29,7 @@ export function StepSelectSports({ formData, onUpdate }: StepSelectSportsProps) 
                 <p className="text-muted-foreground text-sm">Select all that apply. We'll ask for details next.</p>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {SPORTS_LIST.map(sport => (
+                {sportsList.map(sport => (
                     <div key={sport.name} className="flex items-center space-x-2 rounded-md border p-3 hover:bg-accent/50 has-[[data-state=checked]]:bg-accent/80 transition-colors has-[[data-state=checked]]:text-accent-foreground">
                         <Checkbox
                             id={sport.name}
