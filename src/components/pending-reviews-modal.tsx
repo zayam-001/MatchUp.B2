@@ -10,15 +10,20 @@ import { Badge } from './ui/badge';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
+type Review = {
+    matchId: string;
+    matchName: string;
+    sport: string;
+    players: string[];
+};
+
 interface PendingReviewsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  reviews: Review[];
+  onReviewsSubmitted: (matchId: string) => void;
 }
 
-const initialPendingReviews = [
-    { matchId: '1', matchName: 'Padel at The Arena', sport: 'Padel', players: ['Ali Khan', 'Zain Ahmed'] },
-    { matchId: '2', matchName: 'Cricket at United Sports', sport: 'Cricket', players: ['Sara Ahmed', 'Kamran Ali', 'Faisal Khan'] },
-];
 
 const sportSkillTags: Record<string, string[]> = {
     'Padel': ['Forehand', 'Backhand', 'Serve', 'Volley', 'Teamwork'],
@@ -26,19 +31,20 @@ const sportSkillTags: Record<string, string[]> = {
     'Default': ['Good Attitude', 'Punctual', 'Team Player', 'Skilled'],
 };
 
-export function PendingReviewsModal({ isOpen, onClose }: PendingReviewsModalProps) {
-  const [pendingReviews, setPendingReviews] = useState(initialPendingReviews);
-  const [selectedMatch, setSelectedMatch] = useState<typeof initialPendingReviews[0] | null>(null);
+export function PendingReviewsModal({ isOpen, onClose, reviews, onReviewsSubmitted }: PendingReviewsModalProps) {
+  const [selectedMatch, setSelectedMatch] = useState<Review | null>(null);
   const [ratings, setRatings] = useState<Record<string, { rating: number; tags: string[] }>>({});
   const { toast } = useToast();
-
+  
   useEffect(() => {
-    if (isOpen) {
-        setPendingReviews(initialPendingReviews);
+    // If the modal is closed or there are no reviews, reset the view
+    if (!isOpen || reviews.length === 0) {
+      setSelectedMatch(null);
     }
-  }, [isOpen]);
+  }, [isOpen, reviews]);
 
-  const handleReviewMatchClick = (match: typeof initialPendingReviews[0]) => {
+
+  const handleReviewMatchClick = (match: Review) => {
     setSelectedMatch(match);
     const initialRatings: Record<string, { rating: number; tags: string[] }> = {};
     match.players.forEach(player => {
@@ -76,12 +82,10 @@ export function PendingReviewsModal({ isOpen, onClose }: PendingReviewsModalProp
         description: `Your feedback for the ${selectedMatch.matchName} match has been recorded.`,
     });
 
-    // Remove the reviewed match from the list and go back
-    setPendingReviews(prev => prev.filter(match => match.matchId !== selectedMatch.matchId));
+    onReviewsSubmitted(selectedMatch.matchId);
     handleBackToList();
 
-    // If that was the last review, close the modal
-    if (pendingReviews.length === 1) {
+    if (reviews.length === 1) {
         onClose();
     }
   };
@@ -100,7 +104,7 @@ export function PendingReviewsModal({ isOpen, onClose }: PendingReviewsModalProp
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4 min-h-[150px]">
-            {pendingReviews.length > 0 ? pendingReviews.map(review => (
+            {reviews.length > 0 ? reviews.map(review => (
                 <div key={review.matchId} className="p-3 border rounded-md">
                     <h4 className="font-semibold">{review.matchName}</h4>
                     <p className="text-sm text-muted-foreground">Players: {review.players.join(', ')}</p>

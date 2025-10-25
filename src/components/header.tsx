@@ -26,6 +26,12 @@ import { useToast } from '@/hooks/use-toast';
 import { PendingReviewsModal } from './pending-reviews-modal';
 import { SmartSuggestionsModal } from './smart-suggestions-modal';
 
+
+const initialPendingReviews = [
+    { matchId: '1', matchName: 'Padel at The Arena', sport: 'Padel', players: ['Ali Khan', 'Zain Ahmed'] },
+    { matchId: '2', matchName: 'Cricket at United Sports', sport: 'Cricket', players: ['Sara Ahmed', 'Kamran Ali', 'Faisal Khan'] },
+];
+
 const NavLink = ({ href, children, onNavigate }: { href: string, children: React.ReactNode, onNavigate: () => void }) => {
     const pathname = usePathname();
     const isActive = pathname === href;
@@ -51,9 +57,10 @@ export function Header() {
   const [isReviewsModalOpen, setReviewsModalOpen] = React.useState(false);
   const [isSuggestionsModalOpen, setSuggestionsModalOpen] = React.useState(false);
   
-  // Placeholder for pending reviews logic
-  const hasPendingReviews = true; 
-  const pendingReviewCount = 2; // Example count
+  const [pendingReviews, setPendingReviews] = React.useState(initialPendingReviews);
+  
+  const hasPendingReviews = pendingReviews.length > 0; 
+  const pendingReviewCount = pendingReviews.length;
 
   const handleLogout = async () => {
     try {
@@ -75,6 +82,11 @@ export function Header() {
         description: "Please complete your pending reviews to create a new match.",
     });
   };
+  
+  const handleReviewsSubmitted = (submittedMatchId: string) => {
+      setPendingReviews(prev => prev.filter(match => match.matchId !== submittedMatchId));
+  };
+
 
   const menuItems = [
     { href: '/dashboard', label: 'Home', icon: <Home /> },
@@ -160,7 +172,12 @@ export function Header() {
           </div>
         </div>
       </header>
-      <PendingReviewsModal isOpen={isReviewsModalOpen} onClose={() => setReviewsModalOpen(false)} />
+      <PendingReviewsModal 
+        isOpen={isReviewsModalOpen} 
+        onClose={() => setReviewsModalOpen(false)}
+        reviews={pendingReviews}
+        onReviewsSubmitted={handleReviewsSubmitted}
+      />
       <SmartSuggestionsModal isOpen={isSuggestionsModalOpen} onClose={() => setSuggestionsModalOpen(false)} />
     </>
   );
