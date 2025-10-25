@@ -60,7 +60,7 @@ export function Header() {
 
   const menuItems = [
     { href: '/dashboard', label: 'Home', icon: <Home /> },
-    { href: '/find-teammate', label: 'Find a Teammate', icon: <UserPlus /> },
+    { href: '/join-match', label: 'Join a Match', icon: <UserPlus /> },
     { href: '/find-team', label: 'Find a Team', icon: <Users /> },
     { href: '/my-matches', label: 'My Matches', icon: <Calendar /> },
   ];
@@ -74,7 +74,7 @@ export function Header() {
 
         <div className="flex items-center gap-2">
             <Link href="/create-match" passHref>
-                <Button>New Match</Button>
+                <Button className="bg-accent hover:bg-accent/90">New Match</Button>
             </Link>
 
             <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
