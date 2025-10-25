@@ -74,7 +74,7 @@ export function Header() {
 
         <div className="flex items-center gap-2">
             <Link href="/create-match" passHref>
-                <Button className="rounded-full">New Match</Button>
+                <Button variant="outline" className="rounded-full border-2">New Match</Button>
             </Link>
 
             <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
