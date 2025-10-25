@@ -84,7 +84,7 @@ export function NotificationsCard() {
                     <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="join-requests">Join Requests ({notifications.joinRequests})</TabsTrigger>
                         <TabsTrigger value="new-messages">New Messages ({notifications.newMessages})</TabsTrigger>
-                        <TabsTrigger value="request-updates">My Requests ({notifications.requestUpdates})</TabsTrigger>
+                        <TabsTrigger value="request-updates">My Requests</TabsTrigger>
                     </TabsList>
                     <TabsContent value="join-requests">
                         {renderEmptyState("No new join requests.")}
@@ -127,11 +127,11 @@ export function ZenixCard({ onOpenZenix }: ZenixCardProps) {
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col sm:flex-row gap-2">
-                <Button className="flex-1" onClick={onOpenZenix}>
+                <Button variant="outline" className="flex-1" onClick={onOpenZenix}>
                     <Sparkles className="mr-2 h-4 w-4" />
                     Try ZENIX Beta
                 </Button>
-                <Button variant="outline" className="flex-1" onClick={handleWaitlistClick}>
+                <Button className="flex-1" onClick={handleWaitlistClick}>
                     Get Coaching Updates
                 </Button>
             </CardContent>
