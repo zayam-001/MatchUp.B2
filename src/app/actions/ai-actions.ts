@@ -7,7 +7,7 @@ import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendat
 import { zenixChat } from "@/ai/flows/zenix-chat";
 import { venues as defaultVenues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
-import { collection, doc, runTransaction, serverTimestamp, writeBatch, addDoc } from "firebase/firestore";
+import { collection, doc, runTransaction, serverTimestamp, writeBatch, addDoc, getDocs, query, where } from "firebase/firestore";
 
 // Match data coming from the form, omitting fields that will be generated
 type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'venueId'>;
@@ -69,30 +69,49 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
 }
 
 
-export async function runSmartMatchRecommendations() {
+export async function runSmartMatchRecommendations(): Promise<Match[]> {
   // This needs to be called from a client component that can provide the user
   // For now, it will not have user context
-  let userEngagementHistory = ``;
+  let userEngagementHistory = `User has recently played Padel and Tennis in Karachi.`;
   
-  const availableMatchesForAI = defaultVenues.flatMap(venue => 
-    venue.sports.map(sport => ({
-      sport,
-      city: venue.city,
-      venue: venue.name,
-      skillLevel: "Any", 
-    }))
+  // Fetch real, upcoming public matches from Firestore
+  const matchesQuery = query(
+      collection(db, 'matches'),
+      where('isPublicAndUpcoming', '==', true)
   );
 
-  if (availableMatchesForAI.length === 0) {
+  const querySnapshot = await getDocs(matchesQuery);
+  const availableMatches = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Match[];
+
+  if (availableMatches.length === 0) {
     return [];
   }
 
+  // Sanitize matches for the AI model to prevent circular references or overly large objects
+  const sanitizedMatches = availableMatches.map(match => ({
+      id: match.id,
+      sport: match.sport,
+      city: match.city,
+      skillLevel: match.skillLevel,
+      date: match.date,
+      time: match.time,
+      venue: match.venue,
+      maxParticipants: match.maxParticipants,
+      participants: match.participants,
+      matchType: match.matchType,
+      pmsEnabled: match.pmsEnabled,
+  }));
+
   const result = await getSmartMatchRecommendations({
     userEngagementHistory: userEngagementHistory,
-    availableMatches: JSON.stringify(availableMatchesForAI, null, 2),
+    availableMatches: sanitizedMatches,
   });
 
-  return result.recommendedMatches.length > 0 ? result.recommendedMatches : [];
+  // The AI returns an array of match objects. We find the full objects from our original fetch.
+  const recommendedMatchIds = result.map((rec: any) => rec.id);
+  const fullRecommendedMatches = availableMatches.filter(match => recommendedMatchIds.includes(match.id));
+
+  return fullRecommendedMatches;
 }
 
 export async function runSuggestVenues(sport: string, city: string): Promise<Venue[]> {

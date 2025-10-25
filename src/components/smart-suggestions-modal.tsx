@@ -4,12 +4,10 @@
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { runSmartMatchRecommendations } from '@/app/actions/ai-actions';
-import type { SmartMatchRecommendationsOutput } from '@/ai/flows/smart-match-recommendations';
-import { Loader2, Sparkles, Wand2 } from 'lucide-react';
+import type { Match } from '@/lib/types';
+import { Loader2, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Button } from './ui/button';
-import { Badge } from './ui/badge';
+import MatchCard from './match-card';
 import { useRouter } from 'next/navigation';
 
 interface SmartSuggestionsModalProps {
@@ -19,7 +17,7 @@ interface SmartSuggestionsModalProps {
 
 export function SmartSuggestionsModal({ isOpen, onClose }: SmartSuggestionsModalProps) {
     const [loading, setLoading] = useState(false);
-    const [recommendations, setRecommendations] = useState<SmartMatchRecommendationsOutput['recommendedMatches']>([]);
+    const [recommendations, setRecommendations] = useState<Match[]>([]);
     const { toast } = useToast();
     const router = useRouter();
 
@@ -51,14 +49,14 @@ export function SmartSuggestionsModal({ isOpen, onClose }: SmartSuggestionsModal
         }
     }, [isOpen, toast]);
 
-    const handleFindMatch = (sport: string, city: string) => {
+    const handleCardClick = (matchId: string) => {
         onClose();
-        router.push(`/join-match?sport=${encodeURIComponent(sport)}&city=${encodeURIComponent(city)}`);
-    }
+        router.push(`/match/${matchId}`);
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="sm:max-w-4xl">
             <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                     <Wand2 className="h-5 w-5 text-primary" />
@@ -71,39 +69,21 @@ export function SmartSuggestionsModal({ isOpen, onClose }: SmartSuggestionsModal
 
             <div className="py-4 max-h-[60vh] overflow-y-auto">
                 {loading ? (
-                    <div className="flex justify-center items-center h-40">
+                    <div className="flex justify-center items-center h-60">
                         <Loader2 className="h-8 w-8 animate-spin" />
                     </div>
                 ) : recommendations.length > 0 ? (
-                    <div className="space-y-4">
-                        {recommendations.map((rec, index) => (
-                            <Card key={index}>
-                                <CardHeader>
-                                    <CardTitle className='flex justify-between items-start'>
-                                        <span>{rec.sport}</span>
-                                        <Badge variant="outline">{rec.city}</Badge>
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <p className="text-sm text-muted-foreground">{rec.reason}</p>
-                                    <div>
-                                        <h4 className="text-sm font-semibold mb-2">Suggested Venues:</h4>
-                                        <div className="flex flex-wrap gap-2">
-                                            {rec.suggestedVenues.map(venue => (
-                                                <Badge key={venue} variant="secondary">{venue}</Badge>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    <Button className="w-full" onClick={() => handleFindMatch(rec.sport, rec.city)}>
-                                        Find a {rec.sport} Match
-                                    </Button>
-                                </CardContent>
-                            </Card>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {recommendations.map((match) => (
+                           <div key={match.id} onClick={() => handleCardClick(match.id)} className="cursor-pointer">
+                             <MatchCard match={match} />
+                           </div>
                         ))}
                     </div>
                 ) : (
-                    <div className="text-center text-muted-foreground py-10">
-                        <p>No recommendations available right now.</p>
+                    <div className="text-center text-muted-foreground py-10 h-60 flex flex-col justify-center items-center">
+                        <h3 className="font-semibold text-lg">No Recommendations Found</h3>
+                        <p className="text-sm">We couldn't find any specific matches right now. Check back later!</p>
                     </div>
                 )}
             </div>
