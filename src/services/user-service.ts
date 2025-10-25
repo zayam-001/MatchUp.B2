@@ -16,6 +16,7 @@ export interface Review {
     rating: number;
     tags: string[];
     createdAt: any; // serverTimestamp
+    sport: string; // Added sport to review
 }
 
 export interface UserProfileData {

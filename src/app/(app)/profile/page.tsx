@@ -219,13 +219,28 @@ export default function ProfilePage() {
 
     const fallbackLetter = formData.displayName ? formData.displayName.charAt(0).toUpperCase() : (email ? email.charAt(0).toUpperCase() : 'U');
 
-    // Placeholder data for rating and tags
-    const overallRating = 4.5; 
-    const sportsWithTags = userProfile?.sportsPlayed?.map(sport => ({
-        name: sport.name,
-        // This logic will be more complex with real data
-        tags: ['Team Player', 'Punctual', 'Good Attitude'].slice(0, Math.floor(Math.random() * 3) + 1)
-    })) || [];
+    // Calculate rating and tags from actual user profile data
+    const overallRating = userProfile?.reviews && userProfile.reviews.length > 0 
+        ? userProfile.reviews.reduce((acc, r) => acc + r.rating, 0) / userProfile.reviews.length
+        : 0;
+
+    const sportsWithTags = userProfile?.sportsPlayed?.map(sport => {
+        const relevantReviews = userProfile.reviews?.filter(r => r.sport === sport.name) || [];
+        const tagCounts = relevantReviews.flatMap(r => r.tags).reduce((acc, tag) => {
+            acc[tag] = (acc[tag] || 0) + 1;
+            return acc;
+        }, {} as Record<string, number>);
+
+        const topTags = Object.entries(tagCounts)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3)
+            .map(entry => entry[0]);
+
+        return {
+            name: sport.name,
+            tags: topTags
+        };
+    }) || [];
 
 
     return (
@@ -249,7 +264,7 @@ export default function ProfilePage() {
                                 {[...Array(5)].map((_, i) => (
                                     <Star key={i} className={`h-5 w-5 ${i < Math.round(overallRating) ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground/30'}`} />
                                 ))}
-                                <span className="text-sm font-bold ml-1">({overallRating.toFixed(1)})</span>
+                                {overallRating > 0 && <span className="text-sm font-bold ml-1">({overallRating.toFixed(1)})</span>}
                             </div>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
@@ -267,9 +282,13 @@ export default function ProfilePage() {
                            {sportsWithTags.length > 0 ? sportsWithTags.map(sport => (
                                <div key={sport.name}>
                                    <h4 className="font-semibold">{sport.name}</h4>
-                                   <div className="flex flex-wrap gap-1 mt-1">
-                                       {sport.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
-                                   </div>
+                                   {sport.tags.length > 0 ? (
+                                        <div className="flex flex-wrap gap-1 mt-1">
+                                            {sport.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                                        </div>
+                                   ) : (
+                                        <p className="text-xs text-muted-foreground">No tags for this sport yet.</p>
+                                   )}
                                </div>
                            )) : (
                                <p className="text-sm text-muted-foreground">No reviews yet.</p>

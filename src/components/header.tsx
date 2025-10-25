@@ -26,12 +26,6 @@ import { useToast } from '@/hooks/use-toast';
 import { PendingReviewsModal } from './pending-reviews-modal';
 import { SmartSuggestionsModal } from './smart-suggestions-modal';
 
-
-const initialPendingReviews = [
-    { matchId: '1', matchName: 'Padel at The Arena', sport: 'Padel', players: ['Ali Khan', 'Zain Ahmed'] },
-    { matchId: '2', matchName: 'Cricket at United Sports', sport: 'Cricket', players: ['Sara Ahmed', 'Kamran Ali', 'Faisal Khan'] },
-];
-
 const NavLink = ({ href, children, onNavigate }: { href: string, children: React.ReactNode, onNavigate: () => void }) => {
     const pathname = usePathname();
     const isActive = pathname === href;
@@ -57,7 +51,7 @@ export function Header() {
   const [isReviewsModalOpen, setReviewsModalOpen] = React.useState(false);
   const [isSuggestionsModalOpen, setSuggestionsModalOpen] = React.useState(false);
   
-  const [pendingReviews, setPendingReviews] = React.useState(initialPendingReviews);
+  const [pendingReviews, setPendingReviews] = React.useState<any[]>([]);
   
   const hasPendingReviews = pendingReviews.length > 0; 
   const pendingReviewCount = pendingReviews.length;

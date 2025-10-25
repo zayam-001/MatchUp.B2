@@ -7,7 +7,6 @@ import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendat
 import { venues as defaultVenues } from "@/lib/venue-data";
 import type { Venue, Match } from "@/lib/types";
 import { collection, doc, runTransaction, serverTimestamp, writeBatch, addDoc } from "firebase/firestore";
-import { matches as dummyMatches } from "@/lib/placeholder-data";
 
 // Match data coming from the form, omitting fields that will be generated
 type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'venueId'>;
@@ -72,7 +71,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
 export async function runSmartMatchRecommendations() {
   // This needs to be called from a client component that can provide the user
   // For now, it will not have user context
-  let userEngagementHistory = `New user.\n`;
+  let userEngagementHistory = `\n`;
   
   const availableMatchesForAI = defaultVenues.flatMap(venue => 
     venue.sports.map(sport => ({
@@ -101,23 +100,4 @@ export async function runSuggestVenues(sport: string, city: string): Promise<Ven
     (venue) => venue.city === city && venue.sports.includes(sport)
   );
   return suggested.slice(0, 3);
-}
-
-export async function seedDatabaseWithMatches() {
-    try {
-        const batch = writeBatch(db);
-
-        dummyMatches.forEach(match => {
-            const { id, ...matchData } = match;
-            const docRef = doc(db, 'matches', id);
-            batch.set(docRef, matchData);
-        });
-
-        await batch.commit();
-        console.log("Database seeded successfully with dummy matches.");
-        return { success: true, message: `${dummyMatches.length} matches have been added to your database.` };
-    } catch (error) {
-        console.error("Error seeding database:", error);
-        return { success: false, message: "Failed to seed database. Check server logs." };
-    }
 }
