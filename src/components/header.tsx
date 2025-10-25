@@ -5,7 +5,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-provider';
-import { signOut } from '@/lib/firebase';
+import { auth, signOut } from '@/lib/firebase';
 import { MatchUpLogo } from '@/components/matchup-logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -61,7 +61,7 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
 
   const handleLogout = async () => {
     try {
-      await signOut();
+      await signOut(auth);
       toast({ title: 'Signed Out', description: 'You have been successfully signed out.' });
       router.push('/login');
     } catch (error) {
