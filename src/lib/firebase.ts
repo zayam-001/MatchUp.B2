@@ -7,7 +7,7 @@ import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyCV_a812A2z9eA4h4j4-xxxxxxxxxxxx",
+  apiKey: "AIzaSyB2RcU9s9Z4F2Z4sZ4YyXw3V2U3sXyYvYw",
   authDomain: "matchup-mvp-c4bd9.firebaseapp.com",
   projectId: "matchup-mvp-c4bd9",
   storageBucket: "matchup-mvp-c4bd9.appspot.com",
@@ -68,3 +68,4 @@ if (isFirebaseConfigured) {
 }
 
 export { app, auth, db, storage, analytics, googleProvider, facebookProvider, signInWithPopup, signOut };
+
