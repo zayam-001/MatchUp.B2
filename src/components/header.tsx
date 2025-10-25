@@ -109,10 +109,8 @@ export function Header() {
                   )}
                   <span className="sr-only">Pending Reviews</span>
               </Button>
-              <Link href="/create-match" passHref legacyBehavior>
-                  <a onClick={hasPendingReviews ? handleDisabledAction : undefined}>
-                    <Button className="rounded-full border-2" variant="outline" disabled={hasPendingReviews}>New Match</Button>
-                  </a>
+              <Link href="/create-match" onClick={hasPendingReviews ? handleDisabledAction : undefined}>
+                  <Button className="rounded-full border-2" variant="outline" disabled={hasPendingReviews}>New Match</Button>
               </Link>
 
               <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
