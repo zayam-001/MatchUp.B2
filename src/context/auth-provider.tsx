@@ -51,21 +51,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (authUser) {
                 const profileDocRef = doc(db, 'users', authUser.uid);
                 const unsubProfile = onSnapshot(profileDocRef, (doc) => {
-                    const profileData = doc.data() as UserProfile;
-                    setUserProfile({ id: doc.id, ...profileData});
-                    
-                    const isAuthenticating = isAuthPage(pathname);
-                    const isOnboarding = pathname === '/onboarding';
+                    if (doc.exists()) {
+                        const profileData = doc.data() as UserProfile;
+                        setUserProfile({ id: doc.id, ...profileData});
+                        
+                        const isAuthenticating = isAuthPage(pathname);
+                        const isOnboarding = pathname === '/onboarding';
 
-                    if (profileData && !profileData.profileComplete && !isOnboarding) {
-                        router.push('/onboarding');
-                    } else if (profileData?.profileComplete && (isAuthenticating || isOnboarding)) {
-                        router.push('/dashboard');
+                        if (profileData && !profileData.profileComplete && !isOnboarding) {
+                            router.push('/onboarding');
+                        } else if (profileData?.profileComplete && (isAuthenticating || isOnboarding)) {
+                            router.push('/dashboard');
+                        }
+                    } else {
+                        // Profile doesn't exist yet, probably a new user.
+                        // Let the onboarding or signup flow handle profile creation.
+                         if (pathname !== '/onboarding') {
+                            router.push('/onboarding');
+                        }
                     }
                     setLoading(false);
                 }, (error) => {
                     if (error instanceof FirebaseError && error.code === 'unavailable') {
-                         console.log("Could not fetch user profile: client is offline. App will continue with cached/no data.");
+                         console.warn("[Offline] Could not fetch user profile. App will continue with cached/no data.");
                     } else {
                         console.error("Error fetching user profile:", error);
                     }

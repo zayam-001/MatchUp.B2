@@ -2,7 +2,7 @@
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, FirestoreError } from 'firebase/firestore';
 import type { User as AuthUser } from 'firebase/auth';
-import type { User as UserProfile } from '@/lib/types';
+import type { UserProfile } from '@/lib/types';
 
 
 export type { UserProfile };

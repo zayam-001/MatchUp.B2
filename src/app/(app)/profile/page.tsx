@@ -118,7 +118,7 @@ export default function ProfilePage() {
             setFormData(userProfile);
             setOriginalFormData(userProfile);
             setProfileLoading(false);
-        } else {
+        } else if(user) {
             fetchProfile(user.uid);
         }
     }, [user, userProfile, authLoading, fetchProfile, router]);
@@ -134,10 +134,17 @@ export default function ProfilePage() {
     const handleSaveChanges = async () => {
         setIsSaving(true);
         try {
-            if (formData.email !== user.email && user.email) {
-                await updateEmail(user, formData.email!).catch(authError => {
-                    console.warn("Could not update email in auth, will proceed with profile save.", authError);
-                });
+            if (formData.email && user.email && formData.email !== user.email) {
+                if(user.providerData.some(p => p.providerId === 'password')) {
+                    await updateEmail(user, formData.email).catch(authError => {
+                        console.warn("Could not update email in auth, will proceed with profile save.", authError);
+                         if (authError instanceof FirebaseError && authError.code === 'auth/requires-recent-login') {
+                            throw authError; // Re-throw to be caught by outer catch block
+                        }
+                    });
+                } else {
+                     toast({ variant: 'destructive', title: 'Update Email via Provider', description: 'To change your email, please update it with your original sign-in provider (e.g., Google).' });
+                }
             }
 
             const result = await saveUserProfile(user.uid, formData);
@@ -150,14 +157,16 @@ export default function ProfilePage() {
                 setOriginalFormData(formData);
                 setIsEditing(false);
             } else {
-                let description = 'Could not update your profile. Please try again.';
-                if (result.error instanceof FirebaseError && result.error.code === 'auth/requires-recent-login') {
-                    description = 'Updating sensitive info requires a recent login. Please sign out and sign back in.';
-                }
-                toast({ variant: 'destructive', title: 'Save Failed', description });
+                 throw result.error;
             }
         } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Save Failed', description: 'An unexpected error occurred.' });
+             let description = 'Could not update your profile. Please try again.';
+            if (error instanceof FirebaseError && error.code === 'auth/requires-recent-login') {
+                description = 'Updating your email requires a recent login. Please sign out and sign back in to continue.';
+            } else if (error) {
+                description = error.message || description;
+            }
+            toast({ variant: 'destructive', title: 'Save Failed', description });
         } finally {
             setIsSaving(false);
         }
@@ -271,7 +280,7 @@ export default function ProfilePage() {
                                         id="overallSkillLevel"
                                         value={formData.overallSkillLevel || ''} 
                                         onChange={(e) => setFormData(p => ({...p, overallSkillLevel: e.target.value}))}
-                                        disabled={!isEditing || isSaving}
+                                        disabled={true}
                                     />
                                 </div>
                             </div>
