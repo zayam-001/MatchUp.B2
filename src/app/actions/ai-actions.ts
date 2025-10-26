@@ -6,8 +6,8 @@ import { getUserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
 import { zenixChat } from "@/ai/flows/zenix-chat";
 import { venues as defaultVenues } from "@/lib/venue-data";
-import type { Venue, Match } from "@/lib/types";
-import { collection, doc, runTransaction, serverTimestamp, writeBatch, addDoc, getDocs, query, where } from "firebase/firestore";
+import type { Venue, Match, Participant } from "@/lib/types";
+import { collection, doc, runTransaction, serverTimestamp, writeBatch, addDoc, getDocs, query, where, limit } from "firebase/firestore";
 
 // Match data coming from the form, omitting fields that will be generated
 type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'venueId'>;
@@ -18,42 +18,61 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
     }
 
     try {
-        // First, create the new venue in the 'venues' collection
-        const venuesCollectionRef = collection(db, "venues");
-        const newVenueData = {
-            name: matchData.venue,
-            city: matchData.city,
-            area: matchData.address, // Using address as area for simplicity
-            rating: 0, // Default rating
-            sports: [matchData.sport],
-            courts: [],
-            imageUrl: 'https://placehold.co/600x400.png',
-            imageHint: 'sports venue'
-        };
-        const newVenueRef = await addDoc(venuesCollectionRef, newVenueData);
-        
         const matchId = await runTransaction(db, async (transaction) => {
-            // 1. Create the main match document
+            // 1. Get user profile to save their name
+            const userProfile = await getUserProfile(uid);
+            const creatorName = userProfile?.displayName || 'Creator';
+
+            // 2. Check if venue exists or create a new one
+            const venuesRef = collection(db, "venues");
+            const q = query(venuesRef, where("name", "==", matchData.venue), where("city", "==", matchData.city), limit(1));
+            const venueSnapshot = await getDocs(q);
+            
+            let venueId: string;
+
+            if (!venueSnapshot.empty) {
+                // Venue exists, use its ID
+                venueId = venueSnapshot.docs[0].id;
+            } else {
+                // Venue doesn't exist, create it (but not within the transaction)
+                const newVenueData = {
+                    name: matchData.venue,
+                    city: matchData.city,
+                    area: matchData.address || '',
+                    rating: 0,
+                    sports: [matchData.sport],
+                    courts: [],
+                    imageUrl: 'https://placehold.co/600x400.png',
+                    imageHint: 'sports venue'
+                };
+                const newVenueRef = doc(collection(db, "venues"));
+                transaction.set(newVenueRef, newVenueData);
+                venueId = newVenueRef.id;
+            }
+
+            // 3. Create the main match document
             const newMatchRef = doc(collection(db, "matches"));
             const newMatchData: Omit<Match, 'id'> = {
                 ...matchData,
                 creatorId: uid,
                 status: 'upcoming',
                 createdAt: serverTimestamp(),
-                participants: [uid], // Add creator to the participants list
-                isPublicAndUpcoming: matchData.matchType === 'public', // New field
-                venueId: newVenueRef.id, // Link to the newly created venue
+                participants: [uid],
+                isPublicAndUpcoming: matchData.matchType === 'public',
+                venueId: venueId,
             };
             transaction.set(newMatchRef, newMatchData);
 
-            // 2. Create the participant document for the creator in the subcollection
+            // 4. Create the participant document for the creator
             const participantRef = doc(db, "matches", newMatchRef.id, "participants", uid);
-            const participantData = {
+            const participantData: Omit<Participant, 'userId' | 'displayName'> = {
                 joinedAt: serverTimestamp(),
                 status: 'confirmed',
-                paymentStatus: 'paid', // Assuming creator pays upon creation
+                paymentStatus: 'paid', // Creator pays on creation
                 protectionPaid: matchData.pmsEnabled || false,
                 attendanceStatus: 'pending',
+                // Add display name
+                ...(userProfile && { displayName: userProfile.displayName }),
             };
             transaction.set(participantRef, participantData);
             
