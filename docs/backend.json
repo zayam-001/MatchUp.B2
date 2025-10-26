@@ -144,6 +144,13 @@
         "skillLevel": {
           "type": "string"
         },
+        "requiredTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Skill tags required for players joining this match."
+        },
         "date": {
           "type": "string",
           "format": "date"
@@ -281,5 +288,3 @@
     }
   }
 }
-
-    
