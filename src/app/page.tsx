@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { MatchUpLogo } from '@/components/matchup-logo';
 import { ArrowRight } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 const LandingPage = ({ onFindMatchClick }: { onFindMatchClick: () => void }) => {
   const howItWorksSteps = [
@@ -93,9 +94,21 @@ export default function HomePage() {
         }
     }, [user, loading, router]);
 
-    if (loading || user) {
-        // You can return a loading spinner here if you want
-        return null;
+    if (loading) {
+        return (
+            <div className="flex h-screen items-center justify-center">
+                <Loader2 className="h-10 w-10 animate-spin" />
+            </div>
+        );
+    }
+
+    if (user) {
+        // Still loading dashboard, show spinner
+         return (
+            <div className="flex h-screen items-center justify-center">
+                <Loader2 className="h-10 w-10 animate-spin" />
+            </div>
+        );
     }
 
     return <LandingPage onFindMatchClick={() => router.push('/login')} />;
