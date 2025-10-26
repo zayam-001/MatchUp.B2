@@ -294,7 +294,7 @@ export function CreateMatchForm() {
                  <FormField control={form.control} name="court" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Court/Field (Optional)</FormLabel>
-                        <FormControl><Input placeholder="e.g., Court 1, Field A" {...field} disabled={loading}/></FormControl>
+                        <FormControl><Input placeholder="e.g., Court 1, Field A" {...field} value={field.value ?? ''} disabled={loading}/></FormControl>
                         <FormMessage />
                     </FormItem>
                 )}/>
