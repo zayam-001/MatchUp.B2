@@ -29,12 +29,9 @@ import { sportsList } from "@/lib/onboarding-data";
 
 
 const formSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  displayName: z.string().min(2, { message: "Name must be at least 2 characters." }),
   email: z.string().email({ message: "Invalid email address." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  sports: z.array(z.string()).refine(value => value.some(item => item), {
-      message: "You have to select at least one sport.",
-  }),
 });
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -69,26 +66,17 @@ export function SignupForm() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: "",
+      displayName: "",
       email: "",
       password: "",
-      sports: [],
     },
   });
   
   const handleSignUpSuccess = async (user: User, additionalData?: Partial<z.infer<typeof formSchema>>) => {
-    const sportsPlayed = additionalData?.sports?.map(sportName => ({
-        name: sportName,
-        level: 'Beginner', // Default value
-        durationYears: 0,
-        frequencyMonthly: 0
-    })) || [];
-
-    await saveUserProfile(user, { 
-        displayName: user.displayName, 
+    await saveUserProfile(user.uid, { 
+        displayName: user.displayName || additionalData?.displayName, 
         email: user.email,
-        sportsPlayed: sportsPlayed,
-        // profile is not complete yet
+        profileComplete: false,
     });
     toast({
         title: "Sign Up Successful",
@@ -167,7 +155,7 @@ export function SignupForm() {
       if (userCredential.user) {
           try {
             await updateProfile(userCredential.user, {
-                displayName: values.name
+                displayName: values.displayName
             });
             await handleSignUpSuccess(userCredential.user, values);
           } catch (profileError) {
@@ -245,7 +233,7 @@ export function SignupForm() {
             </div>
             <FormField
               control={form.control}
-              name="name"
+              name="displayName"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Full Name</FormLabel>
@@ -281,57 +269,6 @@ export function SignupForm() {
                   <FormMessage />
                 </FormItem>
               )}
-            />
-             <FormField
-                control={form.control}
-                name="sports"
-                render={() => (
-                    <FormItem>
-                    <div className="mb-4">
-                        <FormLabel className="text-base">Select Your Sports</FormLabel>
-                        <FormDescription>
-                            Choose the sports you're interested in playing.
-                        </FormDescription>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                        {sportsList.slice(0, 4).map((item) => (
-                            <FormField
-                                key={item.name}
-                                control={form.control}
-                                name="sports"
-                                render={({ field }) => {
-                                return (
-                                    <FormItem
-                                        key={item.name}
-                                        className="flex flex-row items-start space-x-3 space-y-0"
-                                    >
-                                        <FormControl>
-                                            <Checkbox
-                                                checked={field.value?.includes(item.name)}
-                                                onCheckedChange={(checked) => {
-                                                return checked
-                                                    ? field.onChange([...(field.value || []), item.name])
-                                                    : field.onChange(
-                                                        field.value?.filter(
-                                                            (value) => value !== item.name
-                                                        )
-                                                    )
-                                                }}
-                                            />
-                                        </FormControl>
-                                        <FormLabel className="font-normal flex items-center gap-2">
-                                            <item.icon className="h-4 w-4 text-muted-foreground" />
-                                            {item.name}
-                                        </FormLabel>
-                                    </FormItem>
-                                )
-                                }}
-                            />
-                        ))}
-                    </div>
-                    <FormMessage />
-                    </FormItem>
-                )}
             />
             <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={loading}>
               {emailLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

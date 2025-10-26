@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Suspense, useMemo } from 'react';
@@ -14,8 +15,8 @@ function ConfirmationContent() {
     const { toast } = useToast();
 
     const details = useMemo(() => ({
-        matchType: searchParams.get('matchType') || 'public',
-        sport: searchParams.get('sport') || 'match',
+        isPrivate: searchParams.get('isPrivate') === 'true',
+        sportName: searchParams.get('sportName') || 'match',
         matchId: searchParams.get('matchId') || 'new_match',
     }), [searchParams]);
 
@@ -34,10 +35,10 @@ function ConfirmationContent() {
             <PartyPopper className="h-20 w-20 text-primary" />
             <div className="space-y-2">
                 <h1 className="text-4xl font-bold font-headline">Match Created!</h1>
-                <p className="text-muted-foreground text-lg">Your {details.sport} match is all set up and ready to go.</p>
+                <p className="text-muted-foreground text-lg">Your {details.sportName} match is all set up and ready to go.</p>
             </div>
             
-            {details.matchType === 'private' && (
+            {details.isPrivate && (
                  <Card className="w-full max-w-md">
                     <CardHeader>
                         <CardTitle className="font-headline">Your Private Invite Link</CardTitle>

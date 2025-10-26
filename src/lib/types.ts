@@ -1,59 +1,136 @@
 
+// From docs/backend.json
 
-export type User = {
-  id: string;
-  name: string | null;
-  email: string | null;
-  avatarUrl: string | null;
-  skillLevel?: 'Beginner' | 'Skilled Beginner' | 'Lower Intermediate' | 'Intermediate' | 'Upper Intermediate' | 'Advance' | 'Expert';
-  "data-ai-hint"?: string;
-};
+export interface User {
+    id: string;
+    displayName: string;
+    city: string;
+    overallSkillLevel: string;
+    gender: string;
+    email: string;
+    photoUrl: string;
+    zenixCoachEnabled: boolean;
+    profileComplete: boolean;
+    createdAt: any; // serverTimestamp
+    updatedAt: any; // serverTimestamp
+}
 
-export type Match = {
-  id: string;
-  creatorId: string;
-  sport: string;
-  city: string;
-  skillLevel: 'Beginner' | 'Skilled Beginner' | 'Lower Intermediate' | 'Intermediate' | 'Upper Intermediate' | 'Advance' | 'Expert' | 'All Levels';
-  date: string; // Stored as ISO string
-  time: string;
-  venue: string;
-  venueId?: string;
-  courtId?: string;
-  address?: string; // For new venues
-  maxParticipants: number;
-  matchType?: 'public' | 'private';
-  duration: number;
-  pmsEnabled?: boolean;
-  pricePerHour?: number; // Added this from the creation flow
-  status?: 'upcoming' | 'completed' | 'cancelled' | 'full';
-  participants: string[]; // List of user UIDs for easy counting
-  isPublicAndUpcoming?: boolean; // New field for efficient querying
-  createdAt: any; // serverTimestamp
-};
+export type UserProfile = User;
 
-export type Participant = {
-  userId: string;
-  displayName: string;
-  joinedAt: any; // serverTimestamp
-  status: 'confirmed' | 'cancelled';
-  paymentStatus?: 'paid' | 'unpaid';
-  protectionPaid?: boolean;
-  attendanceStatus?: 'pending' | 'attended' | 'no-show';
-};
+export interface SportDetail {
+    id: string;
+    userId: string;
+    user?: User;
+    sportName: string;
+    proficiencyLevel: string;
+    experience: number;
+    skillTags: string[];
+}
 
-export type LeaderboardProfile = {
-  id: string;
-  displayName: string;
-  avatarUrl: string;
-  skillLevel: 'Beginner' | 'Intermediate' | 'Advanced' | 'Pro' | 'National';
-  wins: number;
-  attendanceRate: number;
-  matchesPlayed: number;
-  loyaltyScore: number;
-  homeVenue: string;
-};
+export interface Match {
+    id: string;
+    creatorId: string;
+    creator?: User;
+    sportName: string;
+    location: string;
+    dateTime: string; // ISO string
+    skillLevel: string;
+    isPublic: boolean;
+    createdAt: any; // serverTimestamp
+    venue: string;
+    requiredTags: string[];
+    description: string;
+    status: 'upcoming' | 'completed' | 'cancelled' | 'full';
+    maxParticipants: number;
+    participants: string[]; // array of user IDs
+}
 
+export interface Participant {
+    id: string; // Corresponds to userId
+    userId: string;
+    matchId: string;
+    user?: User;
+    match?: Match;
+    joinedAt: any; // serverTimestamp
+    status: 'confirmed' | 'cancelled';
+}
+
+export interface Review {
+    id: string;
+    matchId: string;
+    reviewedPlayerId: string;
+    reviewerId: string;
+    reviewer?: User;
+    reviewedPlayer?: User;
+    match?: Match;
+    rating: number;
+    createdAt: any; // serverTimestamp
+    positiveSkillTags: string[];
+    comment: string;
+}
+
+export interface ChatMessage {
+    id: string;
+    matchId: string;
+    userId: string;
+    user?: User;
+    match?: Match;
+    message: string;
+    sentAt: any; // serverTimestamp
+}
+
+export interface TrainingPlan {
+    id: string;
+    sportDetailId: string;
+    userId: string;
+    user?: User;
+    sportDetail?: SportDetail;
+    name: string;
+    description: string;
+    startDate: string; // ISO date string
+    endDate: string; // ISO date string
+    goal: string;
+    status: 'active' | 'completed' | 'archived';
+}
+
+export interface WorkoutSession {
+    id: string;
+    trainingPlanId: string;
+    trainingPlan?: TrainingPlan;
+    date: string; // ISO date string
+    exercises: string;
+
+    durationMinutes: number;
+    notes: string;
+    completionStatus: 'pending' | 'completed' | 'skipped';
+}
+
+export interface DietRecommendation {
+    id: string;
+    userId: string;
+    user?: User;
+    title: string;
+    description: string;
+    mealPlan: string;
+    dietaryRestrictions: string;
+    createdAt: any; // serverTimestamp
+}
+
+export interface PerformanceMetric {
+    id: string;
+    sportDetailId: string;
+    userId: string;
+    user?: User;
+    sportDetail?: SportDetail;
+    date: string; // ISO date string
+    metricName: string;
+    value: string;
+    unit: string;
+    notes: string;
+}
+
+
+// UI-specific types, not from backend.json
 export type Venue = {
   id: string;
   name: string;
@@ -71,20 +148,3 @@ export type Court = {
   name: string;
   pricePerHour: number;
 };
-
-export interface Product {
-  id: string;
-  name: string;
-  price: number;
-  imageUrl: string;
-  imageHint: string;
-}
-
-export interface Store {
-  id: string;
-  name: string;
-  imageUrl: string;
-  imageHint: string;
-  rating: number;
-  reviewCount: number;
-}

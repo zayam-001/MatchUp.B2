@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch, collection } from 'firebase/firestore';
 import type { Match, Participant } from '@/lib/types';
 import { getUserProfile } from '@/services/user-service';
 
@@ -38,14 +38,11 @@ export async function joinMatch(matchId: string, userId: string) {
         throw new Error('You have already joined this match.');
       }
       
-      const newParticipantData: Participant = {
+      const newParticipantData: Omit<Participant, 'id' | 'match' | 'user'> = {
         userId: userId,
-        displayName: userProfile.displayName || 'Anonymous User',
+        matchId: matchId,
         joinedAt: serverTimestamp(),
         status: 'confirmed',
-        paymentStatus: matchData.pmsEnabled ? 'unpaid' : 'paid', 
-        protectionPaid: false,
-        attendanceStatus: 'pending',
       };
       
       transaction.set(participantRef, newParticipantData);

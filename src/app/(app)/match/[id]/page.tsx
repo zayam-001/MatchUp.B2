@@ -3,15 +3,15 @@
 
 import { useEffect, useState } from 'react';
 import { notFound, useRouter, useParams } from 'next/navigation';
-import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-provider';
-import type { Match, Participant } from '@/lib/types';
+import type { Match, Participant, User, ChatMessage } from '@/lib/types';
 import { leaveMatch } from '@/app/actions/match-actions';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Loader2, User, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send, LogIn, LogOut, QrCode, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, User as UserIcon, Clock, MapPin, Calendar, Users, ShieldCheck, Trash2, Ban, Send, LogIn, LogOut, QrCode, CheckCircle } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -22,16 +22,17 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import QRCode from 'qrcode.react';
 
-type MatchWithParticipants = Match & { participants: Participant[] };
+type ParticipantWithProfile = Participant & { user?: User };
+type MatchWithParticipants = Match & { participantsWithData: ParticipantWithProfile[] };
 
 export default function MatchDetailsPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, userProfile } = useAuth();
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
   const [match, setMatch] = useState<MatchWithParticipants | null>(null);
   const [loading, setLoading] = useState(true);
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingChat, setLoadingChat] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -50,25 +51,32 @@ export default function MatchDetailsPage() {
     }
 
     const matchDocRef = doc(db, 'matches', matchId);
-    const unsubscribeMatch = onSnapshot(matchDocRef, (docSnap) => {
+    const unsubscribeMatch = onSnapshot(matchDocRef, async (docSnap) => {
       if (docSnap.exists()) {
         const matchData = { id: docSnap.id, ...docSnap.data() } as Match;
         
         const participantsColRef = collection(db, 'matches', matchId, 'participants');
-        const unsubParticipants = onSnapshot(participantsColRef, (participantsSnap) => {
+        const unsubParticipants = onSnapshot(participantsColRef, async (participantsSnap) => {
           const participantsData = participantsSnap.docs.map(pDoc => ({
-            userId: pDoc.id,
+            id: pDoc.id,
             ...pDoc.data()
           })) as Participant[];
+
+          const participantsWithData: ParticipantWithProfile[] = await Promise.all(
+            participantsData.map(async (p) => {
+              const userDoc = await getDoc(doc(db, 'users', p.userId));
+              return { ...p, user: userDoc.exists() ? { id: userDoc.id, ...userDoc.data()} as User : undefined };
+            })
+          );
           
-          setMatch({ ...matchData, participants: participantsData });
+          setMatch({ ...matchData, participantsWithData });
           setLoading(false);
         });
         
         const chatRef = collection(db, `matches/${matchId}/chatMessages`);
         const q = query(chatRef);
         const unsubChat = onSnapshot(q, (snapshot) => {
-            const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.timestamp?.toDate() - b.timestamp?.toDate());
+            const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.sentAt?.toDate() - b.sentAt?.toDate()) as ChatMessage[];
             setMessages(msgs);
             setLoadingChat(false);
         }, (error) => {
@@ -105,7 +113,7 @@ export default function MatchDetailsPage() {
       await leaveMatch(match.id, user.uid);
       toast({
         title: 'You Left the Match',
-        description: `We've removed you from the ${match.sport} match.`,
+        description: `We've removed you from the ${match.sportName} match.`,
       });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
@@ -135,15 +143,13 @@ export default function MatchDetailsPage() {
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() || !user || !match) return;
-    const participant = match.participants.find(p => p.userId === user.uid);
-    if (!participant) return;
 
     const chatRef = collection(db, `matches/${matchId}/chatMessages`);
     await addDoc(chatRef, { 
-        senderId: user.uid, 
-        senderName: participant.displayName || 'User', 
+        userId: user.uid, 
+        matchId: matchId,
         message: newMessage, 
-        timestamp: serverTimestamp() 
+        sentAt: serverTimestamp() 
     });
     setNewMessage('');
   };
@@ -161,7 +167,6 @@ export default function MatchDetailsPage() {
   };
 
   const handleMarkAttended = (participantId: string) => {
-    // Placeholder for future implementation
     toast({
       title: 'Attendance Marked',
       description: `Marked player as attended. (Feature in development)`,
@@ -182,12 +187,12 @@ export default function MatchDetailsPage() {
   }
   
   const isCreator = user?.uid === match.creatorId;
-  const isParticipant = user ? match.participants.some(p => p.userId === user.uid) : false;
+  const isParticipant = user ? match.participants.includes(user.uid) : false;
   const isFull = match.participants.length >= match.maxParticipants;
   const canJoin = !isParticipant && !isFull && match.status === 'upcoming';
   const canLeave = isParticipant && !isCreator && match.status === 'upcoming';
 
-  const matchDate = match.date ? format(new Date(match.date), 'PPPP') : 'Date not set';
+  const matchDateTime = match.dateTime ? format(new Date(match.dateTime), 'PPPPp') : 'Date not set';
 
   return (
     <div className="space-y-6">
@@ -197,7 +202,7 @@ export default function MatchDetailsPage() {
                 <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
-                <h1 className="text-2xl sm:text-3xl font-bold font-headline">{match.sport} Match</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold font-headline">{match.sportName} Match</h1>
                 <p className="text-muted-foreground text-sm">Details for match #{match.id.substring(0, 6)}</p>
             </div>
           </div>
@@ -221,7 +226,6 @@ export default function MatchDetailsPage() {
                             <AlertDialogTitle>Are you sure you want to leave?</AlertDialogTitle>
                             <AlertDialogDescription>
                                 If you leave, your spot will be open for others to join.
-                                If you paid a protection fee, it is non-refundable.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -270,37 +274,24 @@ export default function MatchDetailsPage() {
                     <MapPin className="h-5 w-5 text-primary mt-1" />
                     <div>
                         <p className="font-semibold">{match.venue}</p>
-                        <p className="text-muted-foreground">{match.city}</p>
+                        <p className="text-muted-foreground">{match.location}</p>
                     </div>
                 </div>
                  <div className="flex items-start gap-3">
                     <Calendar className="h-5 w-5 text-primary mt-1" />
                     <div>
-                        <p className="font-semibold">{matchDate}</p>
-                    </div>
-                </div>
-                 <div className="flex items-start gap-3">
-                    <Clock className="h-5 w-5 text-primary mt-1" />
-                    <div>
-                        <p className="font-semibold">{match.time} ({match.duration} mins)</p>
+                        <p className="font-semibold">{matchDateTime}</p>
                     </div>
                 </div>
                 <div className="flex items-start gap-3">
                     <Users className="h-5 w-5 text-primary mt-1" />
                     <div>
                         <p className="font-semibold">{match.participants.length} / {match.maxParticipants} Players</p>
-                        <p className="text-muted-foreground">{match.matchType}</p>
-                    </div>
-                </div>
-                <div className="flex items-start gap-3">
-                    <ShieldCheck className="h-5 w-5 text-primary mt-1" />
-                    <div>
-                        <p className="font-semibold">PMS Status</p>
-                        <p className="text-muted-foreground">{match.pmsEnabled ? 'Enabled' : 'Disabled'}</p>
+                        <p className="text-muted-foreground">{match.isPublic ? 'Public' : 'Private'}</p>
                     </div>
                 </div>
                  <div className="flex items-start gap-3">
-                    <User className="h-5 w-5 text-primary mt-1" />
+                    <UserIcon className="h-5 w-5 text-primary mt-1" />
                     <div>
                         <p className="font-semibold">Skill Level</p>
                         <p className="text-muted-foreground">{match.skillLevel}</p>
@@ -319,9 +310,9 @@ export default function MatchDetailsPage() {
                             <div className="text-center text-muted-foreground m-auto">No messages yet.</div>
                         ) : (
                             messages.map((msg) => (
-                                <div key={msg.id} className={`flex ${msg.senderId === user?.uid ? 'justify-end' : 'justify-start'}`}>
-                                    <div className={`p-2 rounded-lg max-w-[80%] ${msg.senderId === user?.uid ? 'bg-primary text-primary-foreground' : 'bg-background'}`}>
-                                        <p className="font-bold text-xs">{msg.senderId === user?.uid ? 'You' : msg.senderName}</p>
+                                <div key={msg.id} className={`flex items-start gap-2 ${msg.userId === user?.uid ? 'justify-end' : 'justify-start'}`}>
+                                    {msg.userId !== user?.uid && <Avatar className="h-8 w-8"><AvatarFallback>{'P'}</AvatarFallback></Avatar>}
+                                    <div className={`p-2 rounded-lg max-w-[80%] ${msg.userId === user?.uid ? 'bg-primary text-primary-foreground' : 'bg-background'}`}>
                                         <p className="text-sm">{msg.message}</p>
                                     </div>
                                 </div>
@@ -341,13 +332,13 @@ export default function MatchDetailsPage() {
                     <CardTitle>Participants ({match.participants.length})</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                    {match.participants.map(p => (
-                        <div key={p.userId} className="flex items-center justify-between">
+                    {match.participantsWithData.map(p => (
+                        <div key={p.id} className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <Avatar className="h-9 w-9">
-                                    <AvatarFallback>{p.displayName ? p.displayName.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
+                                    <AvatarFallback>{p.user?.displayName ? p.user.displayName.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                                 </Avatar>
-                                <span className="text-sm font-medium">{p.displayName || 'A player'}</span>
+                                <span className="text-sm font-medium">{p.user?.displayName || 'A player'}</span>
                             </div>
                             <div className='flex items-center gap-1'>
                                 {isCreator && user?.uid !== p.userId && match.status === 'upcoming' && (

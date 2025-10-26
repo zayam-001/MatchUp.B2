@@ -2,7 +2,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserCheck } from 'lucide-react';
@@ -33,7 +32,6 @@ export default function CompleteProfileCard() {
         return renderSkeleton();
     }
     
-    // Use the profile status from the AuthContext instead of fetching it again.
     if (!user || (userProfile && userProfile.profileComplete)) {
         return null;
     }

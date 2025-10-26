@@ -10,11 +10,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, AlertTriangle } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 import { StepUserInfo } from '@/components/onboarding/step-user-info';
 import { StepSelectSports } from '@/components/onboarding/step-select-sports';
 import { StepSportDetails } from '@/components/onboarding/step-sport-details';
 import { StepOverallSkill } from '@/components/onboarding/step-overall-skill';
+import type { SportDetail } from '@/lib/types';
 
 export default function OnboardingPage() {
   const { user, loading: authLoading } = useAuth();
@@ -25,8 +28,8 @@ export default function OnboardingPage() {
     displayName: '',
     gender: '',
     selectedSportsNames: [] as string[],
-    sportsPlayed: [] as any[],
-    overallSkill: 'Beginner',
+    sportsDetails: [] as Partial<SportDetail>[],
+    overallSkillLevel: 'Beginner',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -64,12 +67,12 @@ export default function OnboardingPage() {
       return;
     }
     if (currentStep === 2 && formData.selectedSportsNames.length > 0) {
-       // Initialize sportsPlayed array
+       // Initialize sportsDetails array
        const initialSportsDetails = formData.selectedSportsNames.map(sportName => {
-        const existingDetail = formData.sportsPlayed.find(s => s.name === sportName);
-        return existingDetail || { name: sportName, level: 'Beginner', durationYears: 0, frequencyMonthly: 0, tags: [] };
+        const existingDetail = formData.sportsDetails.find(s => s.sportName === sportName);
+        return existingDetail || { sportName: sportName, proficiencyLevel: 'Beginner', experience: 0, skillTags: [] };
       });
-      setFormData(prev => ({ ...prev, sportsPlayed: initialSportsDetails }));
+      setFormData(prev => ({ ...prev, sportsDetails: initialSportsDetails }));
     }
     setCurrentStep(prev => prev + 1);
   };
@@ -85,10 +88,10 @@ export default function OnboardingPage() {
 
   const updateSportDetail = (sportName: string, field: string, value: any) => {
     setFormData(prev => {
-      const updatedSportsPlayed = prev.sportsPlayed.map(sport =>
-        sport.name === sportName ? { ...sport, [field]: value } : sport
+      const updatedSportsDetails = prev.sportsDetails.map(sport =>
+        sport.sportName === sportName ? { ...sport, [field]: value } : sport
       );
-      return { ...prev, sportsPlayed: updatedSportsPlayed };
+      return { ...prev, sportsDetails: updatedSportsDetails };
     });
   };
 
@@ -101,21 +104,23 @@ export default function OnboardingPage() {
         return;
     }
     try {
-        await saveUserProfile(user, {
-            skillLevel: formData.overallSkill,
-            phoneNumber: '', // these are now in main profile page
-            isPhoneVerified: false,
-            cnic: '',
-            dob: '',
-            city: '',
-            address: '',
-            sportsPlayed: formData.sportsPlayed,
-            locationCaptured: false,
-            // new onboarding fields
+        // Save the main user profile
+        await saveUserProfile(user.uid, {
             displayName: formData.displayName,
+            email: user.email,
             gender: formData.gender,
+            overallSkillLevel: formData.overallSkillLevel,
             profileComplete: true,
         });
+
+        // Save each sport detail as a separate document
+        for (const sportDetail of formData.sportsDetails) {
+            await addDoc(collection(db, 'sportDetails'), {
+                ...sportDetail,
+                userId: user.uid,
+            });
+        }
+        
         router.push('/dashboard');
     } catch (e) {
         console.error("Onboarding submission failed:", e);
@@ -165,13 +170,13 @@ export default function OnboardingPage() {
           {currentStep > 2 && currentStep <= 2 + totalDynamicSteps && (
              <StepSportDetails 
                 sportName={currentSportForDetail}
-                sportData={formData.sportsPlayed[currentSportIndex]}
+                sportData={formData.sportsDetails[currentSportIndex] as SportDetail}
                 onUpdate={updateSportDetail}
             />
           )}
 
           {currentStep === totalSteps && (
-            <StepOverallSkill formData={formData} onUpdate={updateFormData} />
+            <StepOverallSkill formData={formData} onUpdate={(data) => setFormData(p => ({...p, ...data}))} />
           )}
 
         </CardContent>

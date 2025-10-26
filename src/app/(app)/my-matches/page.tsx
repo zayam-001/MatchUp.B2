@@ -36,8 +36,6 @@ export default function MyMatchesPage() {
             return;
         }
 
-        // The query now requires an index on `participants` array and `date`.
-        // Firestore will provide a link to create this index in the console error.
         const matchesQuery = query(
             collection(db, 'matches'), 
             where('participants', 'array-contains', user.uid)
@@ -48,13 +46,13 @@ export default function MyMatchesPage() {
                 const fetchedMatches = snapshot.docs.map(doc => {
                     const data = doc.data() as Match;
                     // Ensure date is a string for consistent sorting
-                    if (data.date && typeof data.date === 'object' && 'toDate' in data.date) {
-                         data.date = (data.date as any).toDate().toISOString();
+                    if (data.dateTime && typeof data.dateTime === 'object' && 'toDate' in data.dateTime) {
+                         data.dateTime = (data.dateTime as any).toDate().toISOString();
                     }
                     return { id: doc.id, ...data };
                 });
 
-                setMatches(fetchedMatches.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+                setMatches(fetchedMatches.sort((a,b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime()));
                 setLoading(false);
             },
             (error) => {
@@ -158,14 +156,14 @@ export default function MyMatchesPage() {
                                 ) : (
                                     filteredMatches.map(match => (
                                         <TableRow key={match.id}>
-                                            <TableCell className="font-medium">{match.sport}</TableCell>
-                                            <TableCell>{match.venue}, {match.city}</TableCell>
+                                            <TableCell className="font-medium">{match.sportName}</TableCell>
+                                            <TableCell>{match.venue}, {match.location}</TableCell>
                                             <TableCell>
-                                                <Badge variant={match.matchType === 'private' ? 'secondary' : 'outline'}>
-                                                    {match.matchType}
+                                                <Badge variant={!match.isPublic ? 'secondary' : 'outline'}>
+                                                    {match.isPublic ? 'Public' : 'Private'}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell>{match.date ? format(new Date(match.date), 'PP') : 'N/A'}</TableCell>
+                                            <TableCell>{match.dateTime ? format(new Date(match.dateTime), 'PP') : 'N/A'}</TableCell>
                                             <TableCell>
                                                  <Badge variant={
                                                     match.status === 'cancelled' ? 'destructive' :

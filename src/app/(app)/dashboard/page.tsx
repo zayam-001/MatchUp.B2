@@ -12,7 +12,6 @@ interface DashboardPageProps {
 export default function DashboardPage({ onOpenZenix }: DashboardPageProps) {
     const { user, userProfile } = useAuth();
     
-    // Don't render dashboard content if profile is incomplete
     if (userProfile && !userProfile.profileComplete) {
         return <CompleteProfileCard />;
     }
@@ -27,13 +26,11 @@ export default function DashboardPage({ onOpenZenix }: DashboardPageProps) {
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Main column */}
                 <div className="md:col-span-2 space-y-6">
                     <NotificationsCard />
                     <UpcomingMatchesCard />
                 </div>
 
-                {/* Right column */}
                 <div className="space-y-6">
                     <LeaderboardSnapshotCard />
                     <ZenixCard onOpenZenix={onOpenZenix} />

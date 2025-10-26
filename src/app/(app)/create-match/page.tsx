@@ -7,7 +7,7 @@ export default function CreateMatchPage() {
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
             <h1 className="text-3xl font-bold font-headline">Create a Match</h1>
-            <p className="text-muted-foreground">Set up the details for your game and invite others to join.</p>
+            <p className="text-muted-foreground">Set up the details for your game and find players.</p>
         </div>
       </div>
       <CreateMatchForm />

@@ -9,18 +9,20 @@ import { Avatar, AvatarFallback } from './ui/avatar';
 import { Badge } from './ui/badge';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import type { Review, User } from '@/lib/types';
 
-type Review = {
+
+interface PendingReview {
     matchId: string;
     matchName: string;
     sport: string;
-    players: string[];
+    players: User[]; // Now expecting full user objects
 };
 
 interface PendingReviewsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  reviews: Review[];
+  reviews: PendingReview[];
   onReviewsSubmitted: (matchId: string) => void;
 }
 
@@ -32,23 +34,22 @@ const sportSkillTags: Record<string, string[]> = {
 };
 
 export function PendingReviewsModal({ isOpen, onClose, reviews, onReviewsSubmitted }: PendingReviewsModalProps) {
-  const [selectedMatch, setSelectedMatch] = useState<Review | null>(null);
+  const [selectedMatch, setSelectedMatch] = useState<PendingReview | null>(null);
   const [ratings, setRatings] = useState<Record<string, { rating: number; tags: string[] }>>({});
   const { toast } = useToast();
   
   useEffect(() => {
-    // If the modal is closed or there are no reviews, reset the view
     if (!isOpen || reviews.length === 0) {
       setSelectedMatch(null);
     }
   }, [isOpen, reviews]);
 
 
-  const handleReviewMatchClick = (match: Review) => {
+  const handleReviewMatchClick = (match: PendingReview) => {
     setSelectedMatch(match);
     const initialRatings: Record<string, { rating: number; tags: string[] }> = {};
     match.players.forEach(player => {
-        initialRatings[player] = { rating: 0, tags: [] };
+        initialRatings[player.id] = { rating: 0, tags: [] };
     });
     setRatings(initialRatings);
   };
@@ -57,17 +58,17 @@ export function PendingReviewsModal({ isOpen, onClose, reviews, onReviewsSubmitt
     setSelectedMatch(null);
   };
   
-  const handleRating = (playerName: string, rating: number) => {
-    setRatings(prev => ({ ...prev, [playerName]: { ...prev[playerName], rating } }));
+  const handleRating = (playerId: string, rating: number) => {
+    setRatings(prev => ({ ...prev, [playerId]: { ...prev[playerId], rating } }));
   };
 
-  const handleTagToggle = (playerName: string, tag: string) => {
+  const handleTagToggle = (playerId: string, tag: string) => {
     setRatings(prev => {
-        const currentTags = prev[playerName]?.tags || [];
+        const currentTags = prev[playerId]?.tags || [];
         const newTags = currentTags.includes(tag) 
             ? currentTags.filter(t => t !== tag) 
             : [...currentTags, tag];
-        return { ...prev, [playerName]: { ...prev[playerName], tags: newTags } };
+        return { ...prev, [playerId]: { ...prev[playerId], tags: newTags } };
     });
   };
 
@@ -107,7 +108,7 @@ export function PendingReviewsModal({ isOpen, onClose, reviews, onReviewsSubmitt
             {reviews.length > 0 ? reviews.map(review => (
                 <div key={review.matchId} className="p-3 border rounded-md">
                     <h4 className="font-semibold">{review.matchName}</h4>
-                    <p className="text-sm text-muted-foreground">Players: {review.players.join(', ')}</p>
+                    <p className="text-sm text-muted-foreground">Players: {review.players.map(p => p.displayName).join(', ')}</p>
                     <Button size="sm" className="mt-2" onClick={() => handleReviewMatchClick(review)}>Review Match</Button>
                 </div>
             )) : (
@@ -140,34 +141,32 @@ export function PendingReviewsModal({ isOpen, onClose, reviews, onReviewsSubmitt
             </DialogHeader>
             <div className="space-y-6 py-4">
                 {selectedMatch.players.map(player => (
-                    <div key={player} className="space-y-3">
+                    <div key={player.id} className="space-y-3">
                         <div className="flex items-center gap-3">
                             <Avatar>
-                                <AvatarFallback>{player.charAt(0).toUpperCase()}</AvatarFallback>
+                                <AvatarFallback>{player.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
                             </Avatar>
-                            <h4 className="font-semibold">{player}</h4>
+                            <h4 className="font-semibold">{player.displayName}</h4>
                         </div>
-                        {/* Star Rating */}
                         <div className="flex items-center gap-1">
                             {[1, 2, 3, 4, 5].map(star => (
                                 <Star
                                     key={star}
                                     className={cn(
                                         "h-6 w-6 cursor-pointer transition-colors",
-                                        (ratings[player]?.rating || 0) >= star ? "text-yellow-400 fill-yellow-400" : "text-muted-foreground/50"
+                                        (ratings[player.id]?.rating || 0) >= star ? "text-yellow-400 fill-yellow-400" : "text-muted-foreground/50"
                                     )}
-                                    onClick={() => handleRating(player, star)}
+                                    onClick={() => handleRating(player.id, star)}
                                 />
                             ))}
                         </div>
-                        {/* Skill Tags */}
                         <div className="flex flex-wrap gap-2">
                             {tags.map(tag => (
                                 <Badge
                                     key={tag}
-                                    variant={ratings[player]?.tags.includes(tag) ? 'default' : 'secondary'}
+                                    variant={ratings[player.id]?.tags.includes(tag) ? 'default' : 'secondary'}
                                     className="cursor-pointer"
-                                    onClick={() => handleTagToggle(player, tag)}
+                                    onClick={() => handleTagToggle(player.id, tag)}
                                 >
                                     {tag}
                                 </Badge>

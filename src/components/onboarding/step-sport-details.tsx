@@ -6,30 +6,26 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { skillLevels, skillLevelDefinitions, sportSkillTags } from '@/lib/onboarding-data';
 import { cn } from '@/lib/utils';
+import type { SportDetail } from '@/lib/types';
 
 interface StepSportDetailsProps {
     sportName: string;
-    sportData: {
-        level: string;
-        durationYears: number;
-        frequencyMonthly: number;
-        tags: string[];
-    };
+    sportData: SportDetail;
     onUpdate: (sportName: string, field: string, value: any) => void;
 }
 
 export function StepSportDetails({ sportName, sportData, onUpdate }: StepSportDetailsProps) {
   const [hoveredLevel, setHoveredLevel] = useState<string | null>(null);
-  const selectedLevelIndex = skillLevels.indexOf(sportData.level);
+  const selectedLevelIndex = skillLevels.indexOf(sportData.proficiencyLevel);
 
   const tagsForSport = sportSkillTags[sportName] || sportSkillTags['Default'];
 
   const handleTagToggle = (tag: string) => {
-    const currentTags = sportData.tags || [];
+    const currentTags = sportData.skillTags || [];
     const newTags = currentTags.includes(tag)
         ? currentTags.filter(t => t !== tag)
         : [...currentTags, tag];
-    onUpdate(sportName, 'tags', newTags);
+    onUpdate(sportName, 'skillTags', newTags);
   };
 
   return (
@@ -41,7 +37,7 @@ export function StepSportDetails({ sportName, sportData, onUpdate }: StepSportDe
       <div className="flex flex-col items-center">
         <div className="w-full max-w-md">
           <Label className="text-center block mb-4">
-            {sportData.level}
+            {sportData.proficiencyLevel}
           </Label>
           <div className="relative flex justify-between items-center">
             <div className="absolute top-1/2 left-0 w-full h-1 bg-border -translate-y-1/2" />
@@ -58,14 +54,14 @@ export function StepSportDetails({ sportName, sportData, onUpdate }: StepSportDe
               >
                 <button
                   type="button"
-                  onClick={() => onUpdate(sportName, 'level', level)}
+                  onClick={() => onUpdate(sportName, 'proficiencyLevel', level)}
                   className={cn(
                     "h-6 w-6 rounded-full border-2 bg-background flex items-center justify-center transition-all duration-200 hover:scale-110",
                     selectedLevelIndex >= index ? 'border-primary' : 'border-muted-foreground',
-                    sportData.level === level ? 'bg-primary ring-4 ring-primary/30' : ''
+                    sportData.proficiencyLevel === level ? 'bg-primary ring-4 ring-primary/30' : ''
                   )}
                 >
-                  {sportData.level === level && <div className="h-2 w-2 rounded-full bg-primary-foreground"/>}
+                  {sportData.proficiencyLevel === level && <div className="h-2 w-2 rounded-full bg-primary-foreground"/>}
                 </button>
               </div>
             ))}
@@ -73,8 +69,8 @@ export function StepSportDetails({ sportName, sportData, onUpdate }: StepSportDe
         </div>
 
         <div className="mt-6 text-center text-sm text-muted-foreground min-h-[4.5rem] bg-secondary p-4 rounded-lg w-full">
-            <p className="font-semibold text-foreground">{hoveredLevel || sportData.level}</p>
-            <p>{skillLevelDefinitions[hoveredLevel || sportData.level] || 'Hover over or select a dot to see the skill level definition.'}</p>
+            <p className="font-semibold text-foreground">{hoveredLevel || sportData.proficiencyLevel}</p>
+            <p>{skillLevelDefinitions[hoveredLevel || sportData.proficiencyLevel] || 'Hover over or select a dot to see the skill level definition.'}</p>
         </div>
       </div>
       
@@ -84,7 +80,7 @@ export function StepSportDetails({ sportName, sportData, onUpdate }: StepSportDe
             {tagsForSport.map(tag => (
                 <Badge
                     key={tag}
-                    variant={(sportData.tags || []).includes(tag) ? 'default' : 'secondary'}
+                    variant={(sportData.skillTags || []).includes(tag) ? 'default' : 'secondary'}
                     onClick={() => handleTagToggle(tag)}
                     className="cursor-pointer text-sm"
                 >

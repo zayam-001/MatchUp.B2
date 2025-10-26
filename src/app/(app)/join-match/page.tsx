@@ -14,7 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { CITIES } from '@/lib/location-data';
 import { skillLevels as SKILL_LEVELS } from '@/lib/onboarding-data';
-import { Frown, ShieldCheck } from 'lucide-react';
+import { Frown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -29,24 +29,20 @@ export default function JoinMatchPage() {
     const [selectedCity, setSelectedCity] = useState('All');
     const [selectedSport, setSelectedSport] = useState('All');
     const [selectedSkillLevel, setSelectedSkillLevel] = useState('All Levels');
-    const [showProtectedOnly, setShowProtectedOnly] = useState(false);
 
     const sportsList = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
 
-    
     useEffect(() => {
         setLoading(true);
-        // This query is now simplified to use only the new `isPublicAndUpcoming` field.
-        // The `orderBy` clause is removed to avoid needing a composite index.
         const baseQuery = query(
             collection(db, 'matches'),
-            where('isPublicAndUpcoming', '==', true)
+            where('isPublic', '==', true),
+            where('status', '==', 'upcoming')
         );
 
         const unsubscribe = onSnapshot(baseQuery, (snapshot) => {
             const fetchedMatches = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Match));
-            // Sort on the client-side after fetching
-            const sortedMatches = fetchedMatches.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+            const sortedMatches = fetchedMatches.sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime());
             setMatches(sortedMatches);
             setLoading(false);
         }, (error) => {
@@ -60,16 +56,15 @@ export default function JoinMatchPage() {
 
     const filteredMatches = matches.filter(match => {
         const matchesSearch = searchTerm.toLowerCase()
-            ? match.sport.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            ? match.sportName.toLowerCase().includes(searchTerm.toLowerCase()) ||
               (match.venue && match.venue.toLowerCase().includes(searchTerm.toLowerCase()))
             : true;
 
-        const matchesCity = selectedCity === 'All' || match.city === selectedCity;
-        const matchesSport = selectedSport === 'All' || match.sport === selectedSport;
+        const matchesCity = selectedCity === 'All' || match.location === selectedCity;
+        const matchesSport = selectedSport === 'All' || match.sportName === selectedSport;
         const matchesSkill = selectedSkillLevel === 'All Levels' || match.skillLevel === selectedSkillLevel;
-        const matchesProtected = !showProtectedOnly || match.pmsEnabled;
 
-        return matchesSearch && matchesCity && matchesSport && matchesSkill && match.matchType === 'public';
+        return matchesSearch && matchesCity && matchesSport && matchesSkill;
     });
 
     return (
@@ -118,16 +113,6 @@ export default function JoinMatchPage() {
                             ))}
                         </SelectContent>
                     </Select>
-                </div>
-                 <div className="flex items-center space-x-2 pt-2">
-                    <Checkbox 
-                        id="protected-matches" 
-                        checked={showProtectedOnly}
-                        onCheckedChange={(checked) => setShowProtectedOnly(!!checked)}
-                    />
-                    <Label htmlFor="protected-matches" className="flex items-center gap-2 text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                       <ShieldCheck className="h-4 w-4 text-primary" /> Show only Protected Matches
-                    </Label>
                 </div>
             </div>
             

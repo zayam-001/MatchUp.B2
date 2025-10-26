@@ -2,52 +2,66 @@
 "use server";
 
 import { db } from "@/lib/firebase";
-import { getUserProfile } from "@/services/user-service";
+import { getUserProfile, type UserProfile } from "@/services/user-service";
 import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendations";
 import { zenixChat } from "@/ai/flows/zenix-chat";
 import { venues as defaultVenues } from "@/lib/venue-data";
 import type { Venue, Match, Participant } from "@/lib/types";
-import { collection, doc, runTransaction, serverTimestamp, getDocs, query, where, limit, addDoc } from "firebase/firestore";
+import { collection, doc, runTransaction, serverTimestamp, getDocs, query, where, addDoc } from "firebase/firestore";
 
 // Match data coming from the form, omitting fields that will be generated
-type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt'>;
+type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'isPublicAndUpcoming' | 'isPublic'> & { isPrivate: boolean };
 
-export async function createMatch(matchData: MatchCreationData & { venueId: string; courtId: string }, uid: string) {
+export async function createMatch(matchData: MatchCreationData, uid: string) {
     if (!uid) {
         throw new Error("User is not authenticated.");
     }
 
+    // 1. Read operations first
+    const userProfile = await getUserProfile(uid);
+    if (!userProfile) {
+        throw new Error("User profile not found.");
+    }
+    
+    // 2. Prepare data for transaction
+    const newMatchData: Omit<Match, 'id'> = {
+        creatorId: uid,
+        sportName: matchData.sportName,
+        location: matchData.location,
+        dateTime: matchData.dateTime, // This is now a single field
+        skillLevel: matchData.skillLevel,
+        isPublic: !matchData.isPrivate,
+        createdAt: serverTimestamp(),
+        venue: matchData.venue,
+        requiredTags: matchData.requiredTags,
+        description: matchData.description,
+        status: 'upcoming',
+        maxParticipants: matchData.maxParticipants,
+        participants: [uid], // Start with the creator
+    };
+
+    const newParticipantData: Omit<Participant, 'id' | 'user' | 'match'> = {
+        userId: uid,
+        matchId: '', // Will be set after match is created
+        joinedAt: serverTimestamp(),
+        status: 'confirmed',
+    };
+
+    // 3. Execute write operations in a transaction
     try {
-        const userProfile = await getUserProfile(uid);
-
-        const { matchId } = await runTransaction(db, async (transaction) => {
-            const newMatchRef = doc(collection(db, "matches"));
-
-            const newMatchData: Omit<Match, 'id'> = {
-                ...matchData,
-                creatorId: uid,
-                status: 'upcoming',
-                createdAt: serverTimestamp(),
-                participants: [uid], // Start with the creator as a participant
-                isPublicAndUpcoming: matchData.matchType === 'public',
-            };
+        const newMatchRef = doc(collection(db, "matches"));
+        
+        await runTransaction(db, async (transaction) => {
+            // Create the match
             transaction.set(newMatchRef, newMatchData);
 
+            // Create the participant sub-collection document
             const participantRef = doc(db, "matches", newMatchRef.id, "participants", uid);
-            const participantData: Omit<Participant, 'userId'> = {
-                displayName: userProfile?.displayName || 'Creator',
-                joinedAt: serverTimestamp(),
-                status: 'confirmed',
-                paymentStatus: 'paid', // Creator is considered paid
-                protectionPaid: matchData.pmsEnabled || false,
-                attendanceStatus: 'pending',
-            };
-            transaction.set(participantRef, participantData);
-
-            return { matchId: newMatchRef.id };
+            const finalParticipantData = { ...newParticipantData, matchId: newMatchRef.id };
+            transaction.set(participantRef, finalParticipantData);
         });
 
-        return { matchId };
+        return { matchId: newMatchRef.id };
 
     } catch (error) {
         console.error("Failed to create match: ", error);
@@ -57,14 +71,12 @@ export async function createMatch(matchData: MatchCreationData & { venueId: stri
 
 
 export async function runSmartMatchRecommendations(): Promise<Match[]> {
-  // This needs to be called from a client component that can provide the user
-  // For now, it will not have user context
   let userEngagementHistory = `User has recently played Padel and Tennis in Karachi.`;
   
-  // Fetch real, upcoming public matches from Firestore
   const matchesQuery = query(
       collection(db, 'matches'),
-      where('isPublicAndUpcoming', '==', true)
+      where('isPublic', '==', true),
+      where('status', '==', 'upcoming')
   );
 
   const querySnapshot = await getDocs(matchesQuery);
@@ -74,19 +86,16 @@ export async function runSmartMatchRecommendations(): Promise<Match[]> {
     return [];
   }
 
-  // Sanitize matches for the AI model to prevent circular references or overly large objects
+  // Sanitize matches for the AI model
   const sanitizedMatches = availableMatches.map(match => ({
       id: match.id,
-      sport: match.sport,
-      city: match.city,
+      sportName: match.sportName,
+      location: match.location,
       skillLevel: match.skillLevel,
-      date: match.date,
-      time: match.time,
+      dateTime: match.dateTime,
       venue: match.venue,
       maxParticipants: match.maxParticipants,
       participants: match.participants,
-      matchType: match.matchType,
-      pmsEnabled: match.pmsEnabled,
   }));
 
   const result = await getSmartMatchRecommendations({
@@ -94,7 +103,6 @@ export async function runSmartMatchRecommendations(): Promise<Match[]> {
     availableMatches: sanitizedMatches,
   });
 
-  // The AI returns an array of match objects. We find the full objects from our original fetch.
   const recommendedMatchIds = result.map((rec: any) => rec.id);
   const fullRecommendedMatches = availableMatches.filter(match => recommendedMatchIds.includes(match.id));
 
