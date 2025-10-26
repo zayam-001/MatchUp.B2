@@ -26,6 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "./ui/checkbox";
 import { sportsList } from "@/lib/onboarding-data";
+import { PhoneAuthModal } from "./phone-auth-modal";
 
 
 const formSchema = z.object({
@@ -60,6 +61,7 @@ export function SignupForm() {
   const [emailLoading, setEmailLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [facebookLoading, setFacebookLoading] = useState(false);
+  const [isPhoneModalOpen, setPhoneModalOpen] = useState(false);
 
   const loading = emailLoading || googleLoading || facebookLoading;
 
@@ -76,6 +78,7 @@ export function SignupForm() {
     await saveUserProfile(user.uid, { 
         displayName: user.displayName || additionalData?.displayName, 
         email: user.email,
+        photoUrl: user.photoURL,
         profileComplete: false,
     });
     toast({
@@ -199,6 +202,7 @@ export function SignupForm() {
   }
 
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Create an Account</CardTitle>
@@ -208,15 +212,15 @@ export function SignupForm() {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('google')} disabled={loading}>
+                <Button variant="outline" className="w-full" type="button" onClick={() => handleSocialSignIn('google')} disabled={loading}>
                     {googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
                     Google
                 </Button>
-                <Button variant="outline" className="w-full" onClick={() => handleSocialSignIn('facebook')} disabled={loading}>
+                <Button variant="outline" className="w-full" type="button" onClick={() => handleSocialSignIn('facebook')} disabled={loading}>
                     {facebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FacebookIcon className="mr-2 h-4 w-4" />}
                     Facebook
                 </Button>
-                <Button variant="outline" className="w-full" onClick={() => toast({title: "Coming Soon!", description: "Phone sign-up will be available soon."})} disabled={loading}>
+                <Button variant="outline" className="w-full" type="button" onClick={() => setPhoneModalOpen(true)} disabled={loading}>
                     <Phone className="mr-2 h-4 w-4" />
                     Phone
                 </Button>
@@ -285,5 +289,11 @@ export function SignupForm() {
         </div>
       </CardContent>
     </Card>
+    <PhoneAuthModal 
+        isOpen={isPhoneModalOpen}
+        onClose={() => setPhoneModalOpen(false)}
+        onSuccess={handleSignUpSuccess}
+      />
+    </>
   );
 }

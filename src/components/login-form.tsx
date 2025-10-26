@@ -24,6 +24,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { PhoneAuthModal } from "./phone-auth-modal";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }),
@@ -56,6 +57,8 @@ export function LoginForm() {
   const [emailLoading, setEmailLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [facebookLoading, setFacebookLoading] = useState(false);
+  const [isPhoneModalOpen, setPhoneModalOpen] = useState(false);
+
   const loading = emailLoading || googleLoading || facebookLoading;
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -68,7 +71,7 @@ export function LoginForm() {
 
   const handleSignInSuccess = async (user: User) => {
     // This will create a profile if it doesn't exist.
-    await saveUserProfile(user, { displayName: user.displayName, email: user.email });
+    await saveUserProfile(user.uid, { displayName: user.displayName, email: user.email, photoUrl: user.photoURL });
     
     const profile = await getUserProfile(user.uid);
     if(profile && profile.profileComplete) {
@@ -142,6 +145,7 @@ export function LoginForm() {
   }
 
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Welcome Back</CardTitle>
@@ -201,7 +205,7 @@ export function LoginForm() {
                 {facebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FacebookIcon className="mr-2 h-4 w-4" />}
                 Facebook
             </Button>
-             <Button variant="outline" className="w-full" onClick={() => toast({title: "Coming Soon!", description: "Phone sign-in will be available soon."})} disabled={loading}>
+             <Button variant="outline" className="w-full" onClick={() => setPhoneModalOpen(true)} disabled={loading}>
                 <Phone className="mr-2 h-4 w-4" />
                 Phone
             </Button>
@@ -214,5 +218,11 @@ export function LoginForm() {
         </div>
       </CardContent>
     </Card>
+     <PhoneAuthModal 
+        isOpen={isPhoneModalOpen}
+        onClose={() => setPhoneModalOpen(false)}
+        onSuccess={handleSignInSuccess}
+      />
+    </>
   );
 }

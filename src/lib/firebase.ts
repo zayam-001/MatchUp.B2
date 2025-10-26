@@ -1,6 +1,6 @@
 
 import { initializeApp, getApp, getApps, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signOut, FacebookAuthProvider } from "firebase/auth";
+import { getAuth, type Auth, GoogleAuthProvider, signInWithPopup, signOut, FacebookAuthProvider, RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
@@ -69,4 +69,4 @@ if (isFirebaseConfigured) {
   facebookProvider = {} as FacebookAuthProvider;
 }
 
-export { app, auth, db, storage, analytics, googleProvider, facebookProvider, signInWithPopup, signOut };
+export { app, auth, db, storage, analytics, googleProvider, facebookProvider, signInWithPopup, signOut, RecaptchaVerifier, signInWithPhoneNumber };
