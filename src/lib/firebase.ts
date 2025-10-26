@@ -7,7 +7,7 @@ import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  apiKey: "YOUR_API_KEY", // This will be replaced by the real key
   authDomain: "matchup-beta-65037801-78066.firebaseapp.com",
   projectId: "matchup-beta-65037801-78066",
   storageBucket: "matchup-beta-65037801-78066.appspot.com",
@@ -69,6 +69,7 @@ if (isFirebaseConfigured) {
 }
 
 export { app, auth, db, storage, analytics, googleProvider, facebookProvider, signInWithPopup, signOut };
+
 
 
 
