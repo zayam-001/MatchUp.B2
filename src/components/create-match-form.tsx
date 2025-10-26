@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -83,11 +83,16 @@ export function CreateMatchForm() {
       venue: "",
       address: "",
       locationCaptured: false,
-      dateTime: new Date(),
+      dateTime: undefined,
       venueCost: 0,
       isPrivate: false,
     },
   });
+
+  useEffect(() => {
+    form.setValue("dateTime", new Date());
+  }, [form]);
+
 
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
@@ -336,10 +341,10 @@ export function CreateMatchForm() {
                                 <div className="p-3 border-t border-border">
                                     <Input 
                                         type="time" 
-                                        value={format(field.value, "HH:mm")}
+                                        value={field.value ? format(field.value, "HH:mm") : ""}
                                         onChange={(e) => {
+                                            const newDate = field.value ? new Date(field.value) : new Date();
                                             const [hours, minutes] = e.target.value.split(':');
-                                            const newDate = new Date(field.value);
                                             newDate.setHours(parseInt(hours), parseInt(minutes));
                                             field.onChange(newDate);
                                         }}
