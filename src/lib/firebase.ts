@@ -8,12 +8,12 @@ import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 // Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+  authDomain: "matchup-beta-65037801-78066.firebaseapp.com",
+  projectId: "matchup-beta-65037801-78066",
+  storageBucket: "matchup-beta-65037801-78066.appspot.com",
+  messagingSenderId: "1082535737398",
+  appId: "1:1082535737398:web:b1d22f674e2a3932a35b15",
+  measurementId: "G-Z11J29E1JL",
 };
 
 // A flag to easily check if Firebase is configured.
@@ -58,6 +58,7 @@ if (isFirebaseConfigured) {
   }
 } else {
   // If not configured, we cannot initialize.
+   firebaseInitializationError = new Error("Firebase configuration is missing or incomplete.");
   app = {} as FirebaseApp;
   auth = {} as Auth;
   db = {} as Firestore;
@@ -68,6 +69,7 @@ if (isFirebaseConfigured) {
 }
 
 export { app, auth, db, storage, analytics, googleProvider, facebookProvider, signInWithPopup, signOut };
+
 
 
 
