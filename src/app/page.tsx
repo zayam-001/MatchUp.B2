@@ -46,8 +46,8 @@ const LandingPage = ({ onFindMatchClick }: { onFindMatchClick: () => void }) => 
                 </p>
               </div>
               <div className="space-x-4">
-                <Button size="lg" onClick={onFindMatchClick}>
-                  Get Started <ArrowRight className="ml-2 h-5 w-5" />
+                <Button size="lg" onClick={onFindMatchClick} className="bg-accent hover:bg-accent/90 group">
+                  Get Started <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
                 </Button>
               </div>
             </div>
