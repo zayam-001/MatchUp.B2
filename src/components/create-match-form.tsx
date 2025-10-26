@@ -53,6 +53,7 @@ const formSchema = z.object({
   court: z.string().optional(),
   date: z.date({ required_error: "Please select a date." }),
   time: z.string({ required_error: "Please select a time." }),
+  duration: z.coerce.number().min(30, "Duration must be at least 30 minutes."),
   venueCost: z.coerce.number().min(0).default(0),
   isPrivate: z.boolean().default(false),
 });
@@ -127,6 +128,7 @@ export function CreateMatchForm() {
       locationCaptured: false,
       date: undefined,
       time: '06:00 PM',
+      duration: 90,
       venueCost: 0,
       isPrivate: false,
     },
@@ -183,7 +185,7 @@ export function CreateMatchForm() {
           address: values.address,
           date: format(values.date, "yyyy-MM-dd"),
           time: values.time,
-          duration: 90, // Hardcoded for now
+          duration: values.duration,
           maxParticipants: totalPlayers,
           matchType: values.isPrivate ? 'private' : 'public',
           pricePerHour: values.venueCost,
@@ -393,6 +395,28 @@ export function CreateMatchForm() {
                             </FormItem>
                         )}
                         />
+                    <FormField
+                        control={form.control}
+                        name="duration"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Duration</FormLabel>
+                                <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value.toString()} disabled={loading}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select duration" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {[60, 90, 120, 150, 180].map(d => (
+                                            <SelectItem key={d} value={d.toString()}>{d} minutes</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                     <FormField control={form.control} name="venueCost" render={({ field }) => (
                         <FormItem>
                             <FormLabel>Total Cost (PKR)</FormLabel>
