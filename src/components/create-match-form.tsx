@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -51,7 +51,8 @@ const formSchema = z.object({
   address: z.string().min(1, "Venue address is required."),
   locationCaptured: z.boolean().default(false),
   court: z.string().optional(),
-  dateTime: z.date({ required_error: "Please select a date and time." }),
+  date: z.date({ required_error: "Please select a date." }),
+  time: z.string({ required_error: "Please select a time." }),
   venueCost: z.coerce.number().min(0).default(0),
   isPrivate: z.boolean().default(false),
 });
@@ -68,6 +69,47 @@ const sportsWithPositions: Record<string, string[]> = {
     "Snooker": ["Player"],
 };
 
+function TimePicker({ value, onChange, disabled }: { value: string, onChange: (value: string) => void, disabled?: boolean }) {
+    const [hour, minute, period] = value.split(/[: ]/);
+
+    const handleHourChange = (newHour: string) => {
+        onChange(`${newHour}:${minute} ${period}`);
+    };
+
+    const handleMinuteChange = (newMinute: string) => {
+        onChange(`${hour}:${newMinute} ${period}`);
+    };
+
+    const handlePeriodChange = (newPeriod: string) => {
+        onChange(`${hour}:${minute} ${newPeriod}`);
+    };
+
+    return (
+        <div className="flex items-center gap-2">
+            <Select value={hour} onValueChange={handleHourChange} disabled={disabled}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    {Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, '0')).map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}
+                </SelectContent>
+            </Select>
+            <span>:</span>
+            <Select value={minute} onValueChange={handleMinuteChange} disabled={disabled}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    {['00', '15', '30', '45'].map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+            </Select>
+            <Select value={period} onValueChange={handlePeriodChange} disabled={disabled}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="AM">AM</SelectItem>
+                    <SelectItem value="PM">PM</SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
+    );
+}
+
 export function CreateMatchForm() {
   const router = useRouter();
   const { user } = useAuth();
@@ -83,7 +125,8 @@ export function CreateMatchForm() {
       venue: "",
       address: "",
       locationCaptured: false,
-      dateTime: undefined,
+      date: undefined,
+      time: '06:00 PM',
       venueCost: 0,
       isPrivate: false,
     },
@@ -138,8 +181,8 @@ export function CreateMatchForm() {
           city: values.city,
           venue: values.venue,
           address: values.address,
-          date: format(values.dateTime, "yyyy-MM-dd"),
-          time: format(values.dateTime, "HH:mm"),
+          date: format(values.date, "yyyy-MM-dd"),
+          time: values.time,
           duration: 90, // Hardcoded for now
           maxParticipants: totalPlayers,
           matchType: values.isPrivate ? 'private' : 'public',
@@ -301,10 +344,10 @@ export function CreateMatchForm() {
                 <div className="grid md:grid-cols-2 gap-6">
                      <FormField
                         control={form.control}
-                        name="dateTime"
+                        name="date"
                         render={({ field }) => (
                             <FormItem className="flex flex-col">
-                            <FormLabel>Date & Time</FormLabel>
+                            <FormLabel>Date</FormLabel>
                             <Popover>
                                 <PopoverTrigger asChild>
                                 <FormControl>
@@ -317,7 +360,7 @@ export function CreateMatchForm() {
                                     disabled={loading}
                                     >
                                     {field.value ? (
-                                        format(field.value, "PPp")
+                                        format(field.value, "PPP")
                                     ) : (
                                         <span>Pick a date</span>
                                     )}
@@ -329,32 +372,24 @@ export function CreateMatchForm() {
                                 <Calendar
                                     mode="single"
                                     selected={field.value}
-                                    onSelect={(date) => {
-                                        const currentValue = field.value || new Date();
-                                        if (date) {
-                                            date.setHours(currentValue.getHours());
-                                            date.setMinutes(currentValue.getMinutes());
-                                            field.onChange(date);
-                                        }
-                                    }}
+                                    onSelect={field.onChange}
                                     disabled={(date) => date < new Date(new Date().setHours(0,0,0,0)) }
                                     initialFocus
                                 />
-                                <div className="p-3 border-t border-border">
-                                    <Input 
-                                        type="time" 
-                                        value={field.value ? format(field.value, "HH:mm") : format(new Date(), "HH:mm")}
-                                        onChange={(e) => {
-                                            const newDate = field.value ? new Date(field.value) : new Date();
-                                            const [hours, minutes] = e.target.value.split(':');
-                                            newDate.setHours(parseInt(hours), parseInt(minutes));
-                                            field.onChange(newDate);
-                                        }}
-                                    />
-                                </div>
                                 </PopoverContent>
                             </Popover>
                             <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                     <FormField
+                        control={form.control}
+                        name="time"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                                <FormLabel>Time</FormLabel>
+                                <TimePicker value={field.value} onChange={field.onChange} disabled={loading}/>
+                                <FormMessage />
                             </FormItem>
                         )}
                         />
@@ -405,5 +440,3 @@ export function CreateMatchForm() {
     </Card>
   );
 }
-
-    
