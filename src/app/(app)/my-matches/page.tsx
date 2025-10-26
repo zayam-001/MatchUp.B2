@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/context/auth-provider';
 import { db } from '@/lib/firebase';
 import type { Match } from '@/lib/types';
@@ -17,14 +17,13 @@ import { FirebaseError } from 'firebase/app';
 import { format } from 'date-fns';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-type MatchWithId = Match & { id: string };
 
 export default function MyMatchesPage() {
     const { user, loading: authLoading } = useAuth();
     const { toast } = useToast();
-    const [matches, setMatches] = useState<MatchWithId[]>([]);
+    const [matches, setMatches] = useState<Match[]>([]);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('all');
+    const [activeTab, setActiveTab] = useState('upcoming');
 
     useEffect(() => {
         if (authLoading) {
@@ -44,36 +43,24 @@ export default function MyMatchesPage() {
         const unsubscribe = onSnapshot(matchesQuery,
             (snapshot) => {
                 const fetchedMatches = snapshot.docs.map(doc => {
-                    const data = doc.data() as Match;
-                    // Ensure date is a string for consistent sorting
-                    if (data.dateTime && typeof data.dateTime === 'object' && 'toDate' in data.dateTime) {
-                         data.dateTime = (data.dateTime as any).toDate().toISOString();
+                    const data = doc.data();
+                    // Firestore timestamps need to be converted to JS Dates
+                    if (data.date_time && data.date_time instanceof Timestamp) {
+                         data.date_time = data.date_time.toDate().toISOString();
                     }
-                    return { id: doc.id, ...data };
+                    return { id: doc.id, ...data } as Match;
                 });
 
-                setMatches(fetchedMatches.sort((a,b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime()));
+                setMatches(fetchedMatches.sort((a,b) => new Date(b.date_time).getTime() - new Date(a.date_time).getTime()));
                 setLoading(false);
             },
             (error) => {
                 console.error("Error fetching user's matches:", error);
-                 if (error instanceof FirebaseError && error.code === 'permission-denied') {
-                     toast({
-                        variant: 'destructive',
-                        title: 'Permissions Error',
-                        description: 'Could not load matches. Check Firestore rules.',
-                    });
-                } else if (error instanceof FirebaseError && error.code === 'unauthenticated') {
+                 if (error instanceof FirebaseError) {
                     toast({
                         variant: 'destructive',
-                        title: 'Authentication Error',
-                        description: 'You must be logged in to view your matches.',
-                    });
-                } else if (error instanceof FirebaseError && error.code === 'failed-precondition') {
-                    toast({
-                        variant: 'destructive',
-                        title: 'Missing Index',
-                        description: 'A database index is required for this query. Please check the console for a link to create it.',
+                        title: 'Error Loading Matches',
+                        description: 'A database error occurred. Please check console for details.',
                     });
                 }
                 setLoading(false);
@@ -85,105 +72,122 @@ export default function MyMatchesPage() {
 
     const filteredMatches = useMemo(() => {
         if (!user) return [];
-        if (activeTab === 'created') {
-            return matches.filter(match => match.creatorId === user.uid);
-        }
-        if (activeTab === 'joined') {
-            return matches.filter(match => match.creatorId !== user.uid);
-        }
-        return matches;
+        return matches.filter(match => {
+            if (activeTab === 'upcoming') {
+                return match.status === 'active';
+            }
+            if (activeTab === 'completed') {
+                return match.status === 'completed';
+            }
+             if (activeTab === 'cancelled') {
+                return match.status === 'cancelled';
+            }
+            return false;
+        });
     }, [matches, activeTab, user]);
 
 
+    const renderTable = (data: Match[], emptyMessage: string) => (
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Sport & Venue</TableHead>
+                    <TableHead>Date & Time</TableHead>
+                    <TableHead>Players</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {loading ? (
+                    <TableRow>
+                        <TableCell colSpan={5} className="h-48 text-center">
+                            <Loader2 className="mx-auto h-8 w-8 animate-spin" />
+                            <p className="mt-2 text-muted-foreground">Loading your matches...</p>
+                        </TableCell>
+                    </TableRow>
+                ) : !user ? (
+                     <TableRow>
+                        <TableCell colSpan={5} className="h-48 text-center">
+                          <h3 className="text-lg font-semibold">Please log in to see your matches.</h3>
+                        </TableCell>
+                    </TableRow>
+                ) : data.length === 0 ? (
+                    <TableRow>
+                        <TableCell colSpan={5} className="h-48 text-center">
+                          <h3 className="text-lg font-semibold">{emptyMessage}</h3>
+                           <Button asChild className="mt-4">
+                                <Link href="/create-match">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                    Find a Teammate
+                                </Link>
+                            </Button>
+                        </TableCell>
+                    </TableRow>
+                ) : (
+                    data.map(match => (
+                        <TableRow key={match.id}>
+                            <TableCell className="font-medium">
+                                <div>{match.sport}</div>
+                                <div className="text-xs text-muted-foreground">{match.venue}</div>
+                            </TableCell>
+                            <TableCell>{match.date_time ? format(new Date(match.date_time), 'PPpp') : 'N/A'}</TableCell>
+                            <TableCell>{match.players.length}</TableCell>
+                            <TableCell>
+                                 <Badge variant={
+                                    match.status === 'cancelled' ? 'destructive' :
+                                    match.status === 'completed' ? 'secondary' :
+                                    'default'
+                                }>
+                                    {match.status}
+                                </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                                <Button variant="ghost" size="sm" asChild>
+                                    <Link href={`/match/${match.id}`}>View</Link>
+                                </Button>
+                            </TableCell>
+                        </TableRow>
+                    ))
+                )}
+            </TableBody>
+        </Table>
+    )
+
     return (
         <div className="space-y-8">
-            <h1 className="text-3xl font-bold font-headline">My Matches</h1>
+             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold font-headline">My Matches</h1>
+                    <p className="text-muted-foreground">A record of all your games, both past and upcoming.</p>
+                </div>
+                <Button asChild>
+                    <Link href="/create-match">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Find a Teammate
+                    </Link>
+                </Button>
+            </div>
+
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="all">All Matches</TabsTrigger>
-                    <TabsTrigger value="created">Created by Me</TabsTrigger>
-                    <TabsTrigger value="joined">Joined by Me</TabsTrigger>
+                    <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+                    <TabsTrigger value="completed">Completed</TabsTrigger>
+                    <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
                 </TabsList>
             
                 <Card className="mt-4">
-                    <CardHeader>
-                        <CardTitle>Matches You've Joined or Created</CardTitle>
-                        <CardDescription>A record of all your games, both past and upcoming.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Sport</TableHead>
-                                    <TableHead>Location</TableHead>
-                                    <TableHead>Type</TableHead>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Action</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {loading ? (
-                                    <TableRow>
-                                        <TableCell colSpan={6} className="h-48 text-center">
-                                            <Loader2 className="mx-auto h-8 w-8 animate-spin" />
-                                            <p className="mt-2 text-muted-foreground">Loading your matches...</p>
-                                        </TableCell>
-                                    </TableRow>
-                                ) : !user ? (
-                                     <TableRow>
-                                        <TableCell colSpan={6} className="h-48 text-center">
-                                          <h3 className="text-lg font-semibold">Please log in to see your matches.</h3>
-                                        </TableCell>
-                                    </TableRow>
-                                ) : filteredMatches.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell colSpan={6} className="h-48 text-center">
-                                          <h3 className="text-lg font-semibold">
-                                            {activeTab === 'all' && "You haven't created or joined any matches yet."}
-                                            {activeTab === 'created' && "You haven't created any matches yet."}
-                                            {activeTab === 'joined' && "You haven't joined any matches yet."}
-                                          </h3>
-                                           <Button asChild className="mt-4">
-                                                <Link href="/create-match">
-                                                <PlusCircle className="mr-2 h-4 w-4" />
-                                                    Create a Match
-                                                </Link>
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ) : (
-                                    filteredMatches.map(match => (
-                                        <TableRow key={match.id}>
-                                            <TableCell className="font-medium">{match.sportName}</TableCell>
-                                            <TableCell>{match.venue}, {match.location}</TableCell>
-                                            <TableCell>
-                                                <Badge variant={!match.isPublic ? 'secondary' : 'outline'}>
-                                                    {match.isPublic ? 'Public' : 'Private'}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell>{match.dateTime ? format(new Date(match.dateTime), 'PP') : 'N/A'}</TableCell>
-                                            <TableCell>
-                                                 <Badge variant={
-                                                    match.status === 'cancelled' ? 'destructive' :
-                                                    match.status === 'completed' ? 'secondary' :
-                                                    match.status === 'full' ? 'destructive' :
-                                                    'default'
-                                                }>
-                                                    {match.status || 'upcoming'}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <Button variant="ghost" size="sm" asChild>
-                                                    <Link href={`/match/${match.id}`}>View</Link>
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
+                    <CardContent className="pt-6">
+                        <TabsContent value="upcoming">
+                           {renderTable(filteredMatches, "You have no upcoming matches.")}
+                        </TabsContent>
+                        <TabsContent value="completed">
+                           {renderTable(filteredMatches, "You have no completed matches.")}
+                        </TabsContent>
+                         <TabsContent value="cancelled">
+                           {renderTable(filteredMatches, "You have no cancelled matches.")}
+                        </TabsContent>
                     </CardContent>
                 </Card>
             </Tabs>

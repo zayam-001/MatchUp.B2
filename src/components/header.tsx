@@ -24,17 +24,20 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { PendingReviewsModal } from './pending-reviews-modal';
+import type { Review } from '@/lib/types';
 
-const NavLink = ({ href, children, onNavigate }: { href: string, children: React.ReactNode, onNavigate: () => void }) => {
+
+const NavLink = ({ href, children, onNavigate, disabled }: { href: string, children: React.ReactNode, onNavigate: () => void, disabled?: boolean }) => {
     const pathname = usePathname();
     const isActive = pathname === href;
 
     return (
-        <Link href={href} passHref>
+        <Link href={disabled ? '#' : href} passHref legacyBehavior>
             <Button
                 variant={isActive ? 'secondary' : 'ghost'}
-                className="w-full justify-start text-base"
+                className="w-full justify-start text-base gap-2"
                 onClick={onNavigate}
+                disabled={disabled}
             >
                 {children}
             </Button>
@@ -48,15 +51,15 @@ interface HeaderProps {
 }
 
 export function Header({ onOpenSuggestions }: HeaderProps) {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [isSheetOpen, setSheetOpen] = React.useState(false);
   const [isReviewsModalOpen, setReviewsModalOpen] = React.useState(false);
   
-  const [pendingReviews, setPendingReviews] = React.useState<any[]>([]);
+  const [pendingReviews, setPendingReviews] = React.useState<any[]>([]); // This will be populated from Firestore
   
-  const hasPendingReviews = pendingReviews.length > 0; 
+  const hasPendingReviews = userProfile?.hasPendingReviews || pendingReviews.length > 0;
   const pendingReviewCount = pendingReviews.length;
 
   const handleLogout = async () => {
@@ -72,23 +75,27 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
   const closeSheet = () => setSheetOpen(false);
 
   const handleDisabledAction = (e: React.MouseEvent) => {
-    e.preventDefault();
-    toast({
-        variant: "destructive",
-        title: "Action Disabled",
-        description: "Please complete your pending reviews to create a new match.",
-    });
+    if (hasPendingReviews) {
+      e.preventDefault();
+      toast({
+          variant: "destructive",
+          title: "Pending Reviews",
+          description: "Please complete your pending reviews to create a new match.",
+      });
+      setReviewsModalOpen(true);
+    }
   };
   
   const handleReviewsSubmitted = (submittedMatchId: string) => {
       setPendingReviews(prev => prev.filter(match => match.matchId !== submittedMatchId));
+      // Here you would also update the user's profile in Firestore
   };
 
 
   const menuItems = [
-    { href: '/dashboard', label: 'Home', icon: <Home /> },
-    { href: '/join-match', label: 'Join a Match', icon: <UserPlus /> },
-    { href: '/find-team', label: 'Find a Team', icon: <Users /> },
+    { href: '/dashboard', label: 'Dashboard', icon: <Home /> },
+    { href: '/create-match', label: 'Find a Teammate', icon: <UserPlus />, disabled: hasPendingReviews },
+    { href: '/join-match', label: 'Find a Team', icon: <Users /> },
     { href: '/my-matches', label: 'My Matches', icon: <Calendar /> },
   ];
 
@@ -97,7 +104,7 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur-sm">
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center gap-4">
-            <MatchUpLogo />
+             <Link href="/dashboard"><MatchUpLogo /></Link>
           </div>
 
           <div className="flex items-center gap-2">
@@ -112,7 +119,7 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
                   )}
                   <span className="sr-only">Pending Reviews</span>
               </Button>
-              <Link href="/create-match" onClick={hasPendingReviews ? handleDisabledAction : undefined}>
+              <Link href="/create-match" onClick={handleDisabledAction}>
                   <Button className="rounded-full border-2" variant="outline" disabled={hasPendingReviews}>New Match</Button>
               </Link>
 
@@ -124,13 +131,12 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
                       </Button>
                   </SheetTrigger>
                   <SheetContent side="right" className="w-[300px] sm:w-[340px]">
-                      <SheetHeader className="p-6">
+                      <SheetHeader className="p-4 pb-0">
                           <SheetTitle className="text-lg font-semibold">Menu</SheetTitle>
                       </SheetHeader>
-                      <Separator />
-                      <nav className="flex flex-col p-4 space-y-2">
+                      <nav className="flex flex-col p-4 space-y-1">
                           {menuItems.map((item) => (
-                              <NavLink key={item.href} href={item.href} onNavigate={closeSheet}>
+                              <NavLink key={item.href} href={item.href} onNavigate={closeSheet} disabled={item.disabled}>
                                   {item.icon}
                                   <span>{item.label}</span>
                               </NavLink>
@@ -140,15 +146,15 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
                       <div className="absolute bottom-0 left-0 right-0 p-4 border-t">
                           {user ? (
                               <>
-                                  <div className="text-sm text-muted-foreground mb-2">Signed in as</div>
-                                  <p className="font-semibold truncate mb-4">{user.email}</p>
+                                  <div className="text-sm text-muted-foreground mb-2 px-3">Signed in as</div>
+                                  <p className="font-semibold truncate mb-4 px-3">{user.displayName || user.email}</p>
                                   <NavLink href="/profile" onNavigate={closeSheet}>
                                       <User />
                                       <span>Profile</span>
                                   </NavLink>
                                   <Button
                                       variant='ghost'
-                                      className="w-full justify-start text-base text-destructive hover:text-destructive"
+                                      className="w-full justify-start text-base text-destructive hover:text-destructive gap-2"
                                       onClick={handleLogout}
                                   >
                                       <LogOut />

@@ -1,21 +1,24 @@
 
-// From docs/backend.json
+
+// From docs/backend.json - Aligned with PRD v1.1
 
 export interface User {
-    id: string;
-    displayName: string;
-    city: string;
-    overallSkillLevel: string;
-    gender: string;
-    email: string;
-    photoUrl: string;
-    zenixCoachEnabled: boolean;
+    id: string; // Corresponds to Firebase Auth uid
+    uid: string;
+    name: string;
+    sport?: string; // preferred_sport
+    skill_level?: string;
+    city?: string;
+    email?: string;
+    photoURL?: string;
     profileComplete: boolean;
-    createdAt: any; // serverTimestamp
-    updatedAt: any; // serverTimestamp
+    hasPendingReviews?: boolean;
+    createdAt?: any; // serverTimestamp
+    updatedAt?: any; // serverTimestamp
 }
 
 export type UserProfile = User;
+
 
 export interface SportDetail {
     id: string;
@@ -29,44 +32,44 @@ export interface SportDetail {
 
 export interface Match {
     id: string;
-    creatorId: string;
+    match_id: string;
+    creator_id: string;
     creator?: User;
-    sportName: string;
+    sport: string;
     location: string;
-    dateTime: string; // ISO string
-    skillLevel: string;
-    isPublic: boolean;
-    createdAt: any; // serverTimestamp
-    venue: string;
-    requiredTags: string[];
-    description: string;
-    status: 'upcoming' | 'completed' | 'cancelled' | 'full';
-    maxParticipants: number;
-    participants: string[]; // array of user IDs
+    date_time: string; // ISO string
+    total_price?: number;
+    per_player_share?: number;
+    required_skill?: string;
+    is_public: boolean;
+    createdAt?: any; // serverTimestamp
+    venue?: string;
+    court_no?: string;
+    description?: string;
+    status: 'active' | 'completed' | 'cancelled' | 'expired';
+    maxParticipants?: number;
+    players: { name: string, user_id: string }[];
+    participants: string[]; // Legacy, for compatibility with older code. Should be phased out.
 }
 
 export interface Participant {
     id: string; // Corresponds to userId
-    userId: string;
-    matchId: string;
-    user?: User;
-    match?: Match;
-    joinedAt: any; // serverTimestamp
-    status: 'confirmed' | 'cancelled';
+    user_id: string;
+    name: string;
 }
 
 export interface Review {
     id: string;
-    matchId: string;
-    reviewedPlayerId: string;
-    reviewerId: string;
+    match_id: string;
+    reviewed_player_id: string;
+    reviewer_id: string;
     reviewer?: User;
     reviewedPlayer?: User;
     match?: Match;
     rating: number;
     createdAt: any; // serverTimestamp
-    positiveSkillTags: string[];
-    comment: string;
+    skill_tag: string;
+    comment?: string;
 }
 
 export interface ChatMessage {
@@ -79,54 +82,11 @@ export interface ChatMessage {
     sentAt: any; // serverTimestamp
 }
 
-export interface TrainingPlan {
+export interface TeamRequest {
     id: string;
-    sportDetailId: string;
-    userId: string;
-    user?: User;
-    sportDetail?: SportDetail;
-    name: string;
-    description: string;
-    startDate: string; // ISO date string
-    endDate: string; // ISO date string
-    goal: string;
-    status: 'active' | 'completed' | 'archived';
-}
-
-export interface WorkoutSession {
-    id: string;
-    trainingPlanId: string;
-    trainingPlan?: TrainingPlan;
-    date: string; // ISO date string
-    exercises: string;
-
-    durationMinutes: number;
-    notes: string;
-    completionStatus: 'pending' | 'completed' | 'skipped';
-}
-
-export interface DietRecommendation {
-    id: string;
-    userId: string;
-    user?: User;
-    title: string;
-    description: string;
-    mealPlan: string;
-    dietaryRestrictions: string;
-    createdAt: any; // serverTimestamp
-}
-
-export interface PerformanceMetric {
-    id: string;
-    sportDetailId: string;
-    userId: string;
-    user?: User;
-    sportDetail?: SportDetail;
-    date: string; // ISO date string
-    metricName: string;
-    value: string;
-    unit: string;
-    notes: string;
+    user_id: string;
+    team_id: string;
+    status: 'pending' | 'approved' | 'rejected';
 }
 
 
