@@ -19,6 +19,7 @@ const firebaseConfig = {
 // A flag to easily check if Firebase is configured.
 export const isFirebaseConfigured =
   !!firebaseConfig.apiKey &&
+  firebaseConfig.apiKey !== 'YOUR_API_KEY' &&
   !!firebaseConfig.authDomain &&
   !!firebaseConfig.projectId &&
   !!firebaseConfig.storageBucket &&
@@ -69,8 +70,3 @@ if (isFirebaseConfigured) {
 }
 
 export { app, auth, db, storage, analytics, googleProvider, facebookProvider, signInWithPopup, signOut };
-
-
-
-
-
