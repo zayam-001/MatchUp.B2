@@ -1,0 +1,285 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile information.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Male", "Female", "Other", "Prefer not to say"]
+        },
+        "skillLevel": {
+          "type": "string",
+          "description": "The user's overall skill level across all sports."
+        },
+        "phoneNumber": {
+          "type": "string"
+        },
+        "isPhoneVerified": {
+          "type": "boolean"
+        },
+        "cnic": {
+          "type": "string",
+          "description": "The user's National Identity Card number."
+        },
+        "dob": {
+          "type": "string",
+          "format": "date",
+          "description": "The user's date of birth."
+        },
+        "city": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "locationCaptured": {
+          "type": "boolean"
+        },
+        "sportsPlayed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/entities/SportDetail"
+          }
+        },
+        "profileComplete": {
+          "type": "boolean"
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "$ref": "#/entities/Review"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["displayName", "email", "profileComplete"]
+    },
+    "SportDetail": {
+      "title": "Sport Detail",
+      "description": "Details of a specific sport a user plays.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "durationYears": {
+          "type": "number"
+        },
+        "frequencyMonthly": {
+          "type": "number"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A review given by one user to another after a match.",
+      "type": "object",
+      "properties": {
+        "reviewerId": {
+          "type": "string"
+        },
+        "matchId": {
+          "type": "string"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sport": {
+          "type": "string"
+        }
+      }
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Represents a single sporting event.",
+      "type": "object",
+      "properties": {
+        "creatorId": {
+          "type": "string"
+        },
+        "sport": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "skillLevel": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "time": {
+          "type": "string"
+        },
+        "venue": {
+          "type": "string"
+        },
+        "venueId": {
+          "type": "string"
+        },
+        "courtId": {
+          "type": "string"
+        },
+        "address": {
+            "type": "string"
+        },
+        "maxParticipants": {
+          "type": "number"
+        },
+        "matchType": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "duration": {
+            "type": "number"
+        },
+        "pmsEnabled": {
+          "type": "boolean"
+        },
+        "pricePerHour": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["upcoming", "completed", "cancelled", "full"]
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isPublicAndUpcoming": {
+            "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "Represents a user who has joined a match.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid", "unpaid"]
+        },
+        "protectionPaid": {
+          "type": "boolean"
+        },
+        "attendanceStatus": {
+          "type": "string",
+          "enum": ["pending", "attended", "no-show"]
+        }
+      }
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "A message sent in a match chat.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string"
+        },
+        "senderName": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["email", "google.com", "facebook.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores public profiles for all users."
+    },
+    "/matches/{matchId}": {
+      "schema": {
+        "$ref": "#/entities/Match"
+      },
+      "description": "Stores all match documents."
+    },
+    "/matches/{matchId}/participants/{participantId}": {
+        "schema": {
+            "$ref": "#/entities/Participant"
+        },
+        "description": "Sub-collection for participants of a specific match."
+    },
+    "/matches/{matchId}/chatMessages/{messageId}": {
+        "schema": {
+            "$ref": "#/entities/ChatMessage"
+        },
+        "description": "Sub-collection for chat messages within a specific match."
+    }
+  }
+}
+
+    
