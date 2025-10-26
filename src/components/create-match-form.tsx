@@ -89,11 +89,6 @@ export function CreateMatchForm() {
     },
   });
 
-  useEffect(() => {
-    form.setValue("dateTime", new Date());
-  }, [form]);
-
-
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: "playerRoles",
@@ -334,14 +329,21 @@ export function CreateMatchForm() {
                                 <Calendar
                                     mode="single"
                                     selected={field.value}
-                                    onSelect={field.onChange}
+                                    onSelect={(date) => {
+                                        const currentValue = field.value || new Date();
+                                        if (date) {
+                                            date.setHours(currentValue.getHours());
+                                            date.setMinutes(currentValue.getMinutes());
+                                            field.onChange(date);
+                                        }
+                                    }}
                                     disabled={(date) => date < new Date(new Date().setHours(0,0,0,0)) }
                                     initialFocus
                                 />
                                 <div className="p-3 border-t border-border">
                                     <Input 
                                         type="time" 
-                                        value={field.value ? format(field.value, "HH:mm") : ""}
+                                        value={field.value ? format(field.value, "HH:mm") : format(new Date(), "HH:mm")}
                                         onChange={(e) => {
                                             const newDate = field.value ? new Date(field.value) : new Date();
                                             const [hours, minutes] = e.target.value.split(':');
@@ -403,3 +405,5 @@ export function CreateMatchForm() {
     </Card>
   );
 }
+
+    
