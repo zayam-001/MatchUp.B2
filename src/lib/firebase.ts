@@ -8,9 +8,9 @@ import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 // Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "YOUR_API_KEY", // This will be replaced by the real key
-  authDomain: "matchup-beta-65037801-78066.firebaseapp.com",
-  projectId: "matchup-beta-65037801-78066",
-  storageBucket: "matchup-beta-65037801-78066.appspot.com",
+  authDomain: "matchup-mvp-c4bd9.firebaseapp.com",
+  projectId: "matchup-mvp-c4bd9",
+  storageBucket: "matchup-mvp-c4bd9.appspot.com",
   messagingSenderId: "1082535737398",
   appId: "1:1082535737398:web:b1d22f674e2a3932a35b15",
   measurementId: "G-Z11J29E1JL",
