@@ -3,7 +3,7 @@
 
 import { Suspense, useState, useEffect } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, FirestoreError } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Match } from '@/lib/types';
 import { useAuth } from '@/context/auth-provider';
@@ -33,20 +33,38 @@ function JoinPaymentContent() {
         if (!matchId) return;
         const fetchMatch = async () => {
             const matchDocRef = doc(db, 'matches', matchId);
-            const matchSnap = await getDoc(matchDocRef);
-            if (matchSnap.exists()) {
-                const matchData = { id: matchSnap.id, ...matchSnap.data() } as Match;
-                setMatch(matchData);
-                if (matchData.dateTime) {
-                    setFormattedDate(format(new Date(matchData.dateTime), 'EEEE, d MMMM yyyy, p'));
+            try {
+                const matchSnap = await getDoc(matchDocRef);
+                if (matchSnap.exists()) {
+                    const matchData = { id: matchSnap.id, ...matchSnap.data() } as Match;
+                    setMatch(matchData);
+                    if (matchData.dateTime) {
+                        setFormattedDate(format(new Date(matchData.dateTime), 'EEEE, d MMMM yyyy, p'));
+                    }
+                } else {
+                    notFound();
                 }
-            } else {
-                notFound();
+            } catch (error) {
+                if (error instanceof FirestoreError && error.code === 'unavailable') {
+                    toast({
+                        variant: 'destructive',
+                        title: 'You are offline',
+                        description: 'Could not load match details. Please check your connection.',
+                    });
+                } else {
+                    console.error("Failed to fetch match for payment:", error);
+                    toast({
+                        variant: 'destructive',
+                        title: 'Error',
+                        description: 'Could not load match details.',
+                    });
+                }
+            } finally {
+                setLoading(false);
             }
-            setLoading(false);
         };
         fetchMatch();
-    }, [matchId]);
+    }, [matchId, toast]);
 
     const handleConfirmPayment = async () => {
         if (!user) {
