@@ -45,23 +45,31 @@ export default function MyMatchesPage() {
                 const fetchedMatches = snapshot.docs.map(doc => {
                     const data = doc.data();
                     // Firestore timestamps need to be converted to JS Dates
-                    if (data.date_time && data.date_time instanceof Timestamp) {
-                         data.date_time = data.date_time.toDate().toISOString();
+                    if (data.dateTime && data.dateTime instanceof Timestamp) {
+                         data.dateTime = data.dateTime.toDate().toISOString();
                     }
                     return { id: doc.id, ...data } as Match;
                 });
 
-                setMatches(fetchedMatches.sort((a,b) => new Date(b.date_time).getTime() - new Date(a.date_time).getTime()));
+                setMatches(fetchedMatches.sort((a,b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime()));
                 setLoading(false);
             },
             (error) => {
                 console.error("Error fetching user's matches:", error);
                  if (error instanceof FirebaseError) {
-                    toast({
-                        variant: 'destructive',
-                        title: 'Error Loading Matches',
-                        description: 'A database error occurred. Please check console for details.',
-                    });
+                    if (error.code === 'unavailable') {
+                        toast({
+                            variant: 'destructive',
+                            title: 'You are offline',
+                            description: 'Could not load your matches. Please check your connection.',
+                        });
+                    } else {
+                        toast({
+                            variant: 'destructive',
+                            title: 'Error Loading Matches',
+                            description: 'A database error occurred. Please check console for details.',
+                        });
+                    }
                 }
                 setLoading(false);
             }
@@ -73,11 +81,13 @@ export default function MyMatchesPage() {
     const filteredMatches = useMemo(() => {
         if (!user) return [];
         return matches.filter(match => {
+            const matchDate = new Date(match.dateTime);
+            const now = new Date();
             if (activeTab === 'upcoming') {
-                return match.status === 'active';
+                return match.status === 'upcoming' && matchDate > now;
             }
             if (activeTab === 'completed') {
-                return match.status === 'completed';
+                return match.status === 'completed' || (match.status === 'upcoming' && matchDate <= now);
             }
              if (activeTab === 'cancelled') {
                 return match.status === 'cancelled';
@@ -117,9 +127,9 @@ export default function MyMatchesPage() {
                         <TableCell colSpan={5} className="h-48 text-center">
                           <h3 className="text-lg font-semibold">{emptyMessage}</h3>
                            <Button asChild className="mt-4">
-                                <Link href="/create-match">
+                                <Link href="/join-match">
                                 <PlusCircle className="mr-2 h-4 w-4" />
-                                    Find a Teammate
+                                    Join a Match
                                 </Link>
                             </Button>
                         </TableCell>
@@ -128,11 +138,11 @@ export default function MyMatchesPage() {
                     data.map(match => (
                         <TableRow key={match.id}>
                             <TableCell className="font-medium">
-                                <div>{match.sport}</div>
+                                <div>{match.sportName}</div>
                                 <div className="text-xs text-muted-foreground">{match.venue}</div>
                             </TableCell>
-                            <TableCell>{match.date_time ? format(new Date(match.date_time), 'PPpp') : 'N/A'}</TableCell>
-                            <TableCell>{match.players.length}</TableCell>
+                            <TableCell>{match.dateTime ? format(new Date(match.dateTime), 'PPp') : 'N/A'}</TableCell>
+                            <TableCell>{match.participants.length} / {match.maxParticipants}</TableCell>
                             <TableCell>
                                  <Badge variant={
                                     match.status === 'cancelled' ? 'destructive' :
@@ -164,7 +174,7 @@ export default function MyMatchesPage() {
                 <Button asChild>
                     <Link href="/create-match">
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        Find a Teammate
+                        Create a Match
                     </Link>
                 </Button>
             </div>
@@ -181,7 +191,7 @@ export default function MyMatchesPage() {
                     <CardContent className="pt-6">
                         <TabsContent value="upcoming">
                            {renderTable(filteredMatches, "You have no upcoming matches.")}
-                        </TabsContent>
+                        </TapsContent>
                         <TabsContent value="completed">
                            {renderTable(filteredMatches, "You have no completed matches.")}
                         </TabsContent>
