@@ -8,6 +8,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/types';
 import { FirebaseError } from 'firebase/app';
+import { Loader2 } from 'lucide-react';
 
 interface AuthContextType {
     user: User | null;
@@ -100,14 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (loading && isMounted) {
         return (
             <div className="flex h-screen w-screen items-center justify-center bg-background">
-                <video
-                    src="https://cdn-icons-mp4.flaticon.com/512/15114/15114995.mp4"
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="h-48 w-48"
-                />
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
         )
     }

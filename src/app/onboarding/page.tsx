@@ -47,6 +47,12 @@ export default function OnboardingPage() {
         });
     }
   }, [user, authLoading, router]);
+
+  useEffect(() => {
+    if (user && !formData.displayName) {
+      setFormData(prev => ({ ...prev, displayName: user.displayName || '' }));
+    }
+  }, [user, formData.displayName]);
   
   // Calculate total steps dynamically
   const totalDynamicSteps = formData.selectedSportsNames.length > 0 ? formData.selectedSportsNames.length : 0;
@@ -130,7 +136,7 @@ export default function OnboardingPage() {
     }
   };
 
-  if (authLoading) {
+  if (authLoading || !user) {
       return (
         <div className="flex min-h-screen items-center justify-center">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />

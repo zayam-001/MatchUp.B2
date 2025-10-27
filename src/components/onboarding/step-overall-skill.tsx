@@ -8,9 +8,9 @@ const SKILL_LEVELS = ['Beginner', 'Skilled Beginner', 'Lower Intermediate', 'Int
 
 interface StepOverallSkillProps {
   formData: {
-    overallSkill: string;
+    overallSkillLevel: string;
   };
-  onUpdate: (data: { overallSkill: string }) => void;
+  onUpdate: (data: { overallSkillLevel: string }) => void;
 }
 
 export function StepOverallSkill({ formData, onUpdate }: StepOverallSkillProps) {
@@ -23,12 +23,12 @@ export function StepOverallSkill({ formData, onUpdate }: StepOverallSkillProps) 
         </p>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="overallSkill">Overall Skill Level</Label>
+        <Label htmlFor="overallSkillLevel">Overall Skill Level</Label>
         <Select
-          value={formData.overallSkill}
-          onValueChange={(value) => onUpdate({ overallSkill: value })}
+          value={formData.overallSkillLevel}
+          onValueChange={(value) => onUpdate({ overallSkillLevel: value })}
         >
-          <SelectTrigger id="overallSkill">
+          <SelectTrigger id="overallSkillLevel">
             <SelectValue placeholder="Select your overall skill level" />
           </SelectTrigger>
           <SelectContent>
