@@ -96,13 +96,22 @@ export default function ProfilePage() {
 
     const fetchProfile = useCallback(async (uid: string) => {
         setProfileLoading(true);
-        const profile = await getUserProfile(uid);
-        if (profile) {
-            setFormData(profile);
-            setOriginalFormData(profile);
+        try {
+            const profile = await getUserProfile(uid);
+            if (profile) {
+                setFormData(profile);
+                setOriginalFormData(profile);
+            }
+        } catch (error) {
+            toast({
+                variant: "destructive",
+                title: "Failed to load profile",
+                description: "Could not load your profile data. Please check your connection."
+            });
+        } finally {
+            setProfileLoading(false);
         }
-        setProfileLoading(false);
-    }, []);
+    }, [toast]);
 
     useEffect(() => {
         if (authLoading) {

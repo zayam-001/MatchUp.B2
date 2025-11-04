@@ -5,7 +5,7 @@ import * as React from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, isFirebaseConfigured, db } from '@/lib/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, FirestoreError } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/types';
 import { FirebaseError } from 'firebase/app';
 import { Loader2 } from 'lucide-react';
@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     }
                     setLoading(false);
                 }, (error) => {
-                    if (error instanceof FirebaseError && error.code === 'unavailable') {
+                    if (error instanceof FirestoreError && error.code === 'unavailable') {
                          console.warn("[Offline] Could not fetch user profile. App will continue with cached/no data.");
                     } else {
                         console.error("Error fetching user profile:", error);
