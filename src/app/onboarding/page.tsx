@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, writeBatch } from 'firebase/firestore';
+import { collection, writeBatch, doc } from 'firebase/firestore';
 
 import { StepUserInfo } from '@/components/onboarding/step-user-info';
 import { StepSelectSports } from '@/components/onboarding/step-select-sports';
@@ -29,6 +29,7 @@ export default function OnboardingPage() {
   const [formData, setFormData] = useState({
     displayName: '',
     gender: '',
+    city: '', // Added city
     selectedSportsNames: [] as string[],
     sportsDetails: [] as Partial<SportDetail>[],
     overallSkillLevel: 'Beginner',
@@ -66,8 +67,8 @@ export default function OnboardingPage() {
   const handleNext = () => {
     setError('');
     // Validation
-    if (currentStep === 1 && (!formData.displayName || !formData.gender)) {
-      setError('Please provide your name and gender.');
+    if (currentStep === 1 && (!formData.displayName || !formData.gender || !formData.city)) {
+      setError('Please provide your name, gender and city.');
       return;
     }
     if (currentStep === 2 && formData.selectedSportsNames.length === 0) {
@@ -111,31 +112,40 @@ export default function OnboardingPage() {
         setLoading(false);
         return;
     }
+
     try {
-        // 1. Save the main user profile
-        const profileResult = await saveUserProfile(user.uid, {
+        // 1. Save the main user profile with all the data
+        const profileData = {
             displayName: formData.displayName,
             email: user.email,
-            // These types don't exist on UserProfile, removing them for now
-            // gender: formData.gender,
-            // overallSkillLevel: formData.overallSkillLevel,
+            gender: formData.gender,
+            city: formData.city,
+            overallSkillLevel: formData.overallSkillLevel,
             profileComplete: true,
-        });
+        };
+        
+        const profileResult = await saveUserProfile(user.uid, profileData);
 
         if (!profileResult.success) {
-            throw profileResult.error || new Error('Failed to save main profile.');
+            // The error could be a real issue or just an offline notification
+            if (profileResult.isOffline) {
+                // If offline, we can proceed optimistically with batching.
+                console.warn("Continuing offline to batch sport details.");
+            } else {
+                 // If it's a real error, throw it.
+                throw profileResult.error || new Error('Failed to save main profile.');
+            }
         }
 
         // 2. Use a batch write to save all sport details atomically
         const batch = writeBatch(db);
         formData.sportsDetails.forEach(sportDetail => {
-            const sportDocRef = collection(db, 'sportDetails');
-            // Ensure we are not including any undefined values, especially `id`
-            const { id, ...detailData } = sportDetail;
-            batch.set(sportDocRef, {
-                ...detailData,
+            const sportDocRef = doc(collection(db, 'sportDetails')); // Creates a new doc with a unique ID
+            const detailData = {
+                ...sportDetail,
                 userId: user.uid,
-            });
+            };
+            batch.set(sportDocRef, detailData);
         });
 
         // Commit the batch

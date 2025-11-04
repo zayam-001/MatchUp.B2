@@ -4,13 +4,15 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CITIES } from '@/lib/location-data';
 
 interface StepUserInfoProps {
     formData: {
         displayName: string;
         gender: string;
+        city: string;
     };
-    onUpdate: (data: Partial<{ displayName: string, gender: string }>) => void;
+    onUpdate: (data: Partial<{ displayName: string, gender: string, city: string }>) => void;
 }
 
 export function StepUserInfo({ formData, onUpdate }: StepUserInfoProps) {
@@ -42,6 +44,21 @@ export function StepUserInfo({ formData, onUpdate }: StepUserInfoProps) {
                     <SelectItem value="Other">Other</SelectItem>
                     <SelectItem value="Prefer not to say">Prefer not to say</SelectItem>
                 </SelectContent>
+                </Select>
+            </div>
+            <div>
+                <Label htmlFor="city">Your City</Label>
+                <Select value={formData.city} onValueChange={(value) => onUpdate({ city: value })}>
+                    <SelectTrigger id="city">
+                        <SelectValue placeholder="Select your city" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {CITIES.map((city) => (
+                            <SelectItem key={city} value={city}>
+                                {city}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
                 </Select>
             </div>
         </div>

@@ -34,48 +34,33 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 
 
 export async function saveUserProfile(uid: string, profileData: Partial<UserProfile>): Promise<SaveProfileResult> {
+    if (!uid) {
+        return { success: false, isOffline: false, error: new Error("User ID is required.") };
+    }
     const docRef = doc(db, 'users', uid);
     
     try {
-        const docSnap = await getDoc(docRef).catch(error => {
-            // This specific catch handles offline during the pre-save check.
-            if (error instanceof FirestoreError && error.code === 'unavailable') {
-                console.warn(`[Offline] Cannot read existing profile for user ${uid} before saving. Proceeding with optimistic write.`);
-                return null; // Proceed as if the doc doesn't exist, setDoc will handle it.
-            }
-            throw error; // Re-throw other errors.
-        });
+        const dataToSave = {
+            ...profileData,
+            updatedAt: serverTimestamp(),
+        };
 
-        if (docSnap && docSnap.exists()) {
-            const dataToUpdate = {
-                ...profileData,
-                updatedAt: serverTimestamp(),
-            };
-            await updateDoc(docRef, dataToUpdate);
-        } else {
-            const defaultData: Partial<UserProfile> = {
-                displayName: '',
-                email: '',
-                gender: '',
-                overallSkillLevel: 'Beginner',
-                city: '',
-                profileComplete: false,
-                photoUrl: '',
-            };
+        // Use set with merge:true to create or update the document.
+        // This is more resilient to offline scenarios than get/then/update.
+        await setDoc(docRef, dataToSave, { merge: true });
 
-            const dataToSet: Partial<UserProfile> = {
-                ...defaultData,
-                ...profileData,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-                uid: uid,
-            };
-            await setDoc(docRef, dataToSet);
+        // Check if this was a new document creation and add createdAt if so
+        // This check happens after the fact, so it's less critical if offline
+        const docSnap = await getDoc(docRef).catch(() => null);
+        if (docSnap && !docSnap.data()?.createdAt) {
+             await updateDoc(docRef, { createdAt: serverTimestamp() });
         }
+
         return { success: true, isOffline: false };
+
     } catch (error) {
          if (error instanceof FirestoreError && error.code === 'unavailable') {
-            console.warn(`[Offline] Could not save profile for user ${uid}. The changes will be synced later.`);
+            console.warn(`[Offline] Profile for user ${uid} queued for saving.`);
             // When offline, Firestore SDK queues the write. We treat this as a success for the user.
             return { success: true, isOffline: true };
         }
