@@ -6,17 +6,19 @@
       "description": "Represents a user of the application.",
       "type": "object",
       "properties": {
-        "displayName": { "type": "string" },
-        "city": { "type": "string" },
-        "overallSkillLevel": { "type": "string" },
-        "gender": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "photoUrl": { "type": "string", "format": "uri" },
-        "zenixCoachEnabled": { "type": "boolean" },
-        "profileComplete": { "type": "boolean" },
+        "uid": { "type": "string", "description": "The user's unique ID from Firebase Auth." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "photoURL": { "type": "string", "format": "uri", "description": "URL of the user's profile picture." },
+        "preferred_sport": { "type": "string", "description": "The user's favorite sport." },
+        "skill_level": { "type": "string", "description": "The user's overall skill level." },
+        "city": { "type": "string", "description": "The city where the user resides." },
+        "profileComplete": { "type": "boolean", "description": "Flag indicating if the user has completed the onboarding process." },
+        "hasPendingReviews": { "type": "boolean", "description": "Flag indicating if the user has reviews to complete." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
-      }
+      },
+      "required": ["uid", "displayName", "email"]
     },
     "SportDetail": {
       "title": "Sport Detail",
@@ -43,11 +45,14 @@
         "isPublic": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "venue": { "type": "string" },
+        "court_no": { "type": "string" },
         "requiredTags": { "type": "array", "items": { "type": "string" } },
         "description": { "type": "string" },
-        "status": { "type": "string", "enum": ["upcoming", "completed", "cancelled", "full"] },
+        "status": { "type": "string", "enum": ["upcoming", "completed", "cancelled", "full", "active", "expired"] },
         "maxParticipants": { "type": "number" },
-        "participants": { "type": "array", "items": { "type": "string" } }
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "total_price": { "type": "number" },
+        "per_player_share": { "type": "number" }
       }
     },
     "Participant": {
@@ -56,7 +61,7 @@
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "matchId": { "type": "string" },
+        "name": { "type": "string" },
         "joinedAt": { "type": "string", "format": "date-time" },
         "status": { "type": "string", "enum": ["confirmed", "cancelled"] }
       }
@@ -71,90 +76,31 @@
         "reviewerId": { "type": "string" },
         "rating": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" },
-        "positiveSkillTags": { "type": "array", "items": { "type": "string" } },
+        "skill_tag": { "type": "string" },
         "comment": { "type": "string" }
       }
     },
-    "ChatMessage": {
-      "title": "Chat Message",
-      "description": "A message sent in a match chat.",
-      "type": "object",
-      "properties": {
-        "matchId": { "type": "string" },
-        "userId": { "type": "string" },
-        "message": { "type": "string" },
-        "sentAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "TrainingPlan": {
-        "title": "Training Plan",
-        "description": "A personalized training plan for a user in a specific sport.",
-        "type": "object",
-        "properties": {
-            "sportDetailId": { "type": "string" },
-            "userId": { "type": "string" },
-            "name": { "type": "string" },
-            "description": { "type": "string" },
-            "startDate": { "type": "string", "format": "date" },
-            "endDate": { "type": "string", "format": "date" },
-            "goal": { "type": "string" },
-            "status": { "type": "string", "enum": ["active", "completed", "archived"] }
-        }
-    },
-    "WorkoutSession": {
-        "title": "Workout Session",
-        "description": "A specific workout session within a training plan.",
-        "type": "object",
-        "properties": {
-            "trainingPlanId": { "type": "string" },
-            "date": { "type": "string", "format": "date" },
-            "exercises": { "type": "string" },
-            "durationMinutes": { "type": "number" },
-            "notes": { "type": "string" },
-            "completionStatus": { "type": "string", "enum": ["pending", "completed", "skipped"] }
-        }
-    },
-    "DietRecommendation": {
-        "title": "Diet Recommendation",
-        "description": "A diet recommendation for a user.",
+    "TeamRequest": {
+        "title": "Team Request",
+        "description": "A request from a user to join a team or match.",
         "type": "object",
         "properties": {
             "userId": { "type": "string" },
-            "title": { "type": "string" },
-            "description": { "type": "string" },
-            "mealPlan": { "type": "string" },
-            "dietaryRestrictions": { "type": "string" },
+            "matchId": { "type": "string" },
+            "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
             "createdAt": { "type": "string", "format": "date-time" }
-        }
-    },
-    "PerformanceMetric": {
-        "title": "Performance Metric",
-        "description": "A specific performance metric for a user in a sport.",
-        "type": "object",
-        "properties": {
-            "sportDetailId": { "type": "string" },
-            "userId": { "type": "string" },
-            "date": { "type": "string", "format": "date" },
-            "metricName": { "type": "string" },
-            "value": { "type": "string" },
-            "unit": { "type": "string" },
-            "notes": { "type": "string" }
         }
     }
   },
   "auth": {
-    "providers": ["email", "google.com", "facebook.com"]
+    "providers": ["email", "google.com", "facebook.com", "phone"]
   },
   "firestore": {
     "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "Stores public profiles for all users." },
     "/sportDetails/{sportDetailId}": { "schema": { "$ref": "#/entities/SportDetail" }, "description": "Stores details for each sport a user plays." },
     "/matches/{matchId}": { "schema": { "$ref": "#/entities/Match" }, "description": "Stores all match documents." },
     "/matches/{matchId}/participants/{participantId}": { "schema": { "$ref": "#/entities/Participant" }, "description": "Sub-collection for participants of a specific match." },
-    "/matches/{matchId}/chatMessages/{messageId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Sub-collection for chat messages within a specific match." },
-    "/reviews/{reviewId}": { "schema": { "$ref": "#/entities/Review" }, "description": "Stores all reviews." },
-    "/trainingPlans/{planId}": { "schema": { "$ref": "#/entities/TrainingPlan" }, "description": "Stores user training plans." },
-    "/trainingPlans/{planId}/workoutSessions/{sessionId}": { "schema": { "$ref": "#/entities/WorkoutSession" }, "description": "Stores workout sessions for a training plan." },
-    "/dietRecommendations/{recommendationId}": { "schema": { "$ref": "#/entities/DietRecommendation" }, "description": "Stores diet recommendations for users." },
-    "/performanceMetrics/{metricId}": { "schema": { "$ref": "#/entities/PerformanceMetric" }, "description": "Stores performance metrics for users." }
+    "/match_feedback/{matchId}/reviews/{reviewId}": { "schema": { "$ref": "#/entities/Review" }, "description": "Stores all reviews for a specific match." },
+    "/team_requests/{requestId}": { "schema": { "$ref": "#/entities/TeamRequest" }, "description": "Stores all requests from users to join teams/matches." }
   }
 }
