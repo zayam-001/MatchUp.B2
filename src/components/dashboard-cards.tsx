@@ -3,12 +3,14 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ThumbsUp, Star, Bell, Check, X, Bot, Sparkles } from "lucide-react";
+import { ArrowRight, ThumbsUp, Star, Bell, Check, X, Bot, Sparkles, Home } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "./ui/avatar";
+import { useAuth } from "@/context/auth-provider";
+import { Skeleton } from "./ui/skeleton";
 
 export function UpcomingMatchesCard() {
     return (
@@ -30,15 +32,19 @@ export function UpcomingMatchesCard() {
 }
 
 export function LeaderboardSnapshotCard() {
+    const { userProfile } = useAuth();
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Leaderboard Snapshot</CardTitle>
             </CardHeader>
             <CardContent className="flex justify-around items-center text-center">
-                <div>
-                    <p className="text-2xl font-bold font-headline">#8</p>
-                    <p className="text-xs text-muted-foreground">Your Club Rank</p>
+                <div className="flex flex-col items-center gap-1">
+                    <Home className="h-6 w-6 text-primary" />
+                    <p className="text-sm font-bold font-headline truncate max-w-[120px]">
+                        {userProfile?.homeClubName || <Skeleton className="h-5 w-24" />}
+                    </p>
+                    <p className="text-xs text-muted-foreground">Your Home Club</p>
                 </div>
                 <div>
                     <p className="text-2xl font-bold font-headline">3</p>
