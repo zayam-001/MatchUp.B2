@@ -29,7 +29,9 @@ export default function OnboardingPage() {
   const [formData, setFormData] = useState({
     displayName: '',
     gender: '',
-    city: '', // Added city
+    city: '',
+    homeClubName: '',
+    homeClubLocation: '',
     selectedSportsNames: [] as string[],
     sportsDetails: [] as Partial<SportDetail>[],
     overallSkillLevel: 'Beginner',
@@ -120,6 +122,8 @@ export default function OnboardingPage() {
             email: user.email,
             gender: formData.gender,
             city: formData.city,
+            homeClubName: formData.homeClubName,
+            homeClubLocation: formData.homeClubLocation,
             overallSkillLevel: formData.overallSkillLevel,
             profileComplete: true,
         };

@@ -11,8 +11,10 @@ interface StepUserInfoProps {
         displayName: string;
         gender: string;
         city: string;
+        homeClubName: string;
+        homeClubLocation: string;
     };
-    onUpdate: (data: Partial<{ displayName: string, gender: string, city: string }>) => void;
+    onUpdate: (data: Partial<{ displayName: string, gender: string, city: string, homeClubName: string, homeClubLocation: string }>) => void;
 }
 
 export function StepUserInfo({ formData, onUpdate }: StepUserInfoProps) {
@@ -60,6 +62,25 @@ export function StepUserInfo({ formData, onUpdate }: StepUserInfoProps) {
                         ))}
                     </SelectContent>
                 </Select>
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="homeClubName">Home Club Name (Optional)</Label>
+                <p className='text-xs text-muted-foreground'>This is the club near your house or the one you visit most.</p>
+                <Input
+                id="homeClubName"
+                value={formData.homeClubName}
+                onChange={(e) => onUpdate({ homeClubName: e.target.value })}
+                placeholder="e.g., The Padel Court"
+                />
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="homeClubLocation">Home Club Location (Optional)</Label>
+                <Input
+                id="homeClubLocation"
+                value={formData.homeClubLocation}
+                onChange={(e) => onUpdate({ homeClubLocation: e.target.value })}
+                placeholder="e.g., DHA Phase 6, Karachi"
+                />
             </div>
         </div>
     </div>
