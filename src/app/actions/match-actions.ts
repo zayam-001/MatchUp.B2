@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch, collection } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch, collection, FirestoreError } from 'firebase/firestore';
 import type { Match, Participant, UserProfile } from '@/lib/types';
 import { getUserProfile } from '@/services/user-service';
 
@@ -57,6 +57,9 @@ export async function joinMatch(matchId: string, userId: string) {
     });
   } catch (error) {
     console.error('Failed to join match:', error);
+    if (error instanceof FirestoreError && error.code === 'unavailable') {
+        throw new Error("You are offline. Your request to join the match will be processed when you reconnect.");
+    }
     if (error instanceof Error) {
       throw error;
     }
@@ -99,6 +102,9 @@ export async function leaveMatch(matchId: string, userId: string) {
         });
     } catch (error) {
         console.error('Failed to leave match:', error);
+        if (error instanceof FirestoreError && error.code === 'unavailable') {
+            throw new Error("You are offline. Your request to leave the match will be processed when you reconnect.");
+        }
         if (error instanceof Error) {
             throw error;
         }

@@ -52,33 +52,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (authUser) {
                 const profileDocRef = doc(db, 'users', authUser.uid);
                 const unsubProfile = onSnapshot(profileDocRef, (doc) => {
-                    if (doc.exists()) {
-                        const profileData = doc.data() as UserProfile;
-                        setUserProfile({ id: doc.id, ...profileData});
-                        
-                        const isAuthenticating = isAuthPage(pathname);
-                        const isOnboarding = pathname === '/onboarding';
+                    const profileExists = doc.exists();
+                    const profileData = profileExists ? (doc.data() as UserProfile) : null;
+                    setUserProfile(profileExists ? { id: doc.id, ...profileData } as UserProfile : null);
+                    
+                    const isAuthenticating = isAuthPage(pathname);
+                    const isOnboarding = pathname === '/onboarding';
 
+                    // This check is crucial. We only consider loading complete when we have a definitive answer
+                    // about the user's profile state (either it exists or it doesn't).
+                    const isProfileStateKnown = profileExists || !auth.currentUser;
+
+                    if (isProfileStateKnown) {
                         if (profileData && !profileData.profileComplete && !isOnboarding) {
                             router.push('/onboarding');
                         } else if (profileData?.profileComplete && (isAuthenticating || isOnboarding)) {
                             router.push('/dashboard');
                         }
-                    } else {
-                        // Profile doesn't exist yet, probably a new user.
-                        // Let the onboarding or signup flow handle profile creation.
-                         if (pathname !== '/onboarding') {
-                            router.push('/onboarding');
-                        }
+                        setLoading(false);
                     }
-                    setLoading(false);
                 }, (error) => {
                     if (error instanceof FirestoreError && error.code === 'unavailable') {
                          console.warn("[Offline] Could not fetch user profile. App will continue with cached/no data.");
+                         // If offline, we can't know profile state for sure, but we must stop loading to show the app.
+                         // The app's components must handle the userProfile being null.
                     } else {
                         console.error("Error fetching user profile:", error);
                     }
-                    setLoading(false);
+                    setLoading(false); // Stop loading even on error to prevent infinite spinners.
                 });
                 return unsubProfile;
             } else {
@@ -93,21 +94,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => unsubscribe();
     }, [pathname, router]);
 
-    const [isMounted, setIsMounted] = React.useState(false);
-    React.useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    if (loading && isMounted) {
+    if (loading) {
         return (
             <div className="flex h-screen w-screen items-center justify-center bg-background">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
         )
-    }
-
-    if(loading && !isMounted) {
-        return null;
     }
 
     return (

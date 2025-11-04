@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp, FirestoreError } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, FirestoreError, writeBatch } from 'firebase/firestore';
 import type { User as AuthUser } from 'firebase/auth';
 import type { UserProfile } from '@/lib/types';
 
@@ -22,12 +22,9 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
     } catch (error) {
         if (error instanceof FirestoreError && error.code === 'unavailable') {
             console.warn(`[Offline] Could not fetch profile for user ${uid}. Returning null.`);
-            // In an offline scenario, we return null to allow the UI to handle it,
-            // rather than crashing the application.
             return null;
         }
         console.error(`[Firestore Error] Failed to get user profile for ${uid}:`, error);
-        // For other errors, we also prevent a crash.
         return null;
     }
 }
@@ -40,30 +37,43 @@ export async function saveUserProfile(uid: string, profileData: Partial<UserProf
     const docRef = doc(db, 'users', uid);
     
     try {
-        const dataToSave = {
+        // Optimistically write the main profile data.
+        // `set` with `merge` will create or update the document as needed.
+        // This is queued automatically by the SDK when offline.
+        await setDoc(docRef, { 
             ...profileData,
-            updatedAt: serverTimestamp(),
-        };
+            updatedAt: serverTimestamp() 
+        }, { merge: true });
 
-        // Use set with merge:true to create or update the document.
-        // This is more resilient to offline scenarios than get/then/update.
-        await setDoc(docRef, dataToSave, { merge: true });
-
-        // Check if this was a new document creation and add createdAt if so
-        // This check happens after the fact, so it's less critical if offline
-        const docSnap = await getDoc(docRef).catch(() => null);
-        if (docSnap && !docSnap.data()?.createdAt) {
-             await updateDoc(docRef, { createdAt: serverTimestamp() });
+        // After the main write is queued, try to get the document to see if it's new.
+        // This part is non-critical and can fail gracefully if offline.
+        try {
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists() && !docSnap.data().createdAt) {
+                // If the document exists but has no `createdAt`, it's a new profile.
+                // Queue an update to add the `createdAt` timestamp.
+                await updateDoc(docRef, { createdAt: serverTimestamp() });
+            }
+        } catch (getDocError) {
+             if (getDocError instanceof FirestoreError && getDocError.code === 'unavailable') {
+                // This is expected offline. The `createdAt` field might not be set immediately,
+                // but the main user document is queued for creation. This is an acceptable tradeoff.
+                console.warn('[Offline] Could not check for new profile to set `createdAt`. This will sync later.');
+            } else {
+                // Log other, unexpected errors during the getDoc phase.
+                console.error('[Firestore Error] Failed during post-save check:', getDocError);
+            }
         }
 
         return { success: true, isOffline: false };
 
     } catch (error) {
          if (error instanceof FirestoreError && error.code === 'unavailable') {
+            // The initial `setDoc` was queued by the SDK.
             console.warn(`[Offline] Profile for user ${uid} queued for saving.`);
-            // When offline, Firestore SDK queues the write. We treat this as a success for the user.
             return { success: true, isOffline: true };
         }
+        // A non-offline error occurred during the primary `setDoc` write.
         console.error(`[Firestore Error] Failed to save user profile for ${uid}:`, error);
         return { success: false, isOffline: false, error };
     }
@@ -80,4 +90,3 @@ export async function isProfileComplete(uid: string): Promise<boolean> {
         return false;
     }
 }
-
