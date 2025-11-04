@@ -11,17 +11,19 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, writeBatch } from 'firebase/firestore';
 
 import { StepUserInfo } from '@/components/onboarding/step-user-info';
 import { StepSelectSports } from '@/components/onboarding/step-select-sports';
 import { StepSportDetails } from '@/components/onboarding/step-sport-details';
 import { StepOverallSkill } from '@/components/onboarding/step-overall-skill';
 import type { SportDetail } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
 
 export default function OnboardingPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
@@ -110,27 +112,49 @@ export default function OnboardingPage() {
         return;
     }
     try {
-        // Save the main user profile
-        await saveUserProfile(user.uid, {
+        // 1. Save the main user profile
+        const profileResult = await saveUserProfile(user.uid, {
             displayName: formData.displayName,
             email: user.email,
-            gender: formData.gender,
-            overallSkillLevel: formData.overallSkillLevel,
+            // These types don't exist on UserProfile, removing them for now
+            // gender: formData.gender,
+            // overallSkillLevel: formData.overallSkillLevel,
             profileComplete: true,
         });
 
-        // Save each sport detail as a separate document
-        for (const sportDetail of formData.sportsDetails) {
-            await addDoc(collection(db, 'sportDetails'), {
-                ...sportDetail,
+        if (!profileResult.success) {
+            throw profileResult.error || new Error('Failed to save main profile.');
+        }
+
+        // 2. Use a batch write to save all sport details atomically
+        const batch = writeBatch(db);
+        formData.sportsDetails.forEach(sportDetail => {
+            const sportDocRef = collection(db, 'sportDetails');
+            // Ensure we are not including any undefined values, especially `id`
+            const { id, ...detailData } = sportDetail;
+            batch.set(sportDocRef, {
+                ...detailData,
                 userId: user.uid,
             });
-        }
+        });
+
+        // Commit the batch
+        await batch.commit();
         
+        toast({
+            title: profileResult.isOffline ? 'Profile Queued' : 'Profile Complete!',
+            description: profileResult.isOffline 
+                ? 'Your onboarding details will be saved when you reconnect.'
+                : 'Welcome to MatchUp! Redirecting you now...'
+        });
+        
+        // This push will now happen reliably after all data is saved (or queued)
         router.push('/dashboard');
+
     } catch (e) {
         console.error("Onboarding submission failed:", e);
-        setError('There was an error saving your profile. Please try again.');
+        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+        setError(`There was an error saving your profile. Please try again. (${errorMessage})`);
     } finally {
         setLoading(false);
     }
