@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, FirestoreError } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Match } from '@/lib/types';
 import MatchCard from '@/components/match-card';
@@ -18,6 +18,7 @@ import { Frown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
 
 
 const allSkillLevels = ["All Levels", ...SKILL_LEVELS];
@@ -29,6 +30,7 @@ export default function JoinMatchPage() {
     const [selectedCity, setSelectedCity] = useState('All');
     const [selectedSport, setSelectedSport] = useState('All');
     const [selectedSkillLevel, setSelectedSkillLevel] = useState('All Levels');
+    const { toast } = useToast();
 
     const sportsList = ["Table Tennis", "Badminton", "Padel", "Pickleball", "Football", "Cricket", "Snooker"];
 
@@ -46,12 +48,21 @@ export default function JoinMatchPage() {
             setMatches(sortedMatches);
             setLoading(false);
         }, (error) => {
-            console.error("Error fetching matches:", error);
+            if (error instanceof FirestoreError && error.code === 'unavailable') {
+                console.warn("[Offline] Could not fetch matches. Displaying cached/empty data.");
+                toast({
+                    variant: 'destructive',
+                    title: 'You are offline',
+                    description: 'Could not load matches. Please check your connection.',
+                });
+            } else {
+                console.error("Error fetching matches:", error);
+            }
             setLoading(false);
         });
 
         return () => unsubscribe();
-    }, []);
+    }, [toast]);
     
 
     const filteredMatches = matches.filter(match => {
