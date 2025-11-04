@@ -2,28 +2,31 @@
 
 // From docs/backend.json - Aligned with PRD v1.1
 
-export interface User {
+export interface UserProfile {
     id: string; // Corresponds to Firebase Auth uid
     uid: string;
-    name: string;
-    sport?: string; // preferred_sport
-    skill_level?: string;
-    city?: string;
-    email?: string;
+    displayName?: string;
+    email?: string; 
     photoURL?: string;
+    phoneNumber?: string;
+    address?: string;
+    homeClubName?: string;
+    homeClubLocation?: string;
+    preferred_sport?: string; // Not used in onboarding v1, but in schema
+    overallSkillLevel?: string;
+    gender?: string;
+    city?: string;
     profileComplete: boolean;
     hasPendingReviews?: boolean;
     createdAt?: any; // serverTimestamp
     updatedAt?: any; // serverTimestamp
 }
 
-export type UserProfile = User;
-
 
 export interface SportDetail {
     id: string;
     userId: string;
-    user?: User;
+    user?: UserProfile;
     sportName: string;
     proficiencyLevel: string;
     experience: number;
@@ -32,39 +35,41 @@ export interface SportDetail {
 
 export interface Match {
     id: string;
-    match_id: string;
-    creator_id: string;
-    creator?: User;
-    sport: string;
+    creatorId: string;
+    creator?: UserProfile;
+    sportName: string;
     location: string;
-    date_time: string; // ISO string
+    dateTime: string; // ISO string
     total_price?: number;
     per_player_share?: number;
-    required_skill?: string;
-    is_public: boolean;
+    skillLevel: string;
+    isPublic: boolean;
     createdAt?: any; // serverTimestamp
-    venue?: string;
+    venue: string;
     court_no?: string;
+    requiredTags?: string[];
     description?: string;
-    status: 'active' | 'completed' | 'cancelled' | 'expired';
-    maxParticipants?: number;
-    players: { name: string, user_id: string }[];
-    participants: string[]; // Legacy, for compatibility with older code. Should be phased out.
+    status: 'upcoming' | 'completed' | 'cancelled' | 'full' | 'active' | 'expired';
+    maxParticipants: number;
+    participants: string[]; // Array of user UIDs
 }
 
 export interface Participant {
     id: string; // Corresponds to userId
-    user_id: string;
-    name: string;
+    userId: string;
+    matchId: string;
+    joinedAt: any; // serverTimestamp
+    status: 'confirmed' | 'cancelled';
+    // User profile data (like name) will be fetched by looking up the userId in the `users` collection
 }
 
 export interface Review {
     id: string;
-    match_id: string;
-    reviewed_player_id: string;
-    reviewer_id: string;
-    reviewer?: User;
-    reviewedPlayer?: User;
+    matchId: string;
+    reviewedPlayerId: string;
+    reviewerId: string;
+    reviewer?: UserProfile;
+    reviewedPlayer?: UserProfile;
     match?: Match;
     rating: number;
     createdAt: any; // serverTimestamp
@@ -76,7 +81,7 @@ export interface ChatMessage {
     id: string;
     matchId: string;
     userId: string;
-    user?: User;
+    user?: UserProfile;
     match?: Match;
     message: string;
     sentAt: any; // serverTimestamp
@@ -84,9 +89,10 @@ export interface ChatMessage {
 
 export interface TeamRequest {
     id: string;
-    user_id: string;
-    team_id: string;
+    userId: string;
+    matchId: string;
     status: 'pending' | 'approved' | 'rejected';
+    createdAt: any; // serverTimestamp
 }
 
 

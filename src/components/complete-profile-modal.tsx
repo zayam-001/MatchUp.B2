@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import type { ComponentProps } from 'react';
 import { useAuth } from '@/context/auth-provider';
-import { getUserProfile, saveUserProfile, type UserProfileData } from '@/services/user-service';
+import { getUserProfile, saveUserProfile, type UserProfile } from '@/services/user-service';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -27,11 +27,11 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [formData, setFormData] = useState<Partial<UserProfileData>>({
+  const [formData, setFormData] = useState<Partial<UserProfile>>({
     displayName: '',
     gender: '',
-    sportsPlayed: [],
-    skillLevel: 'Beginner',
+    // sportsPlayed: [],
+    overallSkillLevel: 'Beginner',
   });
 
   useEffect(() => {
@@ -41,8 +41,8 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
           setFormData({
             displayName: profile.displayName || user.displayName || '',
             gender: profile.gender || '',
-            sportsPlayed: profile.sportsPlayed || [],
-            skillLevel: profile.skillLevel || 'Beginner'
+            // sportsPlayed: profile.sportsPlayed || [],
+            overallSkillLevel: profile.overallSkillLevel || 'Beginner'
           });
         } else {
             setFormData(prev => ({ ...prev, displayName: user.displayName || '' }));
@@ -51,34 +51,9 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
     }
   }, [isOpen, user]);
 
-  const handleSportSelection = (sportName: string) => {
-    setFormData(prev => {
-        const currentSports = prev.sportsPlayed || [];
-        const isSelected = currentSports.some(s => s.name === sportName);
-        
-        let newSportsPlayed;
-        if (isSelected) {
-            newSportsPlayed = currentSports.filter(s => s.name !== sportName);
-        } else {
-            newSportsPlayed = [...currentSports, { name: sportName, level: 'Beginner', durationYears: 0, frequencyMonthly: 0 }];
-        }
-        return { ...prev, sportsPlayed: newSportsPlayed };
-    });
-  };
-  
-  const handleSportDetailChange = (sportName: string, field: string, value: any) => {
-    setFormData(prev => {
-        const newSportsPlayed = (prev.sportsPlayed || []).map(sport => 
-            sport.name === sportName ? { ...sport, [field]: value } : sport
-        );
-        return { ...prev, sportsPlayed: newSportsPlayed };
-    });
-  };
-
-
   const handleSubmit = async () => {
     setError('');
-    if (!formData.displayName || !formData.gender || !formData.sportsPlayed || formData.sportsPlayed.length === 0) {
+    if (!formData.displayName || !formData.gender) {
         setError('Please fill out all fields and select at least one sport.');
         return;
     }
@@ -91,11 +66,9 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
     }
 
     try {
-        await saveUserProfile(user, {
+        await saveUserProfile(user.uid, {
             ...formData,
             profileComplete: true,
-            // Fields from main profile page - we don't overwrite them here
-            // we will merge them in saveUserProfile
         });
         toast({ title: 'Profile Updated!', description: 'Your profile is now complete.' });
         onProfileUpdate();
@@ -131,7 +104,7 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
 
                 <div className="space-y-2">
                     <Label htmlFor="gender">Gender</Label>
-                    <Select value={formData.gender} onValueChange={value => setFormData({...formData, gender: value})}>
+                    <Select value={formData.gender} onValueChange={value => setFormData({...formData, gender: value || ''})}>
                         <SelectTrigger id="gender"><SelectValue placeholder="Select gender"/></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="Male">Male</SelectItem>
@@ -141,54 +114,9 @@ export function CompleteProfileModal({ isOpen, onClose, onProfileUpdate }: Compl
                         </SelectContent>
                     </Select>
                 </div>
-
-                <div className="space-y-2">
-                    <Label>Sports You Play</Label>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 border p-2 rounded-md">
-                        {sportsList.map(sport => (
-                            <div key={sport.name} className="flex items-center space-x-2">
-                                <Checkbox id={`modal-${sport.name}`} checked={(formData.sportsPlayed || []).some(s => s.name === sport.name)} onCheckedChange={() => handleSportSelection(sport.name)} />
-                                <Label htmlFor={`modal-${sport.name}`} className="text-sm font-normal flex items-center gap-2 cursor-pointer">
-                                  <sport.icon className="h-4 w-4 text-muted-foreground" />
-                                  {sport.name}
-                                </Label>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {(formData.sportsPlayed || []).length > 0 && (
-                    <div className="space-y-4 pt-2">
-                        <Label>Your Skill in Each Sport</Label>
-                        {(formData.sportsPlayed || []).map(sport => (
-                            <div key={sport.name} className="border p-3 rounded-md space-y-2 bg-secondary/50">
-                                <h4 className="font-semibold">{sport.name}</h4>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                                     <div>
-                                        <Label className="text-xs text-muted-foreground">Skill Level</Label>
-                                        <Select value={sport.level} onValueChange={value => handleSportDetailChange(sport.name, 'level', value)}>
-                                            <SelectTrigger><SelectValue/></SelectTrigger>
-                                            <SelectContent>
-                                                {skillLevels.map(level => <SelectItem key={level} value={level}>{level}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                     </div>
-                                     <div>
-                                        <Label className="text-xs text-muted-foreground">Years Played</Label>
-                                        <Input type="number" value={sport.durationYears} onChange={e => handleSportDetailChange(sport.name, 'durationYears', parseInt(e.target.value))} />
-                                     </div>
-                                      <div>
-                                        <Label className="text-xs text-muted-foreground">Times/Month</Label>
-                                        <Input type="number" value={sport.frequencyMonthly} onChange={e => handleSportDetailChange(sport.name, 'frequencyMonthly', parseInt(e.target.value))} />
-                                     </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
                  <div className="space-y-2">
                     <Label htmlFor="overallSkill">Overall Skill Level</Label>
-                    <Select value={formData.skillLevel} onValueChange={value => setFormData({...formData, skillLevel: value})}>
+                    <Select value={formData.overallSkillLevel} onValueChange={value => setFormData({...formData, overallSkillLevel: value})}>
                         <SelectTrigger id="overallSkill"><SelectValue /></SelectTrigger>
                         <SelectContent>
                            {skillLevels.map(level => <SelectItem key={level} value={level}>{level}</SelectItem>)}

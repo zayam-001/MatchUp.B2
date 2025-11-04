@@ -6,7 +6,7 @@ import { notFound, useRouter, useParams } from 'next/navigation';
 import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query, getDoc, FirestoreError } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-provider';
-import type { Match, Participant, User, ChatMessage } from '@/lib/types';
+import type { Match, Participant, UserProfile, ChatMessage } from '@/lib/types';
 import { leaveMatch } from '@/app/actions/match-actions';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import QRCode from 'qrcode.react';
 
-type ParticipantWithProfile = Participant & { user?: User };
+type ParticipantWithProfile = Participant & { user?: UserProfile };
 type MatchWithParticipants = Match & { participantsWithData: ParticipantWithProfile[] };
 
 export default function MatchDetailsPage() {
@@ -66,7 +66,7 @@ export default function MatchDetailsPage() {
             participantsData.map(async (p) => {
               try {
                 const userDoc = await getDoc(doc(db, 'users', p.userId));
-                return { ...p, user: userDoc.exists() ? { id: userDoc.id, ...userDoc.data()} as User : undefined };
+                return { ...p, user: userDoc.exists() ? { id: userDoc.id, ...userDoc.data()} as UserProfile : undefined };
               } catch (error) {
                 if (error instanceof FirestoreError && error.code === 'unavailable') {
                   console.warn(`[Offline] Could not fetch user profile for participant ${p.userId}.`);
@@ -387,7 +387,7 @@ export default function MatchDetailsPage() {
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleRemovePlayer(p.userId)}>Yes, Remove</AlertDialogAction>
+                                            <AlertDialogAction onClick={() => handleRemovePlayer(p.id)}>Yes, Remove</AlertDialogAction>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>
                                     </AlertDialog>

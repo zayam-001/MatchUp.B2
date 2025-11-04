@@ -9,14 +9,14 @@ import { Avatar, AvatarFallback } from './ui/avatar';
 import { Badge } from './ui/badge';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import type { Review, User } from '@/lib/types';
+import type { Review, UserProfile } from '@/lib/types';
 
 
 interface PendingReview {
     matchId: string;
     matchName: string;
     sport: string;
-    players: User[]; // Now expecting full user objects
+    players: UserProfile[]; // Now expecting full user objects
 };
 
 interface PendingReviewsModalProps {

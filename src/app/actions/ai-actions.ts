@@ -10,55 +10,39 @@ import type { Venue, Match, Participant } from "@/lib/types";
 import { collection, doc, runTransaction, serverTimestamp, getDocs, query, where, addDoc } from "firebase/firestore";
 
 // Match data coming from the form, omitting fields that will be generated
-type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'isPublicAndUpcoming' | 'isPublic'> & { isPrivate: boolean };
+type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'isPublicAndUpcoming'>;
+
 
 export async function createMatch(matchData: MatchCreationData, uid: string) {
     if (!uid) {
         throw new Error("User is not authenticated.");
     }
 
-    // 1. Read operations first
-    const userProfile = await getUserProfile(uid);
-    if (!userProfile) {
-        throw new Error("User profile not found.");
-    }
-    
-    // 2. Prepare data for transaction
-    const newMatchData: Omit<Match, 'id'> = {
+    const newMatchRef = doc(collection(db, "matches"));
+
+    const matchToCreate: Omit<Match, 'id'> = {
+        ...matchData,
         creatorId: uid,
-        sportName: matchData.sportName,
-        location: matchData.location,
-        dateTime: matchData.dateTime, // This is now a single field
-        skillLevel: matchData.skillLevel,
-        isPublic: !matchData.isPrivate,
-        createdAt: serverTimestamp(),
-        venue: matchData.venue,
-        requiredTags: matchData.requiredTags,
-        description: matchData.description,
         status: 'upcoming',
-        maxParticipants: matchData.maxParticipants,
-        participants: [uid], // Start with the creator
+        participants: [uid], // Creator is the first participant
+        createdAt: serverTimestamp(),
     };
 
-    const newParticipantData: Omit<Participant, 'id' | 'user' | 'match'> = {
+    const participantData: Omit<Participant, 'id'> = {
         userId: uid,
-        matchId: '', // Will be set after match is created
+        matchId: newMatchRef.id,
         joinedAt: serverTimestamp(),
         status: 'confirmed',
     };
 
-    // 3. Execute write operations in a transaction
     try {
-        const newMatchRef = doc(collection(db, "matches"));
-        
         await runTransaction(db, async (transaction) => {
-            // Create the match
-            transaction.set(newMatchRef, newMatchData);
+            // Create the main match document
+            transaction.set(newMatchRef, matchToCreate);
 
-            // Create the participant sub-collection document
-            const participantRef = doc(db, "matches", newMatchRef.id, "participants", uid);
-            const finalParticipantData = { ...newParticipantData, matchId: newMatchRef.id };
-            transaction.set(participantRef, finalParticipantData);
+            // Create the participant document in the subcollection
+            const participantRef = doc(db, 'matches', newMatchRef.id, 'participants', uid);
+            transaction.set(participantRef, participantData);
         });
 
         return { matchId: newMatchRef.id };
@@ -68,6 +52,7 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
         throw new Error("Failed to create match. Please try again.");
     }
 }
+
 
 
 export async function runSmartMatchRecommendations(): Promise<Match[]> {

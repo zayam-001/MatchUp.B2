@@ -50,7 +50,7 @@ const formSchema = z.object({
   skillLevel: z.string({ required_error: "Please select a skill level." }),
   requiredTags: z.array(z.string()).optional(),
   description: z.string().optional(),
-  isPrivate: z.boolean().default(false),
+  isPublic: z.boolean().default(true),
 });
 
 const sportsWithPositions: Record<string, string[]> = {
@@ -82,7 +82,7 @@ export function CreateMatchForm() {
       skillLevel: "Intermediate",
       requiredTags: [],
       description: "",
-      isPrivate: false,
+      isPublic: true,
     },
   });
 
@@ -98,21 +98,14 @@ export function CreateMatchForm() {
 
     try {
       const matchCreationData = {
-          sportName: values.sportName,
-          location: values.location,
-          venue: values.venue,
+          ...values,
           dateTime: values.dateTime.toISOString(),
-          maxParticipants: values.maxParticipants,
-          skillLevel: values.skillLevel,
-          requiredTags: values.requiredTags,
-          description: values.description,
-          isPrivate: values.isPrivate,
       };
       
       const { matchId } = await createMatch(matchCreationData, user.uid);
       
       const confirmationParams = new URLSearchParams();
-      confirmationParams.set('isPrivate', values.isPrivate.toString());
+      confirmationParams.set('isPrivate', (!values.isPublic).toString());
       confirmationParams.set('sportName', values.sportName);
       confirmationParams.set('matchId', matchId);
 
@@ -239,7 +232,7 @@ export function CreateMatchForm() {
                             <div className="p-3 border-t border-border">
                                 <input 
                                     type="time"
-                                    className="w-full"
+                                    className="w-full bg-transparent border-input p-1 rounded-md"
                                     value={field.value ? format(field.value, "HH:mm") : ""}
                                     onChange={(e) => {
                                         const newTime = e.target.value;
@@ -328,7 +321,7 @@ export function CreateMatchForm() {
 
             <FormField
                 control={form.control}
-                name="isPrivate"
+                name="isPublic"
                 render={({ field }) => (
                     <FormItem className="flex flex-row items-center space-x-3 space-y-0">
                     <FormControl>
@@ -340,7 +333,7 @@ export function CreateMatchForm() {
                     </FormControl>
                     <div className="space-y-1 leading-none">
                         <FormLabel>
-                            Make this a private match (invite only)
+                           Public Match (visible to everyone)
                         </FormLabel>
                     </div>
                     </FormItem>

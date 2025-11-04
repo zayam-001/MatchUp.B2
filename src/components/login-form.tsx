@@ -70,8 +70,12 @@ export function LoginForm() {
   });
 
   const handleSignInSuccess = async (user: User) => {
-    // This will create a profile if it doesn't exist.
-    await saveUserProfile(user.uid, { displayName: user.displayName, email: user.email, photoUrl: user.photoURL });
+    // This will create a profile if it doesn't exist, or merge info if it does.
+    await saveUserProfile(user.uid, { 
+        displayName: user.displayName || undefined, 
+        email: user.email || undefined, 
+        photoURL: user.photoURL || undefined
+    });
     
     const profile = await getUserProfile(user.uid);
     if(profile && profile.profileComplete) {

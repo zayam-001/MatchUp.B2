@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch, collection } from 'firebase/firestore';
-import type { Match, Participant } from '@/lib/types';
+import type { Match, Participant, UserProfile } from '@/lib/types';
 import { getUserProfile } from '@/services/user-service';
 
 export async function joinMatch(matchId: string, userId: string) {
@@ -38,7 +38,7 @@ export async function joinMatch(matchId: string, userId: string) {
         throw new Error('You have already joined this match.');
       }
       
-      const newParticipantData: Omit<Participant, 'id' | 'match' | 'user'> = {
+      const newParticipantData: Omit<Participant, 'id'> = {
         userId: userId,
         matchId: matchId,
         joinedAt: serverTimestamp(),

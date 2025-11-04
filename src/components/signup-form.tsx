@@ -75,11 +75,12 @@ export function SignupForm() {
   });
   
   const handleSignUpSuccess = async (user: User, additionalData?: Partial<z.infer<typeof formSchema>>) => {
+    // This function creates a new user profile document in Firestore
     await saveUserProfile(user.uid, { 
         displayName: user.displayName || additionalData?.displayName, 
         email: user.email,
-        photoUrl: user.photoURL,
-        profileComplete: false,
+        photoURL: user.photoURL || undefined,
+        profileComplete: false, // Mark profile as incomplete
     });
     toast({
         title: "Sign Up Successful",
@@ -156,20 +157,13 @@ export function SignupForm() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       
       if (userCredential.user) {
-          try {
-            await updateProfile(userCredential.user, {
-                displayName: values.displayName
-            });
-            await handleSignUpSuccess(userCredential.user, values);
-          } catch (profileError) {
-              console.error("Failed to update profile:", profileError);
-              toast({
-                  variant: "destructive",
-                  title: "Profile Update Failed",
-                  description: "Your account was created, but we couldn't set your name. You can update it in your profile later.",
-              });
-              router.push("/onboarding");
-          }
+          // Update the user's auth profile with the display name first
+          await updateProfile(userCredential.user, {
+              displayName: values.displayName
+          });
+          // Now proceed to create the Firestore document
+          await handleSignUpSuccess(userCredential.user, values);
+
       } else {
         throw new Error("User creation failed unexpectedly.");
       }
