@@ -2,9 +2,25 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch, collection, FirestoreError } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, arrayUnion, arrayRemove, writeBatch, collection, FirestoreError, getDoc } from 'firebase/firestore';
 import type { Match, Participant, UserProfile } from '@/lib/types';
-import { getUserProfile } from '@/services/user-service';
+
+
+async function getUserProfileForAction(userId: string): Promise<UserProfile> {
+    try {
+        const userDoc = await getDoc(doc(db, 'users', userId));
+        if (!userDoc.exists()) {
+            throw new Error('User profile not found.');
+        }
+        return { id: userDoc.id, ...userDoc.data() } as UserProfile;
+    } catch (error) {
+        if (error instanceof FirestoreError && error.code === 'unavailable') {
+           throw new Error("You are offline. Could not verify user profile.");
+        }
+        throw error;
+    }
+}
+
 
 export async function joinMatch(matchId: string, userId: string) {
   if (!matchId || !userId) {
@@ -21,11 +37,9 @@ export async function joinMatch(matchId: string, userId: string) {
         throw new Error('Match not found.');
       }
       
-      const userProfile = await getUserProfile(userId);
-      if (!userProfile) {
-        throw new Error('User profile not found.');
-      }
-
+      const userProfile = await getUserProfileForAction(userId);
+      // userProfile is implicitly validated by the function above
+      
       const matchData = matchDoc.data() as Match;
 
       if (matchData.status !== 'upcoming') {
@@ -35,7 +49,8 @@ export async function joinMatch(matchId: string, userId: string) {
         throw new Error('Match is already full.');
       }
       if (matchData.participants.includes(userId)) {
-        throw new Error('You have already joined this match.');
+        // This check is a safeguard, the UI should prevent this.
+        return;
       }
       
       const newParticipantData: Omit<Participant, 'id'> = {
@@ -57,9 +72,6 @@ export async function joinMatch(matchId: string, userId: string) {
     });
   } catch (error) {
     console.error('Failed to join match:', error);
-    if (error instanceof FirestoreError && error.code === 'unavailable') {
-        throw new Error("You are offline. Your request to join the match will be processed when you reconnect.");
-    }
     if (error instanceof Error) {
       throw error;
     }
@@ -86,7 +98,8 @@ export async function leaveMatch(matchId: string, userId: string) {
             const matchData = matchDoc.data() as Match;
 
             if (!matchData.participants.includes(userId)) {
-                throw new Error("You are not a participant in this match.");
+                // To prevent errors if user clicks quickly multiple times
+                return;
             }
              if (matchData.creatorId === userId) {
                 throw new Error("The match creator cannot leave the match. You can cancel it instead.");
@@ -102,12 +115,11 @@ export async function leaveMatch(matchId: string, userId: string) {
         });
     } catch (error) {
         console.error('Failed to leave match:', error);
-        if (error instanceof FirestoreError && error.code === 'unavailable') {
-            throw new Error("You are offline. Your request to leave the match will be processed when you reconnect.");
-        }
         if (error instanceof Error) {
             throw error;
         }
         throw new Error('An unexpected error occurred while leaving the match.');
     }
 }
+
+    

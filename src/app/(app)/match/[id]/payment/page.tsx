@@ -30,7 +30,11 @@ function JoinPaymentContent() {
     const [formattedDate, setFormattedDate] = useState('');
 
     useEffect(() => {
-        if (!matchId) return;
+        if (!matchId) {
+            setLoading(false);
+            return;
+        };
+
         const fetchMatch = async () => {
             const matchDocRef = doc(db, 'matches', matchId);
             try {
@@ -63,6 +67,7 @@ function JoinPaymentContent() {
                 setLoading(false);
             }
         };
+
         fetchMatch();
     }, [matchId, toast]);
 

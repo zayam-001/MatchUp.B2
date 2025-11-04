@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { notFound, useRouter, useParams } from 'next/navigation';
 import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query, getDoc, FirestoreError } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -42,7 +42,7 @@ export default function MatchDetailsPage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-        setQrCodeUrl(window.location.href);
+      setQrCodeUrl(window.location.href);
     }
 
     if (!matchId) {
@@ -51,63 +51,46 @@ export default function MatchDetailsPage() {
     }
 
     const matchDocRef = doc(db, 'matches', matchId);
-    const unsubscribeMatch = onSnapshot(matchDocRef, async (docSnap) => {
+
+    const unsubscribeMatch = onSnapshot(matchDocRef, (docSnap) => {
       if (docSnap.exists()) {
         const matchData = { id: docSnap.id, ...docSnap.data() } as Match;
         
+        // Fetch participants and their profiles
         const participantsColRef = collection(db, 'matches', matchId, 'participants');
         const unsubParticipants = onSnapshot(participantsColRef, async (participantsSnap) => {
-          const participantsData = participantsSnap.docs.map(pDoc => ({
-            id: pDoc.id,
-            ...pDoc.data()
-          })) as Participant[];
+          const participantsData = participantsSnap.docs.map(pDoc => ({ id: pDoc.id, ...pDoc.data() })) as Participant[];
 
           const participantsWithData: ParticipantWithProfile[] = await Promise.all(
             participantsData.map(async (p) => {
               try {
                 const userDoc = await getDoc(doc(db, 'users', p.userId));
-                return { ...p, user: userDoc.exists() ? { id: userDoc.id, ...userDoc.data()} as UserProfile : undefined };
+                const userProfileData = userDoc.exists() ? { id: userDoc.id, ...userDoc.data() } as UserProfile : undefined;
+                return { ...p, user: userProfileData };
               } catch (error) {
                 if (error instanceof FirestoreError && error.code === 'unavailable') {
                   console.warn(`[Offline] Could not fetch user profile for participant ${p.userId}.`);
                 } else {
                   console.error(`Error fetching profile for participant ${p.userId}:`, error);
                 }
-                return { ...p, user: undefined }; // Return participant without profile data on error
+                return { ...p, user: undefined };
               }
             })
           );
-          
           setMatch({ ...matchData, participantsWithData });
           setLoading(false);
         }, (error) => {
-             if (error instanceof FirestoreError && error.code === 'unavailable') {
-                console.warn("[Offline] Could not fetch participants. Displaying cached/empty data.");
-            } else {
-                console.error("Error fetching participants:", error);
-            }
-            // Still try to show the main match data
-        });
-        
-        const chatRef = collection(db, `matches/${matchId}/chatMessages`);
-        const q = query(chatRef);
-        const unsubChat = onSnapshot(q, (snapshot) => {
-            const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.sentAt?.toDate() - b.sentAt?.toDate()) as ChatMessage[];
-            setMessages(msgs);
-            setLoadingChat(false);
-        }, (error) => {
-            if (error instanceof FirestoreError && error.code === 'unavailable') {
-                console.warn("[Offline] Could not fetch chat messages. Displaying cached/empty data.");
-            } else {
-                console.error("Error fetching chat messages:", error);
-            }
-            setLoadingChat(false);
+          if (error instanceof FirestoreError && error.code === 'unavailable') {
+            console.warn("[Offline] Could not fetch participants. Displaying cached/empty data.");
+          } else {
+            console.error("Error fetching participants:", error);
+          }
+          // Still set the main match data
+          setMatch({ ...matchData, participantsWithData: [] });
+          setLoading(false);
         });
 
-        return () => {
-          unsubParticipants();
-          unsubChat();
-        };
+        return () => unsubParticipants();
 
       } else {
         setMatch(null);
@@ -115,15 +98,35 @@ export default function MatchDetailsPage() {
       }
     }, (error) => {
       if (error instanceof FirestoreError && error.code === 'unavailable') {
-          console.warn("[Offline] Could not fetch match details. Displaying cached/empty data.");
+        console.warn("[Offline] Could not fetch match details. Displaying cached/empty data.");
+        toast({ variant: "destructive", title: "You are offline", description: "Displaying cached match data."});
       } else {
         console.error("Error fetching match details:", error);
       }
       setLoading(false);
     });
+    
+    // Subscribe to chat messages
+    const chatRef = collection(db, `matches/${matchId}/chatMessages`);
+    const q = query(chatRef);
+    const unsubChat = onSnapshot(q, (snapshot) => {
+        const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => a.sentAt?.toDate() - b.sentAt?.toDate()) as ChatMessage[];
+        setMessages(msgs);
+        setLoadingChat(false);
+    }, (error) => {
+        if (error instanceof FirestoreError && error.code === 'unavailable') {
+            console.warn("[Offline] Could not fetch chat messages.");
+        } else {
+            console.error("Error fetching chat messages:", error);
+        }
+        setLoadingChat(false);
+    });
 
-    return () => unsubscribeMatch();
-  }, [matchId]);
+    return () => {
+      unsubscribeMatch();
+      unsubChat();
+    };
+  }, [matchId, toast]);
   
   const handleJoin = () => {
     if (!match || !user) return;
@@ -180,6 +183,7 @@ export default function MatchDetailsPage() {
 
   const handleRemovePlayer = async (participantId: string) => {
     if (!match || !user || user.uid !== match.creatorId) return;
+    // The participant ID from the subcollection is the same as the user's UID
     const participantDocRef = doc(db, 'matches', match.id, 'participants', participantId);
     try {
       await deleteDoc(participantDocRef);
@@ -211,7 +215,7 @@ export default function MatchDetailsPage() {
   }
   
   const isCreator = user?.uid === match.creatorId;
-  const isParticipant = user ? match.participants.includes(user.uid) : false;
+  const isParticipant = user ? match.participantsWithData.some(p => p.userId === user.uid) : false;
   const isFull = match.participants.length >= match.maxParticipants;
   const canJoin = !isParticipant && !isFull && match.status === 'upcoming';
   const canLeave = isParticipant && !isCreator && match.status === 'upcoming';
@@ -357,7 +361,7 @@ export default function MatchDetailsPage() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                     {match.participantsWithData.map(p => (
-                        <div key={p.id} className="flex items-center justify-between">
+                        <div key={p.userId} className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <Avatar className="h-9 w-9">
                                     <AvatarFallback>{p.user?.displayName ? p.user.displayName.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
@@ -382,12 +386,12 @@ export default function MatchDetailsPage() {
                                             <AlertDialogHeader>
                                             <AlertDialogTitle>Remove Player?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                                Are you sure you want to remove this player from the match?
+                                                Are you sure you want to remove {p.user?.displayName || 'this player'} from the match?
                                             </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleRemovePlayer(p.id)}>Yes, Remove</AlertDialogAction>
+                                            <AlertDialogAction onClick={() => handleRemovePlayer(p.userId)}>Yes, Remove</AlertDialogAction>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>
                                     </AlertDialog>

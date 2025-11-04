@@ -80,7 +80,7 @@ function IncompleteProfileLock() {
 
 
 export default function ProfilePage() {
-    const { user, userProfile, loading: authLoading } = useAuth();
+    const { user, userProfile: authUserProfile, loading: authLoading } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -92,45 +92,44 @@ export default function ProfilePage() {
     
     const [profileLoading, setProfileLoading] = useState(true);
     
-    const isComplete = userProfile?.profileComplete === true;
-
-    const fetchProfile = useCallback(async (uid: string) => {
-        setProfileLoading(true);
-        try {
-            const profile = await getUserProfile(uid);
-            if (profile) {
-                setFormData(profile);
-                setOriginalFormData(profile);
-            }
-        } catch (error) {
-            toast({
-                variant: "destructive",
-                title: "Failed to load profile",
-                description: "Could not load your profile data. Please check your connection."
-            });
-        } finally {
-            setProfileLoading(false);
-        }
-    }, [toast]);
+    const isComplete = authUserProfile?.profileComplete === true;
 
     useEffect(() => {
         if (authLoading) {
-            setProfileLoading(true);
             return;
         }
         if (!user) {
             router.push('/login');
             return;
         }
-        
-        if (userProfile) {
-            setFormData(userProfile);
-            setOriginalFormData(userProfile);
-            setProfileLoading(false);
-        } else if(user) {
+
+        const fetchProfile = async (uid: string) => {
+            setProfileLoading(true);
+            try {
+                const profile = await getUserProfile(uid);
+                if (profile) {
+                    setFormData(profile);
+                    setOriginalFormData(profile);
+                } else if (authUserProfile) {
+                    // Fallback to the context profile if direct fetch fails (e.g. offline)
+                    setFormData(authUserProfile);
+                    setOriginalFormData(authUserProfile);
+                }
+            } catch (error) {
+                toast({
+                    variant: "destructive",
+                    title: "Failed to load profile",
+                    description: "Could not load your profile data. Please check your connection."
+                });
+            } finally {
+                setProfileLoading(false);
+            }
+        };
+
+        if (user) {
             fetchProfile(user.uid);
         }
-    }, [user, userProfile, authLoading, fetchProfile, router]);
+    }, [user, authUserProfile, authLoading, toast, router]);
 
 
     if (authLoading || profileLoading) {
@@ -309,3 +308,5 @@ export default function ProfilePage() {
         </div>
     );
 }
+
+    
