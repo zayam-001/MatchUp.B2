@@ -9,7 +9,6 @@ import { auth, signOut } from '@/lib/firebase';
 import { MatchUpLogo } from '@/components/matchup-logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Separator } from '@/components/ui/separator';
 import {
   Menu,
   Home,
@@ -24,10 +23,10 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { PendingReviewsModal } from './pending-reviews-modal';
-import type { Review } from '@/lib/types';
+import { Badge } from './ui/badge';
 
 
-const NavLink = ({ href, children, onNavigate, disabled }: { href: string, children: React.ReactNode, onNavigate: () => void, disabled?: boolean }) => {
+const NavLink = ({ href, children, onNavigate, disabled, showBadge = false }: { href: string, children: React.ReactNode, onNavigate: () => void, disabled?: boolean, showBadge?: boolean }) => {
     const pathname = usePathname();
     const isActive = pathname === href;
 
@@ -39,7 +38,12 @@ const NavLink = ({ href, children, onNavigate, disabled }: { href: string, child
                 onClick={onNavigate}
                 disabled={disabled}
             >
-                {children}
+                <div className="flex justify-between items-center w-full">
+                    <div className="flex items-center gap-2">
+                        {children}
+                    </div>
+                    {showBadge && <Badge variant="destructive" className="h-5 w-5 p-0 flex items-center justify-center">!</Badge>}
+                </div>
             </Button>
         </Link>
     );
@@ -60,6 +64,7 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
   const [pendingReviews, setPendingReviews] = React.useState<any[]>([]); // This will be populated from Firestore
   
   const hasPendingReviews = userProfile?.hasPendingReviews || pendingReviews.length > 0;
+  const isProfileIncomplete = userProfile ? !userProfile.profileComplete : false;
   const pendingReviewCount = pendingReviews.length;
 
   const handleLogout = async () => {
@@ -125,7 +130,13 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
 
               <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
                   <SheetTrigger asChild>
-                      <Button variant="ghost" size="icon">
+                      <Button variant="ghost" size="icon" className="relative">
+                          {isProfileIncomplete && (
+                            <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive"></span>
+                            </span>
+                          )}
                           <Menu className="h-6 w-6" />
                           <span className="sr-only">Open menu</span>
                       </Button>
@@ -148,7 +159,7 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
                               <>
                                   <div className="text-sm text-muted-foreground mb-2 px-3">Signed in as</div>
                                   <p className="font-semibold truncate mb-4 px-3">{user.displayName || user.email}</p>
-                                  <NavLink href="/profile" onNavigate={closeSheet}>
+                                  <NavLink href="/profile" onNavigate={closeSheet} showBadge={isProfileIncomplete}>
                                       <User />
                                       <span>Profile</span>
                                   </NavLink>
