@@ -22,9 +22,12 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
     } catch (error) {
         if (error instanceof FirestoreError && error.code === 'unavailable') {
             console.warn(`[Offline] Could not fetch profile for user ${uid}. Returning null.`);
+            // In an offline scenario, we return null to allow the UI to handle it,
+            // rather than crashing the application.
             return null;
         }
         console.error(`[Firestore Error] Failed to get user profile for ${uid}:`, error);
+        // For other errors, we also prevent a crash.
         return null;
     }
 }
@@ -35,11 +38,12 @@ export async function saveUserProfile(uid: string, profileData: Partial<UserProf
     
     try {
         const docSnap = await getDoc(docRef).catch(error => {
+            // This specific catch handles offline during the pre-save check.
             if (error instanceof FirestoreError && error.code === 'unavailable') {
                 console.warn(`[Offline] Cannot read existing profile for user ${uid} before saving. Proceeding with optimistic write.`);
-                return null;
+                return null; // Proceed as if the doc doesn't exist, setDoc will handle it.
             }
-            throw error;
+            throw error; // Re-throw other errors.
         });
 
         if (docSnap && docSnap.exists()) {
@@ -56,7 +60,6 @@ export async function saveUserProfile(uid: string, profileData: Partial<UserProf
                 overallSkillLevel: 'Beginner',
                 city: '',
                 profileComplete: false,
-                zenixCoachEnabled: false,
                 photoUrl: '',
             };
 
@@ -65,6 +68,7 @@ export async function saveUserProfile(uid: string, profileData: Partial<UserProf
                 ...profileData,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
+                uid: uid,
             };
             await setDoc(docRef, dataToSet);
         }
@@ -72,6 +76,7 @@ export async function saveUserProfile(uid: string, profileData: Partial<UserProf
     } catch (error) {
          if (error instanceof FirestoreError && error.code === 'unavailable') {
             console.warn(`[Offline] Could not save profile for user ${uid}. The changes will be synced later.`);
+            // When offline, Firestore SDK queues the write. We treat this as a success for the user.
             return { success: true, isOffline: true };
         }
         console.error(`[Firestore Error] Failed to save user profile for ${uid}:`, error);
@@ -83,9 +88,11 @@ export async function saveUserProfile(uid: string, profileData: Partial<UserProf
 export async function isProfileComplete(uid: string): Promise<boolean> {
     try {
         const profile = await getUserProfile(uid);
+        // If offline, profile might be null. Treat as incomplete to be safe.
         return !!profile && profile.profileComplete === true;
     } catch (error) {
         console.error("Error checking profile completeness:", error);
         return false;
     }
 }
+
