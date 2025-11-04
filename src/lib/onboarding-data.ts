@@ -14,24 +14,17 @@ export const sportsList: {name: string, icon: ComponentType<any>}[] = [
     { name: 'Badminton', icon: BadmintonIcon },
     { name: 'Basketball', icon: BasketballIcon },
     { name: 'Beach Tennis', icon: TennisIcon },
-    { name: 'BMX', icon: Bike },
-    { name: 'Climbing', icon: Mountain },
     { name: 'Cricket', icon: Disc },
     { name: 'Cycling', icon: Bike },
     { name: 'Football', icon: Disc },
     { name: 'Golf', icon: GolfIcon },
-    { name: 'Gym', icon: Dumbbell },
     { name: 'Padel', icon: PadelIcon },
     { name: 'Parasports', icon: ParasportsIcon },
-    { name: 'Pilates', icon: HeartPulse },
-    { name: 'Running', icon: Footprints },
     { name: 'Snooker', icon: Disc },
     { name: 'Squash', icon: Disc },
-    { name: 'Swimming', icon: Waves },
     { name: 'Table Tennis', icon: TableTennisIcon },
     { name: 'Tennis', icon: TennisIcon },
     { name: 'Volleyball', icon: Volleyball },
-    { name: 'Yoga', icon: HandPlatter },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
 export const skillLevels = ['Beginner', 'Skilled Beginner', 'Lower Intermediate', 'Intermediate', 'Upper Intermediate', 'Advance', 'Expert'];
@@ -55,6 +48,7 @@ export const sportSkillTags: Record<string, string[]> = {
     'Badminton': ['Clear', 'Drop Shot', 'Smash', 'Drive', 'Serve', 'Footwork', 'Net Play'],
     'Default': ['Good Attitude', 'Punctual', 'Team Player', 'Skilled', 'Competitive', 'Friendly'],
 };
+
 
 
 
