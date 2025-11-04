@@ -79,8 +79,8 @@ export default function OnboardingPage() {
             setError('Please fill out all the required fields.');
             return;
         }
-        if (!formData.phoneNumber.match(/^\+?[1-9]\d{1,14}$/)) {
-            setError('Please enter a valid phone number with a country code.');
+        if (!formData.phoneNumber.match(/^\+[1-9]\d{1,14}$/)) {
+            setError('Please enter a valid phone number in international format (e.g., +923001234567).');
             return;
         }
         if (!formData.homeClubLocation.toLowerCase().includes(formData.city.toLowerCase())) {
