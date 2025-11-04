@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { notFound, useRouter, useParams } from 'next/navigation';
-import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query, getDoc } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, deleteDoc, collection, addDoc, serverTimestamp, query, getDoc, FirestoreError } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/auth-provider';
 import type { Match, Participant, User, ChatMessage } from '@/lib/types';
@@ -80,7 +80,11 @@ export default function MatchDetailsPage() {
             setMessages(msgs);
             setLoadingChat(false);
         }, (error) => {
-            console.error("Error fetching chat messages:", error);
+            if (error instanceof FirestoreError && error.code === 'unavailable') {
+                console.warn("[Offline] Could not fetch chat messages. Displaying cached/empty data.");
+            } else {
+                console.error("Error fetching chat messages:", error);
+            }
             setLoadingChat(false);
         });
 
@@ -94,7 +98,11 @@ export default function MatchDetailsPage() {
         setLoading(false);
       }
     }, (error) => {
-      console.error("Error fetching match details:", error);
+      if (error instanceof FirestoreError && error.code === 'unavailable') {
+          console.warn("[Offline] Could not fetch match details. Displaying cached/empty data.");
+      } else {
+        console.error("Error fetching match details:", error);
+      }
       setLoading(false);
     });
 
