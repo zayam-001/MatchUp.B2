@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-provider';
 import { useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 
 export default function AppRootPage() {
     const { user, loading } = useAuth();
@@ -18,6 +19,10 @@ export default function AppRootPage() {
         }
     }, [user, loading, router]);
 
-    // Render a loading state or nothing while checking auth
-    return null;
+    // Render a loading state while checking auth to prevent flicker
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin" />
+      </div>
+    );
 }
