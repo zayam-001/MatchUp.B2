@@ -64,13 +64,29 @@ export default function MatchDetailsPage() {
 
           const participantsWithData: ParticipantWithProfile[] = await Promise.all(
             participantsData.map(async (p) => {
-              const userDoc = await getDoc(doc(db, 'users', p.userId));
-              return { ...p, user: userDoc.exists() ? { id: userDoc.id, ...userDoc.data()} as User : undefined };
+              try {
+                const userDoc = await getDoc(doc(db, 'users', p.userId));
+                return { ...p, user: userDoc.exists() ? { id: userDoc.id, ...userDoc.data()} as User : undefined };
+              } catch (error) {
+                if (error instanceof FirestoreError && error.code === 'unavailable') {
+                  console.warn(`[Offline] Could not fetch user profile for participant ${p.userId}.`);
+                } else {
+                  console.error(`Error fetching profile for participant ${p.userId}:`, error);
+                }
+                return { ...p, user: undefined }; // Return participant without profile data on error
+              }
             })
           );
           
           setMatch({ ...matchData, participantsWithData });
           setLoading(false);
+        }, (error) => {
+             if (error instanceof FirestoreError && error.code === 'unavailable') {
+                console.warn("[Offline] Could not fetch participants. Displaying cached/empty data.");
+            } else {
+                console.error("Error fetching participants:", error);
+            }
+            // Still try to show the main match data
         });
         
         const chatRef = collection(db, `matches/${matchId}/chatMessages`);
@@ -401,3 +417,5 @@ export default function MatchDetailsPage() {
     </div>
   );
 }
+
+    

@@ -56,21 +56,18 @@ export default function MyMatchesPage() {
             },
             (error) => {
                 console.error("Error fetching user's matches:", error);
-                 if (error instanceof FirebaseError) {
-                    if (error.code === 'unavailable') {
-                        toast({
-                            variant: 'destructive',
-                            title: 'You are offline',
-                            description: 'Could not load your matches. Please check your connection.',
-                        });
-                    } else {
+                 if (error instanceof FirebaseError && error.code === 'unavailable') {
+                    toast({
+                        title: 'You are offline',
+                        description: 'Could not load your matches. Displaying cached data.',
+                    });
+                } else {
                         toast({
                             variant: 'destructive',
                             title: 'Error Loading Matches',
                             description: 'A database error occurred. Please check console for details.',
                         });
                     }
-                }
                 setLoading(false);
             }
         );
@@ -191,7 +188,7 @@ export default function MyMatchesPage() {
                     <CardContent className="pt-6">
                         <TabsContent value="upcoming">
                            {renderTable(filteredMatches, "You have no upcoming matches.")}
-                        </TapsContent>
+                        </TabsContent>
                         <TabsContent value="completed">
                            {renderTable(filteredMatches, "You have no completed matches.")}
                         </TabsContent>
@@ -204,3 +201,5 @@ export default function MyMatchesPage() {
         </div>
     );
 }
+
+    
