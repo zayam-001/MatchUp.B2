@@ -122,7 +122,10 @@ export default function OnboardingPage() {
     }
 
     try {
-        // 1. Save the main user profile with all the data
+        const batch = writeBatch(db);
+
+        // 1. Prepare main profile data and add to batch
+        const userProfileRef = doc(db, 'users', user.uid);
         const profileData = {
             displayName: formData.displayName,
             email: user.email,
@@ -133,22 +136,10 @@ export default function OnboardingPage() {
             overallSkillLevel: formData.overallSkillLevel,
             profileComplete: true,
         };
-        
-        const profileResult = await saveUserProfile(user.uid, profileData);
+        // Use `set` with merge to create or update, which is safe.
+        batch.set(userProfileRef, profileData, { merge: true });
 
-        if (!profileResult.success) {
-            // The error could be a real issue or just an offline notification
-            if (profileResult.isOffline) {
-                // If offline, we can proceed optimistically with batching.
-                console.warn("Continuing offline to batch sport details.");
-            } else {
-                 // If it's a real error, throw it.
-                throw profileResult.error || new Error('Failed to save main profile.');
-            }
-        }
-
-        // 2. Use a batch write to save all sport details atomically
-        const batch = writeBatch(db);
+        // 2. Prepare sport details and add to batch
         formData.sportsDetails.forEach(sportDetail => {
             const sportDocRef = doc(collection(db, 'sportDetails')); // Creates a new doc with a unique ID
             const detailData = {
@@ -158,23 +149,37 @@ export default function OnboardingPage() {
             batch.set(sportDocRef, detailData);
         });
 
-        // Commit the batch
+        // 3. Commit the batch
         await batch.commit();
         
         toast({
-            title: profileResult.isOffline ? 'Profile Queued' : 'Profile Complete!',
-            description: profileResult.isOffline 
-                ? 'Your onboarding details will be saved when you reconnect.'
-                : 'Welcome to MatchUp! Redirecting you now...'
+            title: 'Profile Complete!',
+            description: 'Welcome to MatchUp! Redirecting you now...'
         });
         
-        // This push will now happen reliably after all data is saved (or queued)
         router.push('/dashboard');
 
     } catch (e) {
         console.error("Onboarding submission failed:", e);
         const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
-        setError(`There was an error saving your profile. Please try again. (${errorMessage})`);
+        
+        let toastDescription = 'There was an error saving your profile. Please try again.';
+        if (e instanceof Error && e.name.includes('FirebaseError') && (e as any).code === 'unavailable') {
+          toastDescription = "You're offline. Your profile will be saved when you reconnect.";
+           toast({
+              title: 'Profile Queued',
+              description: toastDescription
+          });
+          // If offline, the SDK queues writes, so we can optimistically redirect.
+          router.push('/dashboard');
+        } else {
+           setError(`Submission Failed: ${errorMessage}`);
+           toast({
+              variant: 'destructive',
+              title: 'Submission Failed',
+              description: toastDescription,
+          });
+        }
     } finally {
         setLoading(false);
     }
