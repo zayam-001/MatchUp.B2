@@ -64,7 +64,7 @@ export function StepUserInfo({ formData, onUpdate }: StepUserInfoProps) {
                 </Select>
             </div>
              <div className="space-y-2">
-                <Label htmlFor="homeClubName">Home Club Name (Optional)</Label>
+                <Label htmlFor="homeClubName">Home Club Name</Label>
                 <p className='text-xs text-muted-foreground'>This is the club near your house or the one you visit most.</p>
                 <Input
                 id="homeClubName"
@@ -74,7 +74,7 @@ export function StepUserInfo({ formData, onUpdate }: StepUserInfoProps) {
                 />
             </div>
              <div className="space-y-2">
-                <Label htmlFor="homeClubLocation">Home Club Location (Optional)</Label>
+                <Label htmlFor="homeClubLocation">Home Club Location</Label>
                 <Input
                 id="homeClubLocation"
                 value={formData.homeClubLocation}

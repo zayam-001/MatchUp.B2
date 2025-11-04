@@ -69,8 +69,8 @@ export default function OnboardingPage() {
   const handleNext = () => {
     setError('');
     // Validation
-    if (currentStep === 1 && (!formData.displayName || !formData.gender || !formData.city)) {
-      setError('Please provide your name, gender and city.');
+    if (currentStep === 1 && (!formData.displayName || !formData.gender || !formData.city || !formData.homeClubName || !formData.homeClubLocation)) {
+      setError('Please fill out all the required fields.');
       return;
     }
     if (currentStep === 2 && formData.selectedSportsNames.length === 0) {
