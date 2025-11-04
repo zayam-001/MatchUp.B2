@@ -13,8 +13,9 @@ interface StepUserInfoProps {
         city: string;
         homeClubName: string;
         homeClubLocation: string;
+        phoneNumber?: string;
     };
-    onUpdate: (data: Partial<{ displayName: string, gender: string, city: string, homeClubName: string, homeClubLocation: string }>) => void;
+    onUpdate: (data: Partial<{ displayName: string, gender: string, city: string, homeClubName: string, homeClubLocation: string, phoneNumber: string }>) => void;
 }
 
 export function StepUserInfo({ formData, onUpdate }: StepUserInfoProps) {
@@ -34,19 +35,30 @@ export function StepUserInfo({ formData, onUpdate }: StepUserInfoProps) {
                 placeholder="e.g., Alex Smith"
                 />
             </div>
-            <div>
-                <Label htmlFor="gender">Gender</Label>
-                <Select value={formData.gender} onValueChange={(value) => onUpdate({ gender: value })}>
-                <SelectTrigger id="gender">
-                    <SelectValue placeholder="Select your gender" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="Male">Male</SelectItem>
-                    <SelectItem value="Female">Female</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
-                    <SelectItem value="Prefer not to say">Prefer not to say</SelectItem>
-                </SelectContent>
-                </Select>
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <Label htmlFor="gender">Gender</Label>
+                    <Select value={formData.gender} onValueChange={(value) => onUpdate({ gender: value })}>
+                    <SelectTrigger id="gender">
+                        <SelectValue placeholder="Select your gender" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Male">Male</SelectItem>
+                        <SelectItem value="Female">Female</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                        <SelectItem value="Prefer not to say">Prefer not to say</SelectItem>
+                    </SelectContent>
+                    </Select>
+                </div>
+                <div>
+                    <Label htmlFor="phoneNumber">WhatsApp Number</Label>
+                    <Input
+                        id="phoneNumber"
+                        value={formData.phoneNumber || ''}
+                        onChange={(e) => onUpdate({ phoneNumber: e.target.value })}
+                        placeholder="+923001234567"
+                    />
+                </div>
             </div>
             <div>
                 <Label htmlFor="city">Your City</Label>

@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Save, Loader2, Pencil, MapPin, Check, UserCheck, X, Star } from "lucide-react";
+import { Save, Loader2, Pencil, MapPin, Check, UserCheck, X, Star, Phone } from "lucide-react";
 import { updateEmail } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { useToast } from '@/hooks/use-toast';
@@ -208,6 +208,7 @@ export default function ProfilePage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
+                             <p><span className="font-semibold text-muted-foreground">Phone:</span> {formData.phoneNumber || 'Not Set'}</p>
                             <p><span className="font-semibold text-muted-foreground">Gender:</span> {formData.gender || 'Not Set'}</p>
                             <p><span className="font-semibold text-muted-foreground">Skill:</span> {formData.overallSkillLevel || 'Not Set'}</p>
                         </CardContent>
@@ -264,15 +265,27 @@ export default function ProfilePage() {
                                     </Select>
                                 </div>
                             </div>
-                            <div>
-                                <Label htmlFor="email">Email Address</Label>
-                                <Input 
-                                    id="email" 
-                                    type="email"
-                                    value={formData.email || ''} 
-                                    onChange={(e) => setFormData(p => ({...p, email: e.target.value}))}
-                                    disabled={!isEditing || isSaving}
-                                />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <Label htmlFor="email">Email Address</Label>
+                                    <Input 
+                                        id="email" 
+                                        type="email"
+                                        value={formData.email || ''} 
+                                        onChange={(e) => setFormData(p => ({...p, email: e.target.value}))}
+                                        disabled={!isEditing || isSaving}
+                                    />
+                                </div>
+                                 <div>
+                                    <Label htmlFor="phoneNumber">WhatsApp Number</Label>
+                                    <Input 
+                                        id="phoneNumber" 
+                                        type="tel"
+                                        value={formData.phoneNumber || ''} 
+                                        onChange={(e) => setFormData(p => ({...p, phoneNumber: e.target.value}))}
+                                        disabled={!isEditing || isSaving}
+                                    />
+                                </div>
                             </div>
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>

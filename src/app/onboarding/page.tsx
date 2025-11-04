@@ -32,6 +32,7 @@ export default function OnboardingPage() {
     city: '',
     homeClubName: '',
     homeClubLocation: '',
+    phoneNumber: '',
     selectedSportsNames: [] as string[],
     sportsDetails: [] as Partial<SportDetail>[],
     overallSkillLevel: 'Beginner',
@@ -55,7 +56,11 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     if (user && !formData.displayName) {
-      setFormData(prev => ({ ...prev, displayName: user.displayName || '' }));
+      setFormData(prev => ({ 
+        ...prev, 
+        displayName: user.displayName || '',
+        phoneNumber: user.phoneNumber || ''
+       }));
     }
   }, [user, formData.displayName]);
   
@@ -70,8 +75,12 @@ export default function OnboardingPage() {
     setError('');
     // Validation
     if (currentStep === 1) {
-        if (!formData.displayName || !formData.gender || !formData.city || !formData.homeClubName || !formData.homeClubLocation) {
+        if (!formData.displayName || !formData.gender || !formData.city || !formData.homeClubName || !formData.homeClubLocation || !formData.phoneNumber) {
             setError('Please fill out all the required fields.');
+            return;
+        }
+        if (!formData.phoneNumber.match(/^\+?[1-9]\d{1,14}$/)) {
+            setError('Please enter a valid phone number with a country code.');
             return;
         }
         if (!formData.homeClubLocation.toLowerCase().includes(formData.city.toLowerCase())) {
@@ -133,6 +142,7 @@ export default function OnboardingPage() {
             city: formData.city,
             homeClubName: formData.homeClubName,
             homeClubLocation: formData.homeClubLocation,
+            phoneNumber: formData.phoneNumber,
             overallSkillLevel: formData.overallSkillLevel,
             profileComplete: true,
         };
