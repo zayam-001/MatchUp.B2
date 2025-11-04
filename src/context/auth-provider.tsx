@@ -5,9 +5,8 @@ import * as React from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, isFirebaseConfigured, db } from '@/lib/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { doc, onSnapshot, FirestoreError } from 'firebase/firestore';
+import { doc, onSnapshot, getDoc } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/types';
-import { FirebaseError } from 'firebase/app';
 import { Loader2 } from 'lucide-react';
 
 interface AuthContextType {
@@ -40,59 +39,66 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     React.useEffect(() => {
         if (!isFirebaseConfigured) {
+            setLoading(false);
             if (!isPublicPage(pathname)) {
                 router.push('/login');
             }
-            setLoading(false);
             return;
         }
 
-        const unsubscribe = onAuthStateChanged(auth, (authUser) => {
-            setUser(authUser);
+        const unsubscribeAuth = onAuthStateChanged(auth, async (authUser) => {
             if (authUser) {
+                setUser(authUser);
                 const profileDocRef = doc(db, 'users', authUser.uid);
-                const unsubProfile = onSnapshot(profileDocRef, (doc) => {
-                    const profileExists = doc.exists();
-                    const profileData = profileExists ? (doc.data() as UserProfile) : null;
-                    setUserProfile(profileExists ? { id: doc.id, ...profileData } as UserProfile : null);
-                    
-                    const isAuthenticating = isAuthPage(pathname);
-                    const isOnboarding = pathname === '/onboarding';
+                
+                // Fetch profile once to decide where to route
+                try {
+                    const profileSnap = await getDoc(profileDocRef);
+                    const profileData = profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } as UserProfile : null;
+                    setUserProfile(profileData);
 
-                    // This check is crucial. We only consider loading complete when we have a definitive answer
-                    // about the user's profile state (either it exists or it doesn't).
-                    const isProfileStateKnown = profileExists || !auth.currentUser;
-
-                    if (isProfileStateKnown) {
-                        if (profileData && !profileData.profileComplete && !isOnboarding) {
-                            router.push('/onboarding');
-                        } else if (profileData?.profileComplete && (isAuthenticating || isOnboarding)) {
+                    if (profileData?.profileComplete) {
+                        // If profile is complete, go to dashboard if on an auth/onboarding page
+                        if (isAuthPage(pathname) || pathname === '/onboarding' || pathname === '/') {
                             router.push('/dashboard');
                         }
-                        setLoading(false);
-                    }
-                }, (error) => {
-                    if (error instanceof FirestoreError && error.code === 'unavailable') {
-                         console.warn("[Offline] Could not fetch user profile. App will continue with cached/no data.");
-                         // If offline, we can't know profile state for sure, but we must stop loading to show the app.
-                         // The app's components must handle the userProfile being null.
                     } else {
-                        console.error("Error fetching user profile:", error);
+                        // If profile is NOT complete, force user to onboarding
+                        if (pathname !== '/onboarding') {
+                            router.push('/onboarding');
+                        }
                     }
-                    setLoading(false); // Stop loading even on error to prevent infinite spinners.
+                } catch (error) {
+                    console.error("Error fetching user profile for routing:", error);
+                    // If there's an error, default to dashboard, assuming they are logged in
+                    if (isPublicPage(pathname)) {
+                         router.push('/dashboard');
+                    }
+                }
+
+                // Start listening for real-time profile updates separately
+                const unsubscribeProfile = onSnapshot(profileDocRef, (doc) => {
+                    if (doc.exists()) {
+                        setUserProfile({ id: doc.id, ...doc.data() } as UserProfile);
+                    }
                 });
-                return unsubProfile;
+                
+                setLoading(false);
+                return unsubscribeProfile;
+                
             } else {
+                // No user is logged in
+                setUser(null);
                 setUserProfile(null);
                 if (!isPublicPage(pathname)) {
-                    router.push('/');
+                    router.push('/'); // Redirect to landing page
                 }
                 setLoading(false);
             }
         });
 
-        return () => unsubscribe();
-    }, [pathname, router]);
+        return () => unsubscribeAuth();
+    }, []); // Removed dependencies to run only once on mount
 
     if (loading) {
         return (
