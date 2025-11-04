@@ -69,9 +69,15 @@ export default function OnboardingPage() {
   const handleNext = () => {
     setError('');
     // Validation
-    if (currentStep === 1 && (!formData.displayName || !formData.gender || !formData.city || !formData.homeClubName || !formData.homeClubLocation)) {
-      setError('Please fill out all the required fields.');
-      return;
+    if (currentStep === 1) {
+        if (!formData.displayName || !formData.gender || !formData.city || !formData.homeClubName || !formData.homeClubLocation) {
+            setError('Please fill out all the required fields.');
+            return;
+        }
+        if (!formData.homeClubLocation.toLowerCase().includes(formData.city.toLowerCase())) {
+            setError(`The home club location must be in the selected city (${formData.city}). Please enter a valid location.`);
+            return;
+        }
     }
     if (currentStep === 2 && formData.selectedSportsNames.length === 0) {
       setError('Please select at least one sport.');
