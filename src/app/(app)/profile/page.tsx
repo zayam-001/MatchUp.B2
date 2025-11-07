@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -11,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/context/auth-provider';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Save, Loader2, Pencil, MapPin, Check, UserCheck, X, Star, Phone } from "lucide-react";
+import { Save, Loader2, Pencil, MapPin, Check, UserCheck, X, Star, Phone, Trophy } from "lucide-react";
 import { updateEmail } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { useToast } from '@/hooks/use-toast';
@@ -206,6 +207,10 @@ export default function ProfilePage() {
                             <CardDescription className="text-muted-foreground">
                                 {formData.email}
                             </CardDescription>
+                             <Badge variant="secondary" className="mt-2 text-lg py-1 px-4">
+                                <Trophy className="h-5 w-5 mr-2 text-yellow-400" />
+                                {formData.matchPoints ?? 0} MatchPoints
+                            </Badge>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
                              <p><span className="font-semibold text-muted-foreground">Phone:</span> {formData.phoneNumber || 'Not Set'}</p>

@@ -18,6 +18,7 @@ export interface UserProfile {
     city?: string;
     profileComplete: boolean;
     hasPendingReviews?: boolean;
+    matchPoints?: number;
     createdAt?: any; // serverTimestamp
     updatedAt?: any; // serverTimestamp
 }
@@ -44,6 +45,7 @@ export interface Match {
     per_player_share?: number;
     skillLevel: string;
     isPublic: boolean;
+    matchType: 'Friendly' | 'Competitive';
     createdAt?: any; // serverTimestamp
     venue: string;
     court_no?: string;

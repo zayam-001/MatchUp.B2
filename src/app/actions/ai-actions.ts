@@ -1,4 +1,5 @@
 
+
 "use server";
 
 import { db } from "@/lib/firebase";
@@ -7,18 +8,26 @@ import { getSmartMatchRecommendations } from "@/ai/flows/smart-match-recommendat
 import { zenixChat } from "@/ai/flows/zenix-chat";
 import { venues as defaultVenues } from "@/lib/venue-data";
 import type { Venue, Match, Participant } from "@/lib/types";
-import { collection, doc, runTransaction, serverTimestamp, getDocs, query, where, addDoc } from "firebase/firestore";
+import { collection, doc, runTransaction, serverTimestamp, getDocs, query, where, addDoc, updateDoc } from "firebase/firestore";
 
 // Match data coming from the form, omitting fields that will be generated
-type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt' | 'isPublicAndUpcoming'>;
+type MatchCreationData = Omit<Match, 'id' | 'creatorId' | 'status' | 'participants' | 'createdAt'>;
 
 
-export async function createMatch(matchData: MatchCreationData, uid: string) {
+export async function createMatch(matchData: MatchCreationData, uid: string, cost: number = 0) {
     if (!uid) {
         throw new Error("User is not authenticated.");
     }
+    
+    const userProfile = await getUserProfile(uid);
+    if (!userProfile) throw new Error("User profile not found.");
+
+    if (cost > 0 && (userProfile.matchPoints || 0) < cost) {
+        throw new Error("Insufficient MatchPoints.");
+    }
 
     const newMatchRef = doc(collection(db, "matches"));
+    const userRef = doc(db, "users", uid);
 
     const matchToCreate: Omit<Match, 'id'> = {
         ...matchData,
@@ -37,6 +46,12 @@ export async function createMatch(matchData: MatchCreationData, uid: string) {
 
     try {
         await runTransaction(db, async (transaction) => {
+            // Deduct points if it's a competitive match
+            if (cost > 0) {
+                 const currentPoints = userProfile.matchPoints || 0;
+                 transaction.update(userRef, { matchPoints: currentPoints - cost });
+            }
+
             // Create the main match document
             transaction.set(newMatchRef, matchToCreate);
 

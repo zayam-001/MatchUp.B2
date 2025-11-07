@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -39,6 +40,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { CITIES } from "@/lib/location-data";
 import { skillLevels, sportSkillTags } from "@/lib/onboarding-data";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 
 
 const formSchema = z.object({
@@ -48,6 +50,7 @@ const formSchema = z.object({
   dateTime: z.date({ required_error: "Please select a date and time." }),
   maxParticipants: z.coerce.number().min(2, "At least 2 players are needed."),
   skillLevel: z.string({ required_error: "Please select a skill level." }),
+  matchType: z.enum(["Friendly", "Competitive"], { required_error: "Please select a match type."}),
   requiredTags: z.array(z.string()).optional(),
   description: z.string().optional(),
   isPublic: z.boolean().default(true),
@@ -80,6 +83,7 @@ export function CreateMatchForm() {
       dateTime: undefined,
       maxParticipants: 2,
       skillLevel: "Intermediate",
+      matchType: "Friendly",
       requiredTags: [],
       description: "",
       isPublic: true,
@@ -96,6 +100,21 @@ export function CreateMatchForm() {
       return;
     }
 
+    // If the match is competitive, redirect to confirmation page
+    if (values.matchType === 'Competitive') {
+      const params = new URLSearchParams();
+      Object.entries(values).forEach(([key, value]) => {
+        if (key === 'dateTime' && value instanceof Date) {
+          params.set(key, value.toISOString());
+        } else if (typeof value !== 'undefined') {
+          params.set(key, String(value));
+        }
+      });
+      router.push(`/create-match/confirm-points?${params.toString()}`);
+      return;
+    }
+
+    // Otherwise, create friendly match directly
     try {
       const matchCreationData = {
           ...values,
@@ -112,7 +131,7 @@ export function CreateMatchForm() {
       router.push(`/create-match/confirmation?${confirmationParams.toString()}`);
 
     } catch (error) {
-        console.error("Failed to create match:", error);
+        console.error("Failed to create friendly match:", error);
         const errorMessage = error instanceof Error ? error.message : "There was a problem saving your match. Please try again.";
         toast({
             variant: "destructive",
@@ -272,7 +291,8 @@ export function CreateMatchForm() {
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select required skill level" />
-                      </SelectTrigger>
+                      </Trigge
+                        r>
                     </FormControl>
                     <SelectContent>
                       {["All Levels", ...skillLevels].map((level) => (
@@ -282,6 +302,42 @@ export function CreateMatchForm() {
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="matchType"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>Match Type</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex flex-col space-y-1"
+                      disabled={loading}
+                    >
+                      <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="Friendly" />
+                        </FormControl>
+                        <FormLabel className="font-normal">
+                         Friendly - A casual game, no points required.
+                        </FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="Competitive" />
+                        </FormControl>
+                        <FormLabel className="font-normal">
+                          Competitive - Costs 250 MatchPoints to create.
+                        </FormLabel>
+                      </FormItem>
+                    </RadioGroup>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -346,7 +402,7 @@ export function CreateMatchForm() {
                 </Button>
                 <Button type="submit" disabled={loading}>
                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    Create Match
+                    {form.getValues('matchType') === 'Competitive' ? 'Proceed to Confirmation' : 'Create Friendly Match'}
                 </Button>
             </div>
           </form>
