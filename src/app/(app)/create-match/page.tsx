@@ -1,5 +1,7 @@
 
-import { CreateMatchForm } from "@/components/create-match-form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CreateFriendlyMatchForm } from "@/components/create-friendly-match-form";
+import { CreateCompetitiveMatchForm } from "@/components/create-competitive-match-form";
 
 export default function CreateMatchPage() {
   return (
@@ -10,7 +12,19 @@ export default function CreateMatchPage() {
             <p className="text-muted-foreground">Set up the details for your game and find players.</p>
         </div>
       </div>
-      <CreateMatchForm />
+
+       <Tabs defaultValue="friendly" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="friendly">Friendly Match</TabsTrigger>
+          <TabsTrigger value="competitive">Competitive Match</TabsTrigger>
+        </TabsList>
+        <TabsContent value="friendly">
+          <CreateFriendlyMatchForm />
+        </TabsContent>
+        <TabsContent value="competitive">
+          <CreateCompetitiveMatchForm />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

@@ -1,19 +1,17 @@
 
-
 "use client";
 
 import * as React from "react";
 import { useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, Loader2, Plus, Minus, X, MapPin } from "lucide-react";
+import { Calendar as CalendarIcon, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/auth-provider";
 import { useToast } from "@/hooks/use-toast";
 
-import { createMatch } from "@/app/actions/ai-actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -50,7 +48,7 @@ const formSchema = z.object({
   dateTime: z.date({ required_error: "Please select a date and time." }),
   maxParticipants: z.coerce.number().min(2, "At least 2 players are needed."),
   skillLevel: z.string({ required_error: "Please select a skill level." }),
-  matchType: z.enum(["Friendly", "Competitive"], { required_error: "Please select a match type."}),
+  matchType: z.enum(["Friendly", "Competitive"]),
   requiredTags: z.array(z.string()).optional(),
   description: z.string().optional(),
   isPublic: z.boolean().default(true),
@@ -68,7 +66,7 @@ const sportsWithPositions: Record<string, string[]> = {
     "Snooker": ["Player"],
 };
 
-export function CreateMatchForm() {
+export function CreateCompetitiveMatchForm() {
   const router = useRouter();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -83,7 +81,7 @@ export function CreateMatchForm() {
       dateTime: undefined,
       maxParticipants: 2,
       skillLevel: "Intermediate",
-      matchType: "Friendly",
+      matchType: "Competitive",
       requiredTags: [],
       description: "",
       isPublic: true,
@@ -100,47 +98,15 @@ export function CreateMatchForm() {
       return;
     }
 
-    // If the match is competitive, redirect to confirmation page
-    if (values.matchType === 'Competitive') {
-      const params = new URLSearchParams();
-      Object.entries(values).forEach(([key, value]) => {
-        if (key === 'dateTime' && value instanceof Date) {
-          params.set(key, value.toISOString());
-        } else if (typeof value !== 'undefined') {
-          params.set(key, String(value));
-        }
-      });
-      router.push(`/create-match/confirm-points?${params.toString()}`);
-      return;
-    }
-
-    // Otherwise, create friendly match directly
-    try {
-      const matchCreationData = {
-          ...values,
-          dateTime: values.dateTime.toISOString(),
-      };
-      
-      const { matchId } = await createMatch(matchCreationData, user.uid);
-      
-      const confirmationParams = new URLSearchParams();
-      confirmationParams.set('isPrivate', (!values.isPublic).toString());
-      confirmationParams.set('sportName', values.sportName);
-      confirmationParams.set('matchId', matchId);
-
-      router.push(`/create-match/confirmation?${confirmationParams.toString()}`);
-
-    } catch (error) {
-        console.error("Failed to create friendly match:", error);
-        const errorMessage = error instanceof Error ? error.message : "There was a problem saving your match. Please try again.";
-        toast({
-            variant: "destructive",
-            title: "Error creating match",
-            description: errorMessage,
-        })
-    } finally {
-        setLoading(false);
-    }
+    const params = new URLSearchParams();
+    Object.entries(values).forEach(([key, value]) => {
+      if (key === 'dateTime' && value instanceof Date) {
+        params.set(key, value.toISOString());
+      } else if (typeof value !== 'undefined') {
+        params.set(key, String(value));
+      }
+    });
+    router.push(`/create-match/confirm-points?${params.toString()}`);
   }
 
   const handleTagToggle = (tag: string) => {
@@ -151,7 +117,8 @@ export function CreateMatchForm() {
 
   return (
     <Card>
-      <CardContent className="pt-6">
+        <CardContent className="pt-6">
+        <p className="text-sm text-muted-foreground mb-6">Create a high-stakes match. This will cost 250 MatchPoints and will be featured more prominently.</p>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <div className="grid md:grid-cols-2 gap-6">
@@ -306,42 +273,6 @@ export function CreateMatchForm() {
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="matchType"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel>Match Type</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className="flex flex-col space-y-1"
-                      disabled={loading}
-                    >
-                      <FormItem className="flex items-center space-x-3 space-y-0">
-                        <FormControl>
-                          <RadioGroupItem value="Friendly" />
-                        </FormControl>
-                        <FormLabel className="font-normal">
-                         Friendly - A casual game, no points required.
-                        </FormLabel>
-                      </FormItem>
-                      <FormItem className="flex items-center space-x-3 space-y-0">
-                        <FormControl>
-                          <RadioGroupItem value="Competitive" />
-                        </FormControl>
-                        <FormLabel className="font-normal">
-                          Competitive - Costs 250 MatchPoints to create.
-                        </FormLabel>
-                      </FormItem>
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             <div>
                 <FormLabel>Required Skill Tags (Optional)</FormLabel>
                 <FormDescription>Select tags to find players with specific skills.</FormDescription>
@@ -401,7 +332,7 @@ export function CreateMatchForm() {
                 </Button>
                 <Button type="submit" disabled={loading}>
                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {form.getValues('matchType') === 'Competitive' ? 'Proceed to Confirmation' : 'Create Friendly Match'}
+                    Proceed to Confirmation
                 </Button>
             </div>
           </form>
