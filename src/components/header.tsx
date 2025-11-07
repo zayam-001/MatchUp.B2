@@ -31,21 +31,22 @@ const NavLink = ({ href, children, onNavigate, disabled, showBadge = false }: { 
     const isActive = pathname === href;
 
     return (
-        <Link href={disabled ? '#' : href} passHref legacyBehavior>
-            <Button
-                variant={isActive ? 'secondary' : 'ghost'}
-                className="w-full justify-start text-base gap-2"
-                onClick={onNavigate}
-                disabled={disabled}
-            >
+        <Button
+            variant={isActive ? 'secondary' : 'ghost'}
+            className="w-full justify-start text-base gap-2"
+            onClick={onNavigate}
+            disabled={disabled}
+            asChild
+        >
+            <Link href={disabled ? '#' : href}>
                 <div className="flex justify-between items-center w-full">
                     <div className="flex items-center gap-2">
                         {children}
                     </div>
                     {showBadge && <Badge variant="destructive" className="h-5 w-5 p-0 flex items-center justify-center">!</Badge>}
                 </div>
-            </Button>
-        </Link>
+            </Link>
+        </Button>
     );
 };
 
