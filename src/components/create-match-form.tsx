@@ -291,8 +291,7 @@ export function CreateMatchForm() {
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select required skill level" />
-                      </Trigge
-                        r>
+                      </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {["All Levels", ...skillLevels].map((level) => (
