@@ -50,6 +50,7 @@ export interface Match {
     venue: string;
     court_no?: string;
     requiredTags?: string[];
+    requiredRoles?: Record<string, number>;
     description?: string;
     status: 'upcoming' | 'completed' | 'cancelled' | 'full' | 'active' | 'expired';
     maxParticipants: number;

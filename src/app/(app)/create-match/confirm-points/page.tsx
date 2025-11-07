@@ -35,6 +35,7 @@ function ConfirmPointsContent() {
         matchType: searchParams.get('matchType') as 'Friendly' | 'Competitive' || 'Friendly',
         isPublic: searchParams.get('isPublic') === 'true',
         description: searchParams.get('description') || '',
+        requiredRoles: JSON.parse(searchParams.get('requiredRoles') || '{}'),
     };
     
     useEffect(() => {

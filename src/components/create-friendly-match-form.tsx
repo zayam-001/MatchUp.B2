@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -39,31 +39,25 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { CITIES } from "@/lib/location-data";
 import { skillLevels, sportSkillTags } from "@/lib/onboarding-data";
+import { RoleSelector, sportsWithPositions } from "./role-selector";
 
 const formSchema = z.object({
   sportName: z.string({ required_error: "Please select a sport." }),
   location: z.enum(CITIES, { required_error: "Please select a city." }),
   venue: z.string().min(1, "Venue name is required."),
   dateTime: z.date({ required_error: "Please select a date and time." }),
-  maxParticipants: z.coerce.number().min(2, "At least 2 players are needed."),
+  requiredRoles: z.record(z.number()).refine(val => Object.values(val).some(num => num > 0), {
+    message: "You must require at least one player role."
+  }),
   skillLevel: z.string({ required_error: "Please select a skill level." }),
   matchType: z.enum(["Friendly", "Competitive"]),
   requiredTags: z.array(z.string()).optional(),
   description: z.string().optional(),
   isPublic: z.boolean().default(true),
-});
-
-const sportsWithPositions: Record<string, string[]> = {
-    "Football": ["Goalkeeper", "Defender", "Midfielder", "Forward"],
-    "Cricket": ["Batsman", "Bowler", "All-rounder", "Wicketkeeper"],
-    "Basketball": ["Point Guard", "Shooting Guard", "Small Forward", "Power Forward", "Center"],
-    "Padel": ["Player"],
-    "Tennis": ["Player"],
-    "Badminton": ["Player"],
-    "Table Tennis": ["Player"],
-    "Pickleball": ["Player"],
-    "Snooker": ["Player"],
-};
+}).transform(data => ({
+    ...data,
+    maxParticipants: Object.values(data.requiredRoles).reduce((acc, count) => acc + count, 1) // +1 for the creator
+}));
 
 export function CreateFriendlyMatchForm() {
   const router = useRouter();
@@ -78,7 +72,7 @@ export function CreateFriendlyMatchForm() {
       location: "Karachi",
       venue: "",
       dateTime: undefined,
-      maxParticipants: 2,
+      requiredRoles: { Player: 1 }, // Default for Padel (2 players total)
       skillLevel: "Intermediate",
       matchType: "Friendly",
       requiredTags: [],
@@ -88,6 +82,20 @@ export function CreateFriendlyMatchForm() {
   });
 
   const selectedSport = form.watch("sportName");
+
+  useEffect(() => {
+    // Reset roles when sport changes
+    const defaultRoles = sportsWithPositions[selectedSport] || [];
+    const initialRoles: Record<string, number> = {};
+    if (defaultRoles.length === 1 && defaultRoles[0] === 'Player') {
+        initialRoles['Player'] = 1; // For 1v1 sports like Padel
+    } else {
+        defaultRoles.forEach(role => {
+            initialRoles[role] = 0;
+        });
+    }
+    form.setValue('requiredRoles', initialRoles);
+}, [selectedSport, form]);
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
@@ -98,9 +106,11 @@ export function CreateFriendlyMatchForm() {
     }
 
     try {
+      const { maxParticipants, ...restOfValues } = values;
       const matchCreationData = {
-          ...values,
+          ...restOfValues,
           dateTime: values.dateTime.toISOString(),
+          maxParticipants: Object.values(values.requiredRoles).reduce((acc, count) => acc + count, 1),
       };
       
       const { matchId } = await createMatch(matchCreationData, user.uid);
@@ -196,73 +206,78 @@ export function CreateFriendlyMatchForm() {
                 </FormItem>
             )}/>
             
-            <div className="grid md:grid-cols-2 gap-6">
-                 <FormField
-                    control={form.control}
-                    name="dateTime"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                        <FormLabel>Date & Time</FormLabel>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                            <FormControl>
-                                <Button
-                                variant={"outline"}
-                                className={cn(
-                                    "pl-3 text-left font-normal",
-                                    !field.value && "text-muted-foreground"
-                                )}
-                                disabled={loading}
-                                >
-                                {field.value ? (
-                                    format(field.value, "PPPp")
-                                ) : (
-                                    <span>Pick a date and time</span>
-                                )}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                            </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                                mode="single"
-                                selected={field.value}
-                                onSelect={field.onChange}
-                                disabled={(date) => date < new Date(new Date().setHours(0,0,0,0)) }
-                                initialFocus
+            <FormField
+                control={form.control}
+                name="dateTime"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                    <FormLabel>Date & Time</FormLabel>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <FormControl>
+                            <Button
+                            variant={"outline"}
+                            className={cn(
+                                "pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                            )}
+                            disabled={loading}
+                            >
+                            {field.value ? (
+                                format(field.value, "PPPp")
+                            ) : (
+                                <span>Pick a date and time</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                        </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) => date < new Date(new Date().setHours(0,0,0,0)) }
+                            initialFocus
+                        />
+                        <div className="p-3 border-t border-border">
+                            <input 
+                                type="time"
+                                className="w-full bg-transparent border-input p-1 rounded-md"
+                                value={field.value ? format(field.value, "HH:mm") : ""}
+                                onChange={(e) => {
+                                    const newTime = e.target.value;
+                                    const oldDate = field.value || new Date();
+                                    const [hours, minutes] = newTime.split(':');
+                                    oldDate.setHours(parseInt(hours), parseInt(minutes));
+                                    field.onChange(new Date(oldDate));
+                                }}
                             />
-                            <div className="p-3 border-t border-border">
-                                <input 
-                                    type="time"
-                                    className="w-full bg-transparent border-input p-1 rounded-md"
-                                    value={field.value ? format(field.value, "HH:mm") : ""}
-                                    onChange={(e) => {
-                                        const newTime = e.target.value;
-                                        const oldDate = field.value || new Date();
-                                        const [hours, minutes] = newTime.split(':');
-                                        oldDate.setHours(parseInt(hours), parseInt(minutes));
-                                        field.onChange(new Date(oldDate));
-                                    }}
-                                />
-                            </div>
-                            </PopoverContent>
-                        </Popover>
+                        </div>
+                        </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
+
+            <FormField
+                control={form.control}
+                name="requiredRoles"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Player Roles Needed</FormLabel>
+                        <FormDescription>Specify the positions you need to fill. You are automatically included as the creator.</FormDescription>
+                        <RoleSelector
+                            sport={selectedSport}
+                            roles={field.value}
+                            onRolesChange={field.onChange}
+                            disabled={loading}
+                        />
                         <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                <FormField
-                    control={form.control}
-                    name="maxParticipants"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Number of Players</FormLabel>
-                            <FormControl><Input type="number" {...field} disabled={loading}/></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-            </div>
+                    </FormItem>
+                )}
+            />
             
             <FormField
               control={form.control}
