@@ -18,6 +18,7 @@ export const sportsList: {name: string, icon: ComponentType<any>}[] = [
     { name: 'Cycling', icon: Bike },
     { name: 'Football', icon: Disc },
     { name: 'Golf', icon: GolfIcon },
+    { name: 'Hockey', icon: Disc },
     { name: 'Padel', icon: PadelIcon },
     { name: 'Parasports', icon: ParasportsIcon },
     { name: 'Snooker', icon: Disc },
@@ -46,9 +47,20 @@ export const sportSkillTags: Record<string, string[]> = {
     'Football': ['Clinical Finisher', 'Playmaker', 'Solid Defender', 'Speedy Winger', 'Workhorse Midfielder', 'Goalkeeping Expert'],
     'Basketball': ['3-Point Shooter', 'Strong Rebounder', 'Playmaker Guard', 'Lockdown Defender', 'Post-up Player'],
     'Badminton': ['Clear', 'Drop Shot', 'Smash', 'Drive', 'Serve', 'Footwork', 'Net Play'],
+    'Hockey': ['Drag-flick', 'Dribbling', 'Tackling', 'Passing', 'Shooting'],
     'Default': ['Good Attitude', 'Punctual', 'Team Player', 'Skilled', 'Competitive', 'Friendly'],
 };
 
 
-
-
+export const sportsWithPositions: Record<string, string[]> = {
+    "Football": ["Goalkeeper", "Defender", "Midfielder", "Forward"],
+    "Hockey": ["Goalkeeper", "Defender", "Midfielder", "Forward"],
+    "Cricket": ["Batsman", "Bowler", "All-rounder", "Wicketkeeper"],
+    "Basketball": ["Point Guard", "Shooting Guard", "Small Forward", "Power Forward", "Center"],
+    "Padel": ["Player"],
+    "Tennis": ["Player"],
+    "Badminton": ["Player"],
+    "Table Tennis": ["Player"],
+    "Pickleball": ["Player"],
+    "Snooker": ["Player"],
+};

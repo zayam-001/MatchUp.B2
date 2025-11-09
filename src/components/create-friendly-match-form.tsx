@@ -38,8 +38,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { CITIES } from "@/lib/location-data";
-import { skillLevels, sportSkillTags } from "@/lib/onboarding-data";
-import { RoleSelector, sportsWithPositions } from "./role-selector";
+import { skillLevels, sportSkillTags, sportsWithPositions } from "@/lib/onboarding-data";
+import { RoleSelector } from "./role-selector";
+import { Separator } from "./ui/separator";
 
 const formSchema = z.object({
   sportName: z.string({ required_error: "Please select a sport." }),
@@ -82,6 +83,10 @@ export function CreateFriendlyMatchForm() {
   });
 
   const selectedSport = form.watch("sportName");
+  const requiredRoles = form.watch("requiredRoles");
+  const totalPlayers = React.useMemo(() => {
+    return Object.values(requiredRoles).reduce((acc, count) => acc + count, 1);
+  }, [requiredRoles]);
 
   useEffect(() => {
     // Reset roles when sport changes
@@ -147,31 +152,61 @@ export function CreateFriendlyMatchForm() {
         <p className="text-sm text-muted-foreground mb-6">Create a casual match for fun. No MatchPoints required.</p>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <div className="grid md:grid-cols-2 gap-6">
-                <FormField
-                  control={form.control}
-                  name="sportName"
-                  render={({ field }) => (
+            <FormField
+              control={form.control}
+              name="sportName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Select Sport</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={loading}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a sport" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {Object.keys(sportsWithPositions).map((sport) => (
+                        <SelectItem key={sport} value={sport}>
+                          {sport}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+                control={form.control}
+                name="requiredRoles"
+                render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Sport</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value} disabled={loading}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a sport" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {Object.keys(sportsWithPositions).map((sport) => (
-                            <SelectItem key={sport} value={sport}>
-                              {sport}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
+                        <FormLabel>Required Players</FormLabel>
+                        <RoleSelector
+                            sport={selectedSport}
+                            roles={field.value}
+                            onRolesChange={field.onChange}
+                            disabled={loading}
+                        />
+                         <div className="text-sm font-medium text-muted-foreground pt-2">
+                            Total players: {totalPlayers}
+                        </div>
+                        <FormMessage />
                     </FormItem>
-                  )}
-                />
+                )}
+            />
+
+            <Separator />
+
+            <div className="grid md:grid-cols-2 gap-6">
+                <FormField control={form.control} name="venue" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Venue Name</FormLabel>
+                        <FormControl><Input placeholder="e.g., City Sports Complex" {...field} disabled={loading}/></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}/>
                 <FormField
                   control={form.control}
                   name="location"
@@ -197,14 +232,6 @@ export function CreateFriendlyMatchForm() {
                   )}
                 />
             </div>
-            
-            <FormField control={form.control} name="venue" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Venue Name</FormLabel>
-                    <FormControl><Input placeholder="e.g., City Sports Complex" {...field} disabled={loading}/></FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}/>
             
             <FormField
                 control={form.control}
@@ -257,24 +284,6 @@ export function CreateFriendlyMatchForm() {
                         </PopoverContent>
                     </Popover>
                     <FormMessage />
-                    </FormItem>
-                )}
-            />
-
-            <FormField
-                control={form.control}
-                name="requiredRoles"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Player Roles Needed</FormLabel>
-                        <FormDescription>Specify the positions you need to fill. You are automatically included as the creator.</FormDescription>
-                        <RoleSelector
-                            sport={selectedSport}
-                            roles={field.value}
-                            onRolesChange={field.onChange}
-                            disabled={loading}
-                        />
-                        <FormMessage />
                     </FormItem>
                 )}
             />
