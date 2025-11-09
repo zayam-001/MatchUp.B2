@@ -85,14 +85,7 @@ export function CreateCompetitiveMatchForm() {
     if (values.description) params.set('description', values.description);
     if (values.requiredSkillTags) params.set('requiredSkillTags', JSON.stringify(values.requiredSkillTags));
 
-    // For competitive matches, we still need date/time/venue for the points confirmation page
-    // This part of the flow needs to be reconciled with the 3-step process.
-    // For now, let's add dummy data before moving to the points page.
-    params.set('venue', 'TBD');
-    params.set('location', 'TBD');
-    params.set('dateTime', new Date().toISOString());
-
-    router.push(`/create-match/confirm-points?${params.toString()}`);
+    router.push(`/create-match/select-venue?${params.toString()}`);
   }
 
   return (
@@ -240,7 +233,7 @@ export function CreateCompetitiveMatchForm() {
             <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>Cancel</Button>
             <Button type="submit" disabled={loading}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Next: Confirm Points
+                Next: Select Venue
             </Button>
         </div>
       </form>
