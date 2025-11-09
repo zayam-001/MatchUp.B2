@@ -80,19 +80,8 @@ export function CreateFriendlyMatchForm() {
     });
     
     if (values.description) params.set('description', values.description);
-
-    const directConfirmation = true; // For now, friendly matches go to confirmation.
-
-    if (directConfirmation) {
-        // This is a temporary measure. We will add a venue step later.
-        // We'll pass some dummy data for now.
-        params.set('venue', 'Any Location');
-        params.set('location', 'Karachi');
-        params.set('dateTime', new Date().toISOString());
-        router.push(`/create-match/confirmation?${params.toString()}`);
-    } else {
-        router.push(`/create-match/select-venue?${params.toString()}`);
-    }
+    
+    router.push(`/create-match/select-venue?${params.toString()}`);
   }
 
   return (
@@ -210,7 +199,7 @@ export function CreateFriendlyMatchForm() {
             <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>Cancel</Button>
             <Button type="submit" disabled={loading}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Create Friendly Match
+                Next: Select Venue
             </Button>
         </div>
       </form>
