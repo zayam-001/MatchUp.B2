@@ -24,8 +24,8 @@ function PaymentPageContent() {
 
     // Reconstruct the match details from search params
     const matchDetails = {
-        sport: searchParams.get('sport') || '',
-        date: searchParams.get('date') || new Date().toISOString(),
+        sportName: searchParams.get('sport') || '',
+        dateTime: searchParams.get('date') || new Date().toISOString(),
         time: searchParams.get('time') || '',
         duration: Number(searchParams.get('duration')) || 90,
         venue: searchParams.get('venueName') || '',
@@ -34,14 +34,18 @@ function PaymentPageContent() {
         matchType: searchParams.get('matchType') as 'public' | 'private' || 'public',
         skillLevel: searchParams.get('skillLevel') as Match['skillLevel'] || 'All Levels',
         maxParticipants: Number(searchParams.get('maxParticipants')) || 2,
-        city: searchParams.get('city') || '',
+        location: searchParams.get('city') || '',
     };
     
     useEffect(() => {
         if (matchDetails.date) {
-            setFormattedDate(format(new Date(matchDetails.date), 'EEEE, d MMMM yyyy'));
+            const date = new Date(matchDetails.date);
+            const [hours, minutes] = matchDetails.time.split(':');
+            date.setHours(parseInt(hours));
+            date.setMinutes(parseInt(minutes));
+            setFormattedDate(format(date, 'EEEE, d MMMM yyyy, p'));
         }
-    }, [matchDetails.date]);
+    }, [matchDetails.date, matchDetails.time]);
 
 
     const totalCost = (matchDetails.pricePerHour || 0) * (matchDetails.duration / 60);
@@ -60,18 +64,23 @@ function PaymentPageContent() {
         }
 
         try {
+            const date = new Date(matchDetails.date);
+            const [hours, minutes] = matchDetails.time.split(':');
+            date.setHours(parseInt(hours));
+            date.setMinutes(parseInt(minutes));
+
             // The data passed to createMatch must match the Omit type
             const matchCreationData = {
                 ...matchDetails,
-                venueId: searchParams.get('venueId') || '',
-                courtId: searchParams.get('courtId') || '',
+                dateTime: date.toISOString(),
+                isPublic: matchDetails.matchType === 'public',
             };
 
             const { matchId } = await createMatch(matchCreationData, user.uid);
             
             const confirmationParams = new URLSearchParams();
-            confirmationParams.set('matchType', matchDetails.matchType || 'public');
-            confirmationParams.set('sport', matchDetails.sport);
+            confirmationParams.set('isPrivate', (matchDetails.matchType !== 'public').toString());
+            confirmationParams.set('sportName', matchDetails.sportName);
             confirmationParams.set('matchId', matchId);
 
             router.push(`/create-match/confirmation?${confirmationParams.toString()}`);
@@ -91,7 +100,7 @@ function PaymentPageContent() {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold font-headline">Confirm & Pay</h1>
+                    <h1 className="text-3xl font-bold font-headline">Confirm & Pay (Step 3 of 3)</h1>
                     <p className="text-muted-foreground">Finalize your booking by completing the payment.</p>
                 </div>
                  <Button variant="outline" onClick={() => router.back()}>
@@ -109,7 +118,7 @@ function PaymentPageContent() {
                             <div className="flex items-center gap-3">
                                 <Tag className="h-5 w-5 text-primary" />
                                 <div>
-                                    <p className="font-semibold">{matchDetails.sport}</p>
+                                    <p className="font-semibold">{matchDetails.sportName}</p>
                                     <p className="text-muted-foreground">{matchDetails.matchType === 'public' ? 'Public Match' : 'Private Match'}</p>
                                 </div>
                             </div>
@@ -133,7 +142,7 @@ function PaymentPageContent() {
                              <div className="flex items-center gap-3">
                                 <Clock className="h-5 w-5 text-primary" />
                                 <div>
-                                    <p className="font-semibold">{matchDetails.time} ({matchDetails.duration} mins)</p>
+                                    <p className="font-semibold">{matchDetails.duration} mins</p>
                                 </div>
                             </div>
 

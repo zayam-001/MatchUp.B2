@@ -50,7 +50,7 @@ function VenueSelector() {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold font-headline">Select a Venue</h1>
+                    <h1 className="text-3xl font-bold font-headline">Select a Venue (Step 2 of 3)</h1>
                     <p className="text-muted-foreground">Here are the top AI-powered suggestions for your {matchDetails.sport} match.</p>
                 </div>
                 <Button variant="outline" onClick={() => router.back()}>

@@ -45,7 +45,7 @@ export interface Match {
     per_player_share?: number;
     skillLevel: string;
     isPublic: boolean;
-    matchType: 'Friendly' | 'Competitive';
+    matchType: 'public' | 'private';
     createdAt?: any; // serverTimestamp
     venue: string;
     court_no?: string;

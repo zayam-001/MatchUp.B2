@@ -14,7 +14,7 @@ export const venues: Venue[] = [
       { id: 'isc-tennis-1', name: 'Tennis Court A', pricePerHour: 2500 },
       { id: 'isc-tt-1', name: 'Table Tennis Hall', pricePerHour: 1000 },
     ],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://i.ibb.co/LQrLz87/darius-soodmand-d-S-Tmv-D-I0-A-unsplash.jpg',
     imageHint: 'sports complex',
   },
   {
@@ -28,7 +28,7 @@ export const venues: Venue[] = [
       { id: 'arena-futsal-1', name: 'Futsal Pitch 1', pricePerHour: 5000 },
       { id: 'arena-cricket-1', name: 'Indoor Net 1', pricePerHour: 4000 },
     ],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://i.ibb.co/G0sJdvZ/noah-guel-8-So-Vb-C5h-PA-unsplash.jpg',
     imageHint: 'futsal pitch',
   },
   // Karachi Venues
@@ -43,7 +43,7 @@ export const venues: Venue[] = [
       { id: 'kpc-padel-1', name: 'Center Court', pricePerHour: 3500 },
       { id: 'kpc-pickle-1', name: 'Pickleball Court', pricePerHour: 2000 },
     ],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://i.ibb.co/VvZg3dM/valerie-yermolaieva-Vb-AEJ2h-S-HE-unsplash.jpg',
     imageHint: 'padel court',
   },
   {
@@ -57,7 +57,7 @@ export const venues: Venue[] = [
         { id: 'us-football-1', name: 'Main Pitch', pricePerHour: 6000 },
         { id: 'us-cricket-1', name: 'Net Practice A', pricePerHour: 3000 },
     ],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://i.ibb.co/hR08G9B/izuddin-helmi-adnan-Kj-A-kx-M-OODw-unsplash.jpg',
     imageHint: 'football stadium',
   },
   // Lahore Venues
@@ -72,7 +72,7 @@ export const venues: Venue[] = [
         { id: 'lg-tennis-1', name: 'Clay Court 1', pricePerHour: 2800 },
         { id: 'lg-snooker-1', name: 'Billiards Room', pricePerHour: 1500 },
     ],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://i.ibb.co/zX52W49/aditya-joshi-t-K4-Tf-L-P2-A-unsplash.jpg',
     imageHint: 'tennis court',
   },
    {
@@ -86,7 +86,7 @@ export const venues: Venue[] = [
         { id: 'mtp-padel-1', name: 'Court Alpha', pricePerHour: 3200 },
         { id: 'mtp-padel-2', name: 'Court Beta', pricePerHour: 3200 },
     ],
-    imageUrl: 'https://placehold.co/600x400.png',
+    imageUrl: 'https://i.ibb.co/yQyXWfD/andy-wod-N-i-T1i-R3o-unsplash.jpg',
     imageHint: 'padel tennis',
   },
 ];
