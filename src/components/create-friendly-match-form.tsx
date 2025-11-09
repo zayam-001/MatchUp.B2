@@ -6,8 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
-import { Calendar as CalendarIcon, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "@/context/auth-provider";
 import { useToast } from "@/hooks/use-toast";
 
@@ -21,9 +20,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import {
   Select,
   SelectContent,
@@ -31,22 +27,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { CITIES } from "@/lib/location-data";
-import { Switch } from "@/components/ui/switch";
 import { sportsList, skillLevels } from '@/lib/onboarding-data';
-import { Badge } from "./ui/badge";
 import { Textarea } from "./ui/textarea";
 import { RoleSelector } from "./role-selector";
+import { Checkbox } from "./ui/checkbox";
 
 const formSchema = z.object({
   sport: z.string({ required_error: "Please select a sport." }),
-  venueName: z.string().min(1, "Venue name is required."),
-  city: z.enum(CITIES, { required_error: "Please select a city." }),
-  date: z.date({ required_error: "A date is required." }),
-  time: z.string().min(1, "A time is required."),
   skillLevel: z.string({ required_error: "Please select a skill level." }),
-  requiredSkillTags: z.array(z.string()).optional(),
   requiredRoles: z.record(z.number()).default({}),
   description: z.string().optional(),
   isPublic: z.boolean().default(true),
@@ -64,9 +52,6 @@ export function CreateFriendlyMatchForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       sport: "Padel",
-      city: "Karachi",
-      date: new Date(),
-      time: "18:00",
       skillLevel: "Intermediate",
       requiredRoles: { Player: 1 },
       isPublic: true,
@@ -87,20 +72,27 @@ export function CreateFriendlyMatchForm() {
 
     const params = new URLSearchParams({
         sportName: values.sport,
-        location: values.city,
-        dateTime: `${format(values.date, 'yyyy-MM-dd')}T${values.time}`,
         skillLevel: values.skillLevel,
         isPublic: String(values.isPublic),
         requiredRoles: JSON.stringify(values.requiredRoles),
         maxParticipants: String(totalPlayers + 1), // +1 for the creator
         matchType: "Friendly",
-        venue: values.venueName,
     });
     
     if (values.description) params.set('description', values.description);
-    if (values.requiredSkillTags) params.set('requiredSkillTags', JSON.stringify(values.requiredSkillTags));
 
-    router.push(`/create-match/confirmation?${params.toString()}`);
+    const directConfirmation = true; // For now, friendly matches go to confirmation.
+
+    if (directConfirmation) {
+        // This is a temporary measure. We will add a venue step later.
+        // We'll pass some dummy data for now.
+        params.set('venue', 'Any Location');
+        params.set('location', 'Karachi');
+        params.set('dateTime', new Date().toISOString());
+        router.push(`/create-match/confirmation?${params.toString()}`);
+    } else {
+        router.push(`/create-match/select-venue?${params.toString()}`);
+    }
   }
 
   return (
@@ -156,87 +148,6 @@ export function CreateFriendlyMatchForm() {
 
         <FormField
             control={form.control}
-            name="venueName"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Venue Name</FormLabel>
-                    <FormControl><Input placeholder="e.g., The Padel Court DHA" {...field} disabled={loading}/></FormControl>
-                    <FormMessage/>
-                </FormItem>
-            )}
-        />
-        
-        <div className="grid md:grid-cols-2 gap-4">
-            <FormField
-            control={form.control}
-            name="city"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>City</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value} disabled={loading}>
-                    <FormControl>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select a city" />
-                    </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                    {CITIES.map((city) => (
-                        <SelectItem key={city} value={city}>
-                        {city}
-                        </SelectItem>
-                    ))}
-                    </SelectContent>
-                </Select>
-                <FormMessage />
-                </FormItem>
-            )}
-            />
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="date"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Date & Time</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                        disabled={loading}
-                      >
-                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))} initialFocus />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="time"
-            render={({ field }) => (
-              <FormItem className="flex flex-col justify-end">
-                <FormControl>
-                  <Input type="time" {...field} disabled={loading} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <FormField
-            control={form.control}
             name="skillLevel"
             render={({ field }) => (
             <FormItem>
@@ -275,16 +186,22 @@ export function CreateFriendlyMatchForm() {
           control={form.control}
           name="isPublic"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-              <div className="space-y-0.5">
-                <FormLabel className="text-base">Public Match</FormLabel>
+            <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+              <FormControl>
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  disabled={loading}
+                />
+              </FormControl>
+              <div className="space-y-1 leading-none">
+                <FormLabel>
+                  Public Match
+                </FormLabel>
                 <FormDescription>
                   Make the match visible to everyone on the "Join Match" page.
                 </FormDescription>
               </div>
-              <FormControl>
-                <Switch checked={field.value} onCheckedChange={field.onChange} disabled={loading} />
-              </FormControl>
             </FormItem>
           )}
         />
@@ -293,7 +210,7 @@ export function CreateFriendlyMatchForm() {
             <Button type="button" variant="outline" onClick={() => router.back()} disabled={loading}>Cancel</Button>
             <Button type="submit" disabled={loading}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Next: Select Venue
+                Create Friendly Match
             </Button>
         </div>
       </form>
