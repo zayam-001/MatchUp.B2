@@ -100,7 +100,6 @@ export function Header({ onOpenSuggestions }: HeaderProps) {
 
   const menuItems = [
     { href: '/dashboard', label: 'Dashboard', icon: <Home /> },
-    { href: '/create-match', label: 'Find a Teammate', icon: <UserPlus />, disabled: hasPendingReviews },
     { href: '/join-match', label: 'Find a Team', icon: <Users /> },
     { href: '/my-matches', label: 'My Matches', icon: <Calendar /> },
   ];
