@@ -118,6 +118,33 @@ export async function runSuggestVenues(sport: string, city: string): Promise<Ven
 }
 
 export async function runZenixChat(query: string): Promise<string> {
-    const result = await zenixChat(query);
-    return result;
+    const zenixAgentUrl = 'https://zenix-ai-sports-agent-137240340851.us-west1.run.app/';
+    try {
+        const response = await fetch(zenixAgentUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ prompt: query }),
+        });
+
+        if (!response.ok) {
+            const errorBody = await response.text();
+            console.error('Zenix agent error response:', errorBody);
+            throw new Error(`Zenix agent returned an error: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        
+        // Assuming the agent returns a JSON object with a "response" field
+        if (data && typeof data.response === 'string') {
+            return data.response;
+        } else {
+            // Fallback for unexpected response structure
+            return JSON.stringify(data);
+        }
+    } catch (error) {
+        console.error('Failed to fetch from Zenix agent:', error);
+        throw new Error('Could not connect to the Zenix AI agent.');
+    }
 }
