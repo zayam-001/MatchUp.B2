@@ -6,6 +6,7 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "site": "matchup-com-pk",
     "source": ".",
     "ignore": [
       "firebase.json",
