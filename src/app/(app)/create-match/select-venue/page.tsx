@@ -7,7 +7,7 @@ import { runSuggestVenues } from '@/actions/ai-actions';
 import type { Venue } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, MapPin } from 'lucide-react';
 import VenueSuggestionCard from '@/components/venue-suggestion-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -20,7 +20,7 @@ function VenueSelector() {
     const [venues, setVenues] = useState<Venue[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [manualVenue, setManualVenue] = useState({ name: '', location: '' });
+    const [manualVenue, setManualVenue] = useState({ name: '', location: '', pin: '' });
 
     const matchDetails = {
         sport: searchParams.get('sport') || '',
@@ -66,6 +66,8 @@ function VenueSelector() {
             ...matchDetails,
             venue: manualVenue.name,
             location: manualVenue.location,
+            // We can pass the pin location along as well, though it's not used yet
+            pin: manualVenue.pin, 
         });
 
         router.push(`/create-match/confirm-points?${params.toString()}`);
@@ -152,6 +154,19 @@ function VenueSelector() {
                                     value={manualVenue.location}
                                     onChange={(e) => setManualVenue(prev => ({...prev, location: e.target.value}))}
                                 />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="manual-venue-pin">PIN Location (Optional)</Label>
+                                <div className="relative">
+                                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input 
+                                        id="manual-venue-pin" 
+                                        className="pl-9"
+                                        placeholder="Paste Google Maps link or coordinates"
+                                        value={manualVenue.pin}
+                                        onChange={(e) => setManualVenue(prev => ({...prev, pin: e.target.value}))}
+                                    />
+                                </div>
                             </div>
                             <Button className="w-full" onClick={handleManualSubmit}>Next: Confirm Details</Button>
                         </CardContent>
