@@ -18,13 +18,18 @@ function VenueSelector() {
     const [error, setError] = useState<string | null>(null);
 
     const matchDetails = {
-        sport: searchParams.get('sport') || '',
+        sport: searchParams.get('sportName') || '',
         city: searchParams.get('city') || '',
         date: searchParams.get('date') || '',
         time: searchParams.get('time') || '',
         duration: searchParams.get('duration') || '90',
         pmsEnabled: searchParams.get('pmsEnabled') === 'true',
         matchType: searchParams.get('matchType') || 'public',
+        skillLevel: searchParams.get('skillLevel') || 'All Levels',
+        isPublic: searchParams.get('isPublic') === 'true',
+        description: searchParams.get('description') || '',
+        requiredRoles: JSON.parse(searchParams.get('requiredRoles') || '{}'),
+        maxParticipants: searchParams.get('maxParticipants') || '2',
     };
 
     useEffect(() => {

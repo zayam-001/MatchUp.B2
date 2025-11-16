@@ -20,13 +20,21 @@ export default function VenueSuggestionCard({ venue, matchDetails }: VenueSugges
     const handleSelectVenue = (courtId: string, courtName: string, pricePerHour: number) => {
         const params = new URLSearchParams({
             ...matchDetails,
+            sportName: matchDetails.sport, // Pass sportName correctly
             venueId: venue.id,
             venueName: venue.name,
             courtId,
             courtName,
             pricePerHour: String(pricePerHour),
+            city: venue.city,
         });
-        router.push(`/create-match/payment?${params.toString()}`);
+
+        // Determine next step based on match type
+        if (matchDetails.matchType === 'Competitive') {
+            router.push(`/create-match/confirm-points?${params.toString()}`);
+        } else {
+            router.push(`/create-match/payment?${params.toString()}`);
+        }
     };
 
     return (
