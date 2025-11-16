@@ -34,25 +34,25 @@ const isAdminPage = (pathname: string) => pathname.startsWith('/admin');
 
 const SUPPRESSED_ERRORS = ['ResizeObserver loop limit exceeded', 'MetaMask'];
 
+// Suppress specific console errors from appearing in the development console.
+// This is placed at the module level to run as early as possible.
+if (typeof window !== 'undefined') {
+    const originalError = console.error;
+    console.error = (...args) => {
+        if (typeof args[0] === 'string' && SUPPRESSED_ERRORS.some((err) => args[0].includes(err))) {
+            return;
+        }
+        originalError(...args);
+    };
+}
+
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = React.useState<User | null>(null);
     const [userProfile, setUserProfile] = React.useState<UserProfile | null>(null);
     const [loading, setLoading] = React.useState(true);
     const router = useRouter();
     const pathname = usePathname();
-
-    React.useEffect(() => {
-        const originalError = console.error;
-        console.error = (...args) => {
-            if (typeof args[0] === 'string' && SUPPRESSED_ERRORS.some((err) => args[0].includes(err))) {
-                return;
-            }
-            originalError(...args);
-        };
-        return () => {
-            console.error = originalError;
-        };
-    }, []);
 
     React.useEffect(() => {
         if (!isFirebaseConfigured) {
