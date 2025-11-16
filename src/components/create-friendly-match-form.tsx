@@ -6,9 +6,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { CalendarIcon, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/auth-provider";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,13 +29,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 import { sportsList, skillLevels } from '@/lib/onboarding-data';
+import { CITIES } from "@/lib/location-data";
 import { Textarea } from "./ui/textarea";
 import { RoleSelector } from "./role-selector";
 import { Checkbox } from "./ui/checkbox";
 
 const formSchema = z.object({
-  sport: z.string({ required_error: "Please select a sport." }),
+  sportName: z.string({ required_error: "Please select a sport." }),
+  city: z.string({ required_error: "Please select a city." }),
+  date: z.date({ required_error: "Please select a date." }),
+  time: z.string({ required_error: "Please select a time." }),
   skillLevel: z.string({ required_error: "Please select a skill level." }),
   requiredRoles: z.record(z.number()).default({}),
   description: z.string().optional(),
@@ -51,14 +60,16 @@ export function CreateFriendlyMatchForm() {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      sport: "Padel",
+      sportName: "Padel",
+      city: "Karachi",
+      time: "17:00",
       skillLevel: "Intermediate",
       requiredRoles: { Player: 1 },
       isPublic: true,
     },
   });
 
-  const selectedSport = form.watch("sport");
+  const selectedSport = form.watch("sportName");
 
   function onSubmit(values: FormValues) {
     setLoading(true);
@@ -71,7 +82,10 @@ export function CreateFriendlyMatchForm() {
     const totalPlayers = Object.values(values.requiredRoles).reduce((acc, count) => acc + count, 0);
 
     const params = new URLSearchParams({
-        sportName: values.sport,
+        sportName: values.sportName,
+        city: values.city,
+        date: values.date.toISOString(),
+        time: values.time,
         skillLevel: values.skillLevel,
         isPublic: String(values.isPublic),
         requiredRoles: JSON.stringify(values.requiredRoles),
@@ -87,33 +101,105 @@ export function CreateFriendlyMatchForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="sport"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Select Sport</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value} disabled={loading}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a sport" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {sportsList.map((sport) => (
-                    <SelectItem key={sport.name} value={sport.name}>
-                      <div className="flex items-center gap-2">
-                        <sport.icon className="h-4 w-4" />
-                        {sport.name}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="sportName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Select Sport</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value} disabled={loading}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a sport" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {sportsList.map((sport) => (
+                      <SelectItem key={sport.name} value={sport.name}>
+                        <div className="flex items-center gap-2">
+                          <sport.icon className="h-4 w-4" />
+                          {sport.name}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="city"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>City</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value} disabled={loading}>
+                    <FormControl>
+                    <SelectTrigger><SelectValue placeholder="Select a city" /></SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                        {CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+                <FormMessage />
+                </FormItem>
+            )}
+           />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                    <FormLabel>Date</FormLabel>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <FormControl>
+                            <Button
+                            variant={"outline"}
+                            className={cn(
+                                "pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                            )}
+                            disabled={loading}
+                            >
+                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                        </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) => date < new Date() || date > new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)}
+                            initialFocus
+                        />
+                        </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
+             <FormField
+                control={form.control}
+                name="time"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Time</FormLabel>
+                        <FormControl>
+                           <Input type="time" {...field} disabled={loading} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+        </div>
         
         <FormField
           control={form.control}
