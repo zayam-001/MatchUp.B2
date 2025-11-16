@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -6,7 +7,7 @@ import type { Venue } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Star, MapPin, BadgeDollarSign } from 'lucide-react';
+import { Star, MapPin, Check } from 'lucide-react';
 import { Separator } from './ui/separator';
 
 interface VenueSuggestionCardProps {
@@ -17,24 +18,14 @@ interface VenueSuggestionCardProps {
 export default function VenueSuggestionCard({ venue, matchDetails }: VenueSuggestionCardProps) {
     const router = useRouter();
 
-    const handleSelectVenue = (courtId: string, courtName: string, pricePerHour: number) => {
+    const handleSelectVenue = () => {
         const params = new URLSearchParams({
             ...matchDetails,
-            sportName: matchDetails.sport, // Pass sportName correctly
-            venueId: venue.id,
-            venueName: venue.name,
-            courtId,
-            courtName,
-            pricePerHour: String(pricePerHour),
-            city: venue.city,
+            venue: venue.name,
+            location: `${venue.area}, ${venue.city}`, // Combine area and city for a full location
         });
 
-        // Determine next step based on match type
-        if (matchDetails.matchType === 'Competitive') {
-            router.push(`/create-match/confirm-points?${params.toString()}`);
-        } else {
-            router.push(`/create-match/payment?${params.toString()}`);
-        }
+        router.push(`/create-match/confirm-points?${params.toString()}`);
     };
 
     return (
@@ -54,23 +45,11 @@ export default function VenueSuggestionCard({ venue, matchDetails }: VenueSugges
                     </Badge>
                 </CardDescription>
             </CardHeader>
-            <CardContent className="flex-grow flex flex-col justify-between">
-                <div>
-                    <h4 className="font-semibold mb-2 text-sm">Available Courts:</h4>
-                    <div className="space-y-2">
-                        {venue.courts.filter(c => venue.sports.includes(matchDetails.sport)).map(court => (
-                             <div key={court.id}>
-                                <div className="flex justify-between items-center gap-2">
-                                    <p className="text-sm">{court.name}</p>
-                                    <Button size="sm" onClick={() => handleSelectVenue(court.id, court.name, court.pricePerHour)}>
-                                        <BadgeDollarSign className="mr-2 h-4 w-4" />
-                                        {(court.pricePerHour * (matchDetails.duration / 60)).toLocaleString()} - Select
-                                    </Button>
-                                </div>
-                             </div>
-                        ))}
-                    </div>
-                </div>
+            <CardContent className="flex-grow flex flex-col justify-end">
+                 <Button className="w-full" onClick={handleSelectVenue}>
+                    <Check className="mr-2 h-4 w-4" />
+                    Select this Venue
+                </Button>
             </CardContent>
         </Card>
     );
