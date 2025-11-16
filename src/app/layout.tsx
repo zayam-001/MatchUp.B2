@@ -9,18 +9,6 @@ export const metadata: Metadata = {
   description: 'Find your next match.',
 };
 
-const SUPPRESSED_ERRORS = ['ResizeObserver loop limit exceeded', 'MetaMask'];
-
-if (typeof window !== 'undefined') {
-  const originalError = console.error;
-  console.error = (...args) => {
-    if (typeof args[0] === 'string' && SUPPRESSED_ERRORS.some((err) => args[0].includes(err))) {
-      return;
-    }
-    originalError(...args);
-  };
-}
-
 export default function RootLayout({
   children,
 }: Readonly<{

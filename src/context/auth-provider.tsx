@@ -25,10 +25,14 @@ export function useAuth() {
     return React.useContext(AuthContext);
 }
 
+const ADMIN_EMAIL = "Admin@matchupwellness.com";
 const AUTH_PAGES = ['/login', '/signup'];
 const PUBLIC_PAGES = ['/'];
 const isAuthPage = (pathname: string) => AUTH_PAGES.includes(pathname);
 const isPublicPage = (pathname: string) => PUBLIC_PAGES.includes(pathname) || isAuthPage(pathname);
+const isAdminPage = (pathname: string) => pathname.startsWith('/admin');
+
+const SUPPRESSED_ERRORS = ['ResizeObserver loop limit exceeded', 'MetaMask'];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = React.useState<User | null>(null);
@@ -36,6 +40,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = React.useState(true);
     const router = useRouter();
     const pathname = usePathname();
+
+    React.useEffect(() => {
+        const originalError = console.error;
+        console.error = (...args) => {
+            if (typeof args[0] === 'string' && SUPPRESSED_ERRORS.some((err) => args[0].includes(err))) {
+                return;
+            }
+            originalError(...args);
+        };
+        return () => {
+            console.error = originalError;
+        };
+    }, []);
 
     React.useEffect(() => {
         if (!isFirebaseConfigured) {
@@ -49,56 +66,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const unsubscribeAuth = onAuthStateChanged(auth, async (authUser) => {
             if (authUser) {
                 setUser(authUser);
-                const profileDocRef = doc(db, 'users', authUser.uid);
-                
-                // Fetch profile once to decide where to route
-                try {
-                    const profileSnap = await getDoc(profileDocRef);
-                    const profileData = profileSnap.exists() ? { id: profileSnap.id, ...profileSnap.data() } as UserProfile : null;
-                    setUserProfile(profileData);
 
-                    if (profileData?.profileComplete) {
-                        // If profile is complete, go to dashboard if on an auth/onboarding page
-                        if (isAuthPage(pathname) || pathname === '/onboarding' || pathname === '/') {
-                            router.push('/dashboard');
+                // Handle Admin User
+                if (authUser.email === ADMIN_EMAIL) {
+                    setUserProfile({ email: ADMIN_EMAIL, profileComplete: true, id: authUser.uid, uid: authUser.uid });
+                     if (!isAdminPage(pathname)) {
+                        router.push('/admin/dashboard');
+                    }
+                    setLoading(false);
+                    return; // End execution for admin
+                }
+
+                // Handle Regular Users
+                const profileDocRef = doc(db, 'users', authUser.uid);
+                const unsubProfile = onSnapshot(profileDocRef, (doc) => {
+                    if (doc.exists()) {
+                        const profileData = { id: doc.id, ...doc.data() } as UserProfile;
+                        setUserProfile(profileData);
+
+                        if (profileData.profileComplete) {
+                            if (isAuthPage(pathname) || pathname === '/onboarding' || pathname === '/') {
+                                router.push('/dashboard');
+                            }
+                        } else {
+                            if (pathname !== '/onboarding') {
+                                router.push('/onboarding');
+                            }
                         }
                     } else {
-                        // If profile is NOT complete, force user to onboarding
+                         // New user or profile doesn't exist yet
                         if (pathname !== '/onboarding') {
                             router.push('/onboarding');
                         }
                     }
-                } catch (error) {
-                    console.error("Error fetching user profile for routing:", error);
-                    // If there's an error, default to dashboard, assuming they are logged in
-                    if (isPublicPage(pathname)) {
-                         router.push('/dashboard');
-                    }
-                }
-
-                // Start listening for real-time profile updates separately
-                const unsubscribeProfile = onSnapshot(profileDocRef, (doc) => {
-                    if (doc.exists()) {
-                        setUserProfile({ id: doc.id, ...doc.data() } as UserProfile);
-                    }
+                     if (loading) setLoading(false);
+                }, (error) => {
+                    console.error("Error with profile snapshot:", error);
+                    setLoading(false);
                 });
                 
-                setLoading(false);
-                return unsubscribeProfile;
-                
+                return () => unsubProfile();
+
             } else {
                 // No user is logged in
                 setUser(null);
                 setUserProfile(null);
-                if (!isPublicPage(pathname)) {
-                    router.push('/'); // Redirect to landing page
+                if (!isPublicPage(pathname) && !isAdminPage(pathname)) {
+                    router.push('/');
                 }
                 setLoading(false);
             }
         });
 
         return () => unsubscribeAuth();
-    }, []); // Removed dependencies to run only once on mount
+    }, [pathname, router]); // Keep router and pathname as dependencies
+
 
     if (loading) {
         return (
