@@ -27,7 +27,7 @@ function ConfirmPointsContent() {
     const COMPETITIVE_MATCH_COST = 250;
 
     const matchDetails = {
-        sportName: searchParams.get('sport') || '',
+        sportName: searchParams.get('sportName') || '',
         location: searchParams.get('location') || '',
         venue: searchParams.get('venue') || '',
         dateTime: searchParams.get('date') ? new Date(searchParams.get('date')!).toISOString() : new Date().toISOString(),
@@ -107,7 +107,7 @@ function ConfirmPointsContent() {
                 variant: "destructive",
                 title: "Error creating match",
                 description: errorMessage,
-            })
+            });
         } finally {
             setLoading(false);
         }
@@ -217,7 +217,7 @@ function ConfirmPointsContent() {
                              <CardHeader>
                                 <CardTitle className="font-headline">Create Friendly Match</CardTitle>
                                 <CardDescription>No MatchPoints will be deducted for a friendly match.</CardDescription>
-                             </CardHeader>
+                             </Header>
                              <CardContent>
                                  <Button onClick={handleConfirm} className="w-full bg-accent" disabled={loading}>
                                      {loading ? <Skeleton className="h-5 w-32" /> : 'Confirm & Create Match'}
