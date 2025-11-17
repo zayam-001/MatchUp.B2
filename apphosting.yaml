@@ -5,6 +5,8 @@ serving:
   sites:
     - matchup-com-pk
 runConfig:
+  # Add the location property to explicitly set the region
+  location: us-central1
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1

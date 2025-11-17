@@ -22,5 +22,8 @@
         }
       }
     ]
+  },
+  "apphosting": {
+    "location": "us-central1"
   }
 }
